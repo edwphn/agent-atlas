@@ -323,6 +323,12 @@
       r_task: 'task', r_message: 'message', r_result: 'result', r_verdict: 'verdict',
       ag_coord: 'Coordinator', ag_reader: 'Reader', ag_checker: 'Checker', ag_task: 'Task', ag_ctx: 'Context · own messages',
       ag_notools: 'no file access', ag_state_h: 'Agent state at this step (simulated)',
+      ag_hist_h: 'Stored message history · {n} messages', ag_call_h: 'Input of the latest model call (call {n}) · {m} messages',
+      ag_nocall: 'No model call yet', ag_resp_h: 'Output of that call', ag_resp_pending: '(not produced yet at this step)',
+      ag_after: '{n} message(s) arrived after this call: stored, not yet sent to the model.',
+      loc_reader: '✓ local: costs extracted', loc_checker: '✓ local: limit extracted', st_ag_incomplete: 'incomplete',
+      gap_1: 'no channel', gap_2: 'Costs: 80 never', gap_3: 'reaches Checker',
+      co_r_local: 'Local tasks', co_local_all: 'Reader ✓ · Checker ✓ (both read their file)',
       st_ag_idle: 'idle', st_ag_working: 'working', st_ag_waiting: 'waiting', st_ag_done: 'done', st_ag_blocked: 'blocked',
       n_coord: 'Coordinator', i_coord: 'Receives the request, delegates two tasks and reports the verdict. It cannot read either file and does not do the comparison itself.',
       n_reader: 'Reader', i_reader: 'An agent that may read report.txt only. Its context holds only what it read and what it was told.',
@@ -343,7 +349,7 @@
       co_answer_ok: 'Compliant: the costs are within the policy limit.', co_answer_no: 'Incomplete: Checker could not get the actual costs.',
       co_cmp_ok: '◆ 80 ≤ ▲ 100  →  compliant', co_cmp_no: '? ≤ ▲ 100  →  cannot decide', co_keep: 'finding stays here: ◆ Costs: 80',
       co_r_outcome: 'Outcome', co_r_path: 'How Costs: 80 reached Checker', co_r_coord: 'Coordinator saw Costs: 80', co_r_shared: 'Shared artifact',
-      co_o_ok: 'Compliant', co_o_no: 'Cannot decide', co_p_none: 'it did not', co_p_coordinator: 'relayed by Coordinator', co_p_reader: 'direct message from Reader', co_p_shared: 'read from findings.json',
+      co_o_ok: 'Compliant', co_o_no: 'Incomplete: Costs: 80 never reached Checker', co_p_none: 'it did not', co_p_coordinator: 'relayed by Coordinator', co_p_reader: 'direct message from Reader', co_p_shared: 'read from findings.json',
       co_yes: 'yes', co_no: 'no', co_sh_yes: 'findings.json', co_sh_no: 'none',
       k_task: 'Task', k_return: 'Result', k_msg: 'Message', k_write: 'Write', k_read: 'Read',
       l_co_req: 'User asks', l_co_recv: 'Coordinator receives', l_co_deleg: 'Delegating two tasks', l_co_read: 'Reading report.txt', l_co_pol: 'Reading policy.txt',
@@ -353,7 +359,7 @@
       'co.2': 'The coordinator delegates two tasks. Delegation sends a task, not its own context.',
       'co.3': 'Reader reads report.txt. Costs: 80 now exists in Reader’s context, and nowhere else.',
       'co.4': 'Checker reads policy.txt and learns the limit, 100. It still lacks the actual costs.',
-      'co.5A': 'No channel: Reader reports “done”, but the value stays in its own context.',
+      'co.5A': 'Both agents did their own part. But no channel exists: the value stays in Reader’s context, so the system as a whole fails.',
       'co.5B': 'Reader returns the value to the coordinator, which forwards it to Checker. Now the coordinator’s context holds it too.',
       'co.5C': 'Reader messages Checker directly. The coordinator only hears “done”.',
       'co.5D': 'Reader writes the value to findings.json. Writing does not put it into Checker’s context.',
@@ -991,16 +997,17 @@
         const rowsG = s('g');
         const outBg = s('rect', { class: 'm2-ag-out', x: 12, y: h - 34, width: w - 24, height: 26, rx: 8 });
         const outT = T_(22, h - 20.5, '', 'm2-ag-out-t');
-        g.append(chip, task, toolsG, stBg, stT, tag(12, 102, tx('ag_ctx')), rowsG, outBg, outT);
-        let rows = [], n = 0;
+        const locG = s('g', { class: 'm2-ag-loc', transform: `translate(${w - 12},88)` });
+        g.append(chip, task, toolsG, stBg, stT, tag(12, 122, tx('ag_ctx')), locG, rowsG, outBg, outT);
+        let rows = [], n = 0, lastIn = 0;
         const draw = () => {
           rowsG.innerHTML = '';
-          rows.forEach((r, i) => { r.el = messageRow(rowsG, r, w - 24, 20, 66); r.el.setAttribute('transform', `translate(12,${108 + i * 21})`); });
+          rows.forEach((r, i) => { r.el = messageRow(rowsG, r, w - 24, 20, 66); r.el.setAttribute('transform', `translate(12,${128 + i * 21})`); });
           calls.textContent = n ? `×${n}` : '';
         };
         const api = {
           reset(o) {
-            o = o || {}; rows = []; n = 0;
+            o = o || {}; rows = []; n = 0; lastIn = 0; api.local(null);
             task.textContent = clip(`${tx('ag_task')}: ${o.task || ''}`, Math.floor((w - 24) / 6.6));
             api.tools(o.tools || []); api.status(o.status || 'idle'); api.out(o.out || '', o.outCls); draw();
           },
@@ -1014,6 +1021,13 @@
             });
           },
           status(st) { g.setAttribute('data-st', st); stT.textContent = tx(`st_ag_${st}`); },
+          /** Local execution: did this agent finish its own part? Separate from the system outcome. */
+          local(text) {
+            locG.innerHTML = '';
+            if (!text) return;
+            const ww = tw(text, 10.5) + 16;
+            locG.append(s('rect', { x: -ww, y: 0, width: ww, height: 18, rx: 9 }), T_(-ww / 2, 9.5, text, 'm2-ag-loc-t'));
+          },
           out(text, cls) { outT.textContent = text ? clip(text, Math.floor((w - 40) / 6.9)) : ''; outBg.setAttribute('class', `m2-ag-out${cls ? ` ${cls}` : ''}${text ? '' : ' empty'}`); },
           async add(r, row) {
             rows.push(Object.assign({}, row)); draw();
@@ -1023,8 +1037,9 @@
             el.style.opacity = '';
           },
           /** One model invocation: the chip lights up for a moment. */
-          async call(r) { n++; draw(); chip.classList.add('busy'); await r.wait(500 * SP()); chip.classList.remove('busy'); },
+          async call(r) { n++; lastIn = rows.length; draw(); chip.classList.add('busy'); await r.wait(500 * SP()); chip.classList.remove('busy'); },
           get rows() { return rows; },
+          get lastIn() { return lastIn; },
           get calls() { return n; },
         };
         return api;
@@ -1067,8 +1082,17 @@
       };
     },
   };
+  const GAP = {
+    id: 'gap', role: 'bad', size: [150, 120], ports: { l: [0, 60, 'l'], r: [150, 60, 'r'] },
+    render(g, w, h) {
+      g.append(box(w, h, 'm2-box m2-gap', 12),
+        s('path', { class: 'm2-gap-x', d: `M${w / 2 - 11},14 l22,22 M${w / 2 + 11},14 l-22,22` }),
+        T_(w / 2, 56, tx('gap_1'), 'm2-gap-t'), T_(w / 2, 76, tx('gap_2'), 'm2-gap-s'), T_(w / 2, 94, tx('gap_3'), 'm2-gap-s'));
+      return {};
+    },
+  };
   const CO_RES = {
-    id: 'cres', role: 'state', size: [362, 200],
+    id: 'cres', role: 'state', size: [362, 236],
     render(g, w, h) {
       g.append(box(w, h, 'm2-box', 12), tag(12, 20, tx('tag_result')));
       const body = s('g');
@@ -1077,7 +1101,7 @@
         set(o) {
           body.innerHTML = '';
           if (!o) return;
-          const rows = [[tx('co_r_outcome'), o.outcome, o.ok ? 'ok' : 'bad'], [tx('co_r_path'), o.path, o.path === tx('co_p_none') ? 'bad' : ''],
+          const rows = [[tx('co_r_local'), o.local, 'ok'], [tx('co_r_outcome'), o.outcome, o.ok ? 'ok' : 'bad'], [tx('co_r_path'), o.path, o.path === tx('co_p_none') ? 'bad' : ''],
             [tx('co_r_coord'), o.coord, ''], [tx('co_r_shared'), o.shared, '']];
           rows.forEach(([k, v, cls], i) => {
             const y = 50 + i * 34;
@@ -1357,7 +1381,7 @@
     timeline: { x: 238, y: 524 },
     chart: { x: 954, y: 196 },
     coord: { x: 404, y: 10 }, cres: { x: 866, y: 60 }, reader: { x: 214, y: 316 }, checker: { x: 708, y: 316 },
-    shared: { x: 564, y: 476 }, frep: { x: 6, y: 340 }, fpol: { x: 1030, y: 340 },
+    shared: { x: 564, y: 476 }, gap: { x: 541, y: 440 }, frep: { x: 6, y: 340 }, fpol: { x: 1030, y: 340 },
   };
   const over = (o) => Object.assign({}, LAY, o);
   const CORE = ['agent', 'runtime', 'user', 'llm', 'instr', 'hist'];
@@ -1367,8 +1391,8 @@
     { id: 'context', show: ['agent', 'runtime', 'user', 'llm', 'hist', 'minput', 'tools', 'env', 'storage', 'result'],
       wires: ['q', 'a', 'sel', 'send', 'out', 'mret', 'x1', 'read'],
       lay: over({ hist: { x: 254, y: 236, w: 320, h: 414 }, minput: { x: 590, y: 236, w: 316, h: 290 }, tools: { x: 590, y: 540, w: 175 } }) },
-    { id: 'coordination', show: ['user', 'coord', 'reader', 'checker', 'frep', 'fpol', 'shared', 'cres'],
-      wires: ['u2c', 'c2u', 'c2r', 'r2c', 'c2k', 'k2c', 'rf', 'kf', 'r2k', 'r2s', 's2k'],
+    { id: 'coordination', show: ['user', 'coord', 'reader', 'checker', 'frep', 'fpol', 'shared', 'gap', 'cres'],
+      wires: ['u2c', 'c2u', 'c2r', 'r2c', 'c2k', 'k2c', 'rf', 'kf', 'r2k', 'r2s', 's2k', 'gapL', 'gapR'],
       lay: over({ user: { x: 236, y: 20, w: 150 } }) },
     { id: 'lifecycle', show: [...CORE, 'storage', 'timeline'], wires: ['in', 'sys', 'out', 'mem'],
       lay: over({ agent: { x: 222, y: 8, w: 712, h: 496 }, runtime: { x: 238, y: 200, w: 680, h: 288 } }) },
@@ -1470,7 +1494,7 @@
       agentComp('checker', 'work', [310, 350], { t: [60, 0, 't'], t2: [140, 0, 't'], l: [0, 94, 'l'], l2: [0, 220, 'l'], r: [310, 120, 'r'] }),
       fileComp('frep', 'tool', 'report.txt', FILE, [null, 'fact', null], tx('f_rep_access')),
       fileComp('fpol', 'tool', 'policy.txt', ['Maximum allowed costs: 100'], ['lim'], tx('f_pol_access')),
-      SHARED, CO_RES].forEach((d) => S.add(d));
+      SHARED, GAP, CO_RES].forEach((d) => S.add(d));
     [['req', 'user.out', 'loop.recv'], ['ans', 'loop.deliver', 'user.in'], ['rec', 'loop.t', 'hist.b'],
       ['in', 'hist.t', 'llm.in'], ['sys', 'instr.t', 'llm.inL'], ['out', 'llm.out', 'hist.t2'],
       ['exec', 'loop.exec', 'tools.readL', 'exec'], ['read', 'tools.readR', 'env.file', 'exec'], ['res', 'tools.t', 'hist.b2'],
@@ -1483,7 +1507,7 @@
       ['c2r', 'coord.bl', 'reader.t', 'deleg'], ['r2c', 'reader.t2', 'coord.bl2', 'result'],
       ['c2k', 'coord.br', 'checker.t', 'deleg'], ['k2c', 'checker.t2', 'coord.br2', 'result'],
       ['rf', 'reader.l', 'frep.r', 'exec'], ['kf', 'checker.r', 'fpol.l', 'exec'],
-      ['r2k', 'reader.r', 'checker.l', 'msg'], ['r2s', 'reader.r2', 'shared.l', 'write'], ['s2k', 'shared.r', 'checker.l2', 'read'],
+      ['r2k', 'reader.r', 'checker.l', 'msg'], ['gapL', 'reader.r', 'gap.l', 'gap'], ['gapR', 'gap.r', 'checker.l', 'gap'], ['r2s', 'reader.r2', 'shared.l', 'write'], ['s2k', 'shared.r', 'checker.l2', 'read'],
       ['wk0', 'hist.r', 'w0.l'], ['wk1', 'hist.r', 'w1.l'], ['wk2', 'hist.r2', 'w2.l']].forEach(([id, a, b, k, via]) => S.wire(id, a, b, k, via));
     const C = (id) => S.c.get(id).api;
     const user = C('user'), llm = C('llm'), hist = C('hist'), loop = C('loop'), tools = C('tools'), env = C('env'), tl = C('timeline'), chart = C('chart');
@@ -1526,7 +1550,17 @@
           h('b', { class: `m2-info-name role-${c.role}` }, h('i'), tx(`n_${key}`)),
           h('button', { type: 'button', class: 'm2-info-x', 'aria-label': t('close'), title: t('close'), onclick: () => showInfo(null) }, '✕')),
         h('p', { class: 'm2-info-text' }, tx(`i_${key}`)),
-        AG[id] ? h('div', null, h('div', { class: 'm2-info-sub' }, tx('ag_state_h')), h('pre', { class: 'm2-info-pre' }, JSON.stringify(agentState(id), null, 2))) : null,
+        AG[id] ? (() => {
+          const st = agentState(id);
+          return h('div', null,
+            h('div', { class: 'm2-info-sub' }, tx('ag_hist_h', { n: st.history.stored_messages.length })),
+            h('pre', { class: 'm2-info-pre' }, JSON.stringify(st.history.stored_messages, null, 2)),
+            h('div', { class: 'm2-info-sub' }, st.call ? tx('ag_call_h', { n: st.call.call, m: st.call.request.messages.length }) : tx('ag_nocall')),
+            st.call ? h('pre', { class: 'm2-info-pre' }, JSON.stringify(st.call.request, null, 2)) : null,
+            st.call ? h('div', { class: 'm2-info-sub' }, tx('ag_resp_h')) : null,
+            st.call ? h('pre', { class: 'm2-info-pre' }, st.call.response ? JSON.stringify(st.call.response, null, 2) : tx('ag_resp_pending')) : null,
+            st.call && st.call.arrived_after_this_call ? h('div', { class: 'm2-info-note' }, tx('ag_after', { n: st.call.arrived_after_this_call })) : null);
+        })() : null,
         id === 'llm' && llm.full.req
           ? h('div', null, h('div', { class: 'm2-info-sub' }, tx('req_h')), h('pre', { class: 'm2-info-pre' }, JSON.stringify(llm.full.req, null, 2)),
             llm.full.res ? h('div', { class: 'm2-info-sub' }, tx('res_h')) : null,
@@ -1900,11 +1934,19 @@
     const coHas = (who, fact) => coLog.got.some((g2) => g2.who === who && g2.fact === fact);
     const tu = (id, name, input) => ({ role: 'assistant', content: [{ type: 'tool_use', id, name, input }] });
     const tr = (id, content) => ({ role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content }] });
+    /** Stored history (everything this agent holds now) versus the input and output of its latest model call. */
     function agentState(who) {
-      const a = AG[who];
+      const a = AG[who], msgs = (rows) => rows.map((r2) => r2.msg).filter(Boolean);
+      const after = a.rows.slice(a.lastIn);
+      const outRow = after.find((r2) => r2.msg && r2.msg.role === 'assistant');
       return {
-        agent: tx(`ag_${who}`), model: 'illustrative-model (the same for all three agents)', model_calls: a.calls,
-        system: CO_SYS[who], tools: coTools(who, coSc), messages: a.rows.map((r2) => r2.msg).filter(Boolean),
+        history: { agent: tx(`ag_${who}`), stored_messages: msgs(a.rows) },
+        call: a.calls ? {
+          call: a.calls,
+          request: { model: 'illustrative-model', system: CO_SYS[who], tools: [...new Set(coTools(who, coSc).map((t2) => ({ read: 'read_file', write: 'write_file' }[t2.split(' ')[0]] || t2)))], messages: msgs(a.rows.slice(0, a.lastIn)) },
+          response: outRow ? outRow.msg : null,
+          arrived_after_this_call: msgs(after.filter((r2) => r2 !== outRow)).length,
+        } : null,
       };
     }
     function coStart(p) {
@@ -1916,11 +1958,12 @@
       frep.reset(); fpol.reset(); shared.set(null); cres.set(null);
       S.setVisible('shared', p === 'D');
       S.setWires(['r2k'], p === 'C'); S.setWires(['r2s', 's2k'], p === 'D');
+      S.setVisible('gap', false); S.setWires(['gapL', 'gapR'], false);
     }
     function coResult() {
       const ok = coHas('checker', 'costs'), via = (coLog.got.find((g2) => g2.who === 'checker' && g2.fact === 'costs') || {}).via;
       cres.set({
-        ok, outcome: tx(ok ? 'co_o_ok' : 'co_o_no'),
+        ok, outcome: tx(ok ? 'co_o_ok' : 'co_o_no'), local: tx('co_local_all'),
         path: tx(via ? `co_p_${via}` : 'co_p_none'),
         coord: tx(coHas('coord', 'costs') ? 'co_yes' : 'co_no'),
         shared: tx(coLog.shared.length ? 'co_sh_yes' : 'co_sh_no'),
@@ -1961,6 +2004,7 @@
       frep.hl(-1);
       await send('frep', 'reader', { role: 'tool', card: { head: tx('k_result'), lines: FILE }, dur: 1000 });
       await coAdd(r, 'reader', { role: 'tool', text: 'Sales: 120 ⏎ Costs: 80 ⏎ Profit: 40', short: 'Costs: 80 …', fact: true, msg: tr('r1', FILE_TEXT_CO()) });
+      AG.reader.local(tx('loc_reader'));
       await hold(r, 1000);
       // 4. Checker reads its file.
       await step2('co.4');
@@ -1971,6 +2015,7 @@
       fpol.hl(0); await r.wait(D(400)); fpol.hl(-1);
       await send('fpol', 'checker', { role: 'tool', card: { head: tx('k_result'), lines: ['Maximum allowed costs: 100'] }, dur: 1000 });
       await coAdd(r, 'checker', { role: 'tool', text: 'Maximum allowed costs: 100', short: 'max costs: 100', lim: true, msg: tr('k1', CO_TASK.files['policy.txt']) });
+      AG.checker.local(tx('loc_checker'));
       await hold(r, 1000);
       // 5. The variable: how Costs: 80 travels from Reader to Checker.
       await step2(`co.5${p}`);
@@ -1978,6 +2023,7 @@
         await look(r, 'reader', ['coord'], 'l_co_none'); await AG.reader.call(r);
         await coAdd(r, 'reader', { role: 'assistant', text: 'done', short: 'done', msg: { role: 'assistant', content: 'done' } });
         AG.reader.out(tx('co_keep'), 'keep');
+        S.setVisible('gap', true); S.setWires(['gapL', 'gapR'], true); await S.ping('gap', 'bad');
         await send('reader', 'coord', { role: 'work', card: { head: tx('k_return'), lines: [tx('co_ack_A')] }, dur: 1100 });
         await coAdd(r, 'coord', { role: 'result', text: `Reader: ${tx('co_ack_A')}`, msg: tr('d1', tx('co_ack_A')) });
         AG.reader.status('done');
@@ -2039,7 +2085,7 @@
       await look(r, 'coord', ['checker'], 'l_co_verdict');
       await send('checker', 'coord', { role: 'work', card: { head: tx('k_return'), lines: wrap(verdict, 26) }, dur: 1100 });
       await coAdd(r, 'coord', { role: 'result', text: `Checker: ${verdict}`, msg: tr('d2', verdict) });
-      AG.checker.status(ok ? 'done' : 'blocked'); coLog.verdict = verdict; await hold(r, 1000);
+      AG.checker.status(ok ? 'done' : 'incomplete'); coLog.verdict = verdict; await hold(r, 1000);
       // Answer.
       await step2('co.fin');
       const answer = tx(ok ? 'co_answer_ok' : 'co_answer_no');
