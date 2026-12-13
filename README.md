@@ -2,7 +2,7 @@
 
 An offline interactive guide to building systems of AI agents: from a single LLM call to orchestrated subagents, with Claude Code mechanics, diagrams, interactive labs and self-check quizzes. Available in Russian, English and Czech.
 
-Live version: https://edwphn.github.io/agent-atlas/
+Live version: https://atlas.pishon.store/
 
 ## Use
 
