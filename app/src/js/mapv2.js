@@ -689,7 +689,10 @@
         const r = s('rect', { class: `m2-frame-r${dashed ? ' dashed' : ''}`, x: 0, y: 0, rx: 18 });
         const l = tag(14, 20, label);
         g.append(r, l);
-        return { resize(w, h) { r.setAttribute('width', Math.max(0, w)); r.setAttribute('height', Math.max(0, h)); } };
+        return {
+          resize(w, h) { r.setAttribute('width', Math.max(0, w)); r.setAttribute('height', Math.max(0, h)); },
+          tagX(x) { l.setAttribute('x', x); },
+        };
       },
     };
   }
@@ -699,36 +702,51 @@
     id: 'user', role: 'human', size: [196, 214], resizable: true,
     ports: {
       out: (W) => [W, 112, 'r'], in: (W) => [W, 176, 'r'],
-      // wide layout: request goes down to the loop, the answer comes up from it
-      bReq: (W, H) => [302, H, 'b'], bAns: (W, H) => [342, H, 'b'],
+      // wide layout: the request leaves on the left, the answer comes back left of it (both run down the margin)
+      bReq: (W, H) => [86, H, 'b'], bAns: (W, H) => [37, H, 'b'],
     },
     render(g, w0, h0) {
       let W = w0, H = h0, lines = [];
       const LH = 17;
       function draw() {
         g.innerHTML = '';
-        const wide = W > 400;
-        const tx0 = wide ? 112 : 0, ty0 = wide ? 0 : 44, tw0 = W - tx0, th0 = H - ty0;
-        const head = s('g', { class: 'm2-person', transform: wide ? 'translate(22,22)' : 'translate(20,14)' },
+        if (W > 400) return drawWide();
+        const tx0 = 0, ty0 = 44, tw0 = W, th0 = H - ty0;
+        const head = s('g', { class: 'm2-person', transform: 'translate(20,14)' },
           s('circle', { cx: 0, cy: 0, r: 7 }), s('path', { d: 'M-12,20 C-12,8 12,8 12,20 Z' }));
-        g.append(head, T_(wide ? 44 : 42, wide ? 34 : 26, tx('tag_user'), 'm2-name'));
+        g.append(head, T_(42, 26, tx('tag_user'), 'm2-name'));
         const term = box(tw0, th0, 'm2-term', 10);
         term.setAttribute('x', tx0); term.setAttribute('y', ty0);
         const bar = s('g', { transform: `translate(${tx0},${ty0})` },
           s('path', { class: 'm2-term-bar', d: `M0,10 Q0,0 10,0 H${tw0 - 10} Q${tw0},0 ${tw0},10 V20 H0 Z` }),
           ...[12, 24, 36].map((x) => s('circle', { class: 'm2-term-dot', cx: x, cy: 10, r: 3.2 })),
-          T_(tw0 / 2, 14, wide ? 'terminal · $ agent' : 'terminal', 'm2-term-title'));
+          T_(tw0 / 2, 14, 'terminal', 'm2-term-title'));
         g.append(term, bar);
-        // Lines are wrapped to the current width; a shallow terminal shows the most recent ones.
         const max = Math.max(12, Math.floor((tw0 - 20) / 7.3));
         const rows = [];
-        lines.forEach((l) => {
-          if (wide && l.text === '$ agent') return;
-          const parts = wrap(l.text, max);
-          parts.forEach((t2, k) => rows.push({ text: (k ? '  ' : '') + t2, cls: l.cls }));
-        });
+        lines.forEach((l) => wrap(l.text, max).forEach((t2, k) => rows.push({ text: (k ? '  ' : '') + t2, cls: l.cls })));
         const fit = Math.max(1, Math.floor((th0 - 28) / LH));
-        rows.slice(-fit).forEach((l, k) => g.appendChild(T_(tx0 + 10, ty0 + 20 + 15 + k * LH, l.text, `m2-term-t${l.cls ? ` ${l.cls}` : ''}`)));
+        rows.slice(-fit).forEach((l, k) => g.appendChild(T_(tx0 + 10, ty0 + 35 + k * LH, l.text, `m2-term-t${l.cls ? ` ${l.cls}` : ''}`)));
+      }
+      /** Wide: person and name, a divider, then the session — "$ agent" prompt, the question, the answer below. */
+      function drawWide() {
+        const term = box(W, H, 'm2-term', 10);
+        const head = s('g', { class: 'm2-person', transform: `translate(30,${H / 2 - 9})` },
+          s('circle', { cx: 0, cy: 0, r: 6 }), s('path', { d: 'M-10,17 C-10,7 10,7 10,17 Z' }));
+        g.append(term, head, T_(52, H / 2 + 1, tx('tag_user'), 'm2-name m2-term-name', { 'dominant-baseline': 'central' }),
+          s('path', { class: 'm2-term-div', d: `M105,12 V${H - 12}` }));
+        const x0 = 125, prompt = '$ agent', pw = (prompt.length + 2) * 7.6;
+        const body = lines.filter((l) => l.text !== prompt);
+        const has = lines.some((l) => l.text === prompt);
+        const rows = [];
+        body.forEach((l, i) => {
+          const off = has && !rows.length ? pw : 0;
+          wrap(l.text, Math.max(12, Math.floor((W - x0 - 16 - off) / 7.6))).forEach((t2) => rows.push({ text: t2, cls: l.cls, off: has && !rows.length ? pw : 0 }));
+        });
+        const fit = Math.max(1, Math.floor((H - 12) / 21));
+        const shown = rows.slice(-fit);
+        if (has && rows.length <= fit) g.appendChild(T_(x0, H / 2 - 10.5 * (Math.max(1, shown.length) - 1), prompt, 'm2-term-t m2-prompt', { 'dominant-baseline': 'central' }));
+        shown.forEach((l, k) => g.appendChild(T_(x0 + l.off, H / 2 - 10.5 * (shown.length - 1) + k * 21, l.text, `m2-term-t m2-term-w${l.cls ? ` ${l.cls}` : ''}`, { 'dominant-baseline': 'central' })));
       }
       const api = {
         resize(w, h) { W = w; H = h; draw(); },
@@ -752,14 +770,14 @@
     ports: {
       in: (W) => [10 + (W - 136) / 4, 156, 'b'], out: (W) => [W - 10 - (W - 136) / 4, 156, 'b'], inL: () => [0, 92, 'l'],
       // wide layout, Runtime above: instructions and history enter the input tray, the output goes up to the history
-      sT: () => [180, 0, 't'], iT: () => [286, 0, 't'], oT: (W) => [W - 132, 0, 't'],
+      iT: () => [240, 0, 't'], oT: () => [536, 0, 't'],
     },
     render(g, w0, h0) {
       let W = w0, H = h0, lastIn = [], lastOut = [], req = null, res = null, outKind = null, callN = null, isBusy = false;
-      let ti, to, core, call;
+      let ti, to, core, call, TOP = 12;
       const tray = (x, tw2, label) => {
-        const tg = s('g', { class: 'm2-tray', transform: `translate(${x},12)` });
-        tg.append(box(tw2, H - 24, 'm2-tray-r', 10), tag(10, 17, label));
+        const tg = s('g', { class: 'm2-tray', transform: `translate(${x},${TOP})` });
+        tg.append(box(tw2, H - TOP - 12, 'm2-tray-r', 10), tag(10, 17, label));
         const lines = s('g');
         tg.appendChild(lines);
         g.appendChild(tg);
@@ -775,16 +793,20 @@
       function draw() {
         g.innerHTML = '';
         g.append(box(W, H, 'm2-llm', 16));
+        // Tall enough for a heading: this box is the "Model · inference" group.
+        TOP = H >= 175 ? 34 : 12;
+        if (TOP > 12) g.appendChild(tag(25, 21, tx('tag_model')));
+        const cy = (TOP + H - 12) / 2;
         const trW = (W - 136) / 2;
         ti = tray(10, trW, tx('tag_llm_in')); to = tray(W - 10 - trW, trW, tx('tag_llm_out'));
-        core = s('g', { class: 'm2-core', transform: `translate(${W / 2},${H / 2})` });
+        core = s('g', { class: 'm2-core', transform: `translate(${W / 2},${cy})` });
         const pins = s('g', { class: 'm2-pins' });
         for (let i = -3; i <= 3; i++) pins.append(s('line', { x1: i * 9, y1: -52, x2: i * 9, y2: -44 }), s('line', { x1: i * 9, y1: 44, x2: i * 9, y2: 52 }));
         core.append(pins, s('rect', { class: 'm2-core-r', x: -50, y: -44, width: 100, height: 88, rx: 10 }),
           T_(0, -6, 'LLM', 'm2-core-t'), T_(0, 18, tx('core_note'), 'm2-core-n'));
         call = T_(W / 2, H - 2, '', 'm2-callno');
         // Direction arrows: input → core → output.
-        const arr = (x) => s('path', { class: 'm2-flow', d: `M${x},${H / 2} l10,0 m-4,-4 l4,4 l-4,4` });
+        const arr = (x) => s('path', { class: 'm2-flow', d: `M${x},${cy} l10,0 m-4,-4 l4,4 l-4,4` });
         g.append(core, arr(12 + trW), arr(W - 22 - trW), call);
         api.setIn(lastIn, callN); api.setOut(lastOut, outKind); api.busy(isBusy);
       }
@@ -806,7 +828,7 @@
   /** Instructions document; text wraps to the width. */
   const INSTR = {
     id: 'instr', role: 'state', size: [170, 232], resizable: true,
-    ports: { t: () => [85, 0, 't'], r: (W) => [W, 116, 'r'], bS: (W, H) => [180, H, 'b'] },
+    ports: { t: () => [85, 0, 't'], r: (W) => [W, 116, 'r'], rM: (W) => [W, 96, 'r'] },
     render(g, w0, h0) {
       let W = w0, H = h0;
       function draw() {
@@ -827,10 +849,11 @@
   const STATE_TAG = { sent: 't_sent', unsent: 't_unsent', lost: 't_lost', absent: 't_absent' };
   const fmtK = (k) => `${Number(k).toLocaleString(A.lang, { maximumFractionDigits: 1 })}k`;
   /** One message row: role pill, text, a tag on the right; the fact marker ◆ and the state are also drawn as shapes. */
-  function messageRow(parent, r, W, ROWH, pillW) {
+  function messageRow(parent, r, W, ROWH, pillW, extra) {
     const role = ROW_ROLE[r.role] || 'state';
     const el = s('g', { class: `m2-row role-${role}${r.tagKind ? ` t-${r.tagKind}` : ''}${r.state ? ` st-${r.state}` : ''}${r.fact ? ' m2-hasfact' : ''}` });
-    el.append(s('rect', { class: 'm2-row-bg', x: 0, y: 0, width: W, height: ROWH, rx: 7 }),
+    // `extra`: room for the expanded details under the header line (the header keeps its own height).
+    el.append(s('rect', { class: 'm2-row-bg', x: 0, y: 0, width: W, height: ROWH + (extra || 0), rx: 7 }),
       s('rect', { class: 'm2-pill', x: 6, y: ROWH < 24 ? 3 : 5, width: pillW, height: ROWH - (ROWH < 24 ? 6 : 10), rx: 5 }),
       T_(6 + pillW / 2, ROWH / 2 + 0.5, clip(tx(`r_${r.role}`), Math.floor(pillW / 6.2)), 'm2-pill-t'));
     const right = r.tag || (r.sumTag ? tx(r.sumTag) : '') || (r.state && STATE_TAG[r.state] ? tx(STATE_TAG[r.state]) : '') || (r.k ? fmtK(r.k) : '');
@@ -859,7 +882,7 @@
       t: () => [120, 0, 't'], t2: (W) => [W < 400 ? W - 40 : W - 136, 0, 't'], b: (W, H) => [30, H, 'b'], b2: (W, H) => [195, H, 'b'], b3: (W, H) => [W / 2, H, 'b'],
       r: (W) => [W, 64, 'r'], r2: (W) => [W, 150, 'r'], l: () => [0, 110, 'l'], l2: () => [0, 170, 'l'],
       // wide layout: loop and tools above, the model below, storage to the right
-      tRec: () => [139, 0, 't'], tRes: () => [391, 0, 't'], bIn: (W, H) => [45, H, 'b'], bOut: (W, H) => [W - 132, H, 'b'], rS: (W) => [W, 126, 'r'],
+      tRec: () => [59, 0, 't'], lM: () => [0, 96, 'l'], bIn: (W, H) => [39, H, 'b'], bOut: (W, H) => [335, H, 'b'], rS: (W) => [W, 145, 'r'],
     },
     render(g, w0, h0) {
       let W = w0, H = h0, data = [], open = false, title = tx('tag_hist');
@@ -870,12 +893,13 @@
       const rowsG = s('g');
       g.append(bg, ttl, total, tog, rowsG);
       const ROWH = 32;
-      const hOf = (r) => (open && r.body ? ROWH + r.body.length * 15 : ROWH);
+      const ext = (r) => (open && r.body ? r.body.length * 15 + 6 : 0);
+      const hOf = (r) => ROWH + ext(r);
       function draw() {
         rowsG.innerHTML = '';
         let y = 32;
         data.forEach((r) => {
-          r.el = messageRow(rowsG, r, W - 20, hOf(r), W < 400 ? 62 : 76);
+          r.el = messageRow(rowsG, r, W - 20, ROWH, W < 400 ? 62 : 76, ext(r));
           r.el.setAttribute('transform', `translate(10,${y})`);
           const b = r.el.querySelector('.m2-row-body'); if (b) b.style.display = open ? '' : 'none';
           r.el.classList.toggle('flash', !!r.flash);
@@ -1185,7 +1209,7 @@
     id: 'tools', role: 'tool', size: [250, 164], resizable: true,
     ports: {
       readL: (W, H) => [0, 30 + toolsGeo(H).ch / 2, 'l'], readR: (W, H) => [W, 30 + toolsGeo(H).ch / 2, 'r'], t: (W) => [W / 2, 0, 't'],
-      bRes: (W, H) => [200, H, 'b'],
+      exL: () => [0, 56, 'l'], resL: () => [0, 43, 'l'],
     },
     render(g, w0, h0) {
       let W = w0, H = h0, allowed = null, offered = false;
@@ -1236,7 +1260,7 @@
   const FILE = ['Sales: 120', 'Costs: 80', 'Profit: 40'];
   const ENV = {
     id: 'env', role: 'tool', size: [274, 280], resizable: true,
-    ports: { file: () => [0, 92, 'l'], t: () => [137, 0, 't'] },
+    ports: { file: () => [0, 92, 'l'], fileH: () => [0, 81, 'l'], t: () => [137, 0, 't'] },
     render(g, w, h0) {
       let lines = [], state = { hl: -1, all: false, fact: false };
       const api = {
@@ -1275,7 +1299,7 @@
 
   const STORAGE = {
     id: 'storage', role: 'state', size: [274, 164],
-    ports: { l: [0, 90, 'l'] },
+    ports: { l: [0, 90, 'l'], lM: [0, 65, 'l'] },
     render(g, w, h) {
       g.append(box(w, h, 'm2-box', 12), tag(12, 20, tx('tag_storage')));
       const cx = 46, top = 44, ch = 90, rx = 28, ry = 9;
@@ -1314,7 +1338,7 @@
     ports: {
       recv: (W, H) => [0, 44 * H / 172, 'l'], deliver: (W, H) => [0, 156 * H / 172, 'l'], exec: (W, H) => [W, 128 * H / 172, 'r'], t: (W) => [W * 0.9, 0, 't'],
       // wide layout: the user terminal is above, the history below
-      inT: () => [270, 0, 't'], outT: () => [310, 0, 't'], bRec: (W, H) => [380, H, 'b'],
+      recR: (W, H) => [230 * W / 240, 72 * H / 172, 'r'], bRec: (W, H) => [244, H, 'b'],
     },
     render(g, w0, h0) {
       let W = w0, H = h0, at = null, els = {}, tok, shown = false, P = {};
@@ -1467,24 +1491,24 @@
     shared: { x: 564, y: 476 }, gap: { x: 541, y: 440 }, frep: { x: 6, y: 340 }, fpol: { x: 1030, y: 340 },
   };
   const over = (o) => Object.assign({}, LAY, o);
-  /* Anatomy and Execution: user on top; inside the agent, Runtime (two rows) above Model; resources on the right.
-     Grid: agent x 12–924; groups x 28–908; content x 44–892 (848 wide, 16 gaps). */
-  const VH_WIDE = 788;
+  /* Anatomy and Execution (approved reference Anatomy-wide.svg, our components at natural size):
+     user on top; inside the agent, Runtime (two rows) above the Model group; resources on the right.
+     Agent x 24–733; groups x 40–718; content x 56–706; headings start at x 65, leaving the left margin for the user wires. */
+  const VW_WIDE = 1057, VH_WIDE = 804;
   const LAY_WIDE = over({
-    user: { x: 12, y: 8, w: 912, h: 70 },
-    agent: { x: 12, y: 90, w: 912, h: 686 },
-    runtime: { x: 28, y: 120, w: 880, h: 440 },
-    loop: { x: 44, y: 150, w: 416, h: 172 }, tools: { x: 476, y: 150, w: 416, h: 172 },
-    instr: { x: 44, y: 334, w: 225, h: 212 }, hist: { x: 285, y: 334, w: 607, h: 212 },
-    modelf: { x: 28, y: 572, w: 880, h: 192 },
-    llm: { x: 44, y: 602, w: 848, h: 148 },
-    env: { x: 950, y: 150, w: 274, h: 206 }, storage: { x: 950, y: 370 },
+    user: { x: 24, y: 13, w: 709, h: 64 },
+    agent: { x: 24, y: 99, w: 709, h: 692 },
+    runtime: { x: 40, y: 127, w: 678, h: 460 },
+    loop: { x: 56, y: 159, w: 317, h: 172 }, tools: { x: 388, y: 159, w: 317, h: 172 },
+    instr: { x: 56, y: 344, w: 170, h: 232 }, hist: { x: 241, y: 344, w: 465, h: 232 },
+    llm: { x: 40, y: 595, w: 678, h: 184 },
+    env: { x: 759, y: 127, w: 274, h: 280 }, storage: { x: 759, y: 424 },
   });
   const WIRES_WIDE = ['req2', 'ans2', 'rec2', 'in2', 'sys2', 'out2', 'exec2', 'read2', 'res2', 'mem2'];
   const CORE = ['agent', 'runtime', 'user', 'llm', 'instr', 'hist'];
   const PERSP = [
-    { id: 'anatomy', show: [...CORE, 'modelf', 'loop', 'tools', 'env', 'storage'], wires: WIRES_WIDE, lay: LAY_WIDE, vh: VH_WIDE },
-    { id: 'execution', show: [...CORE, 'modelf', 'loop', 'tools', 'env', 'storage'], wires: WIRES_WIDE, lay: LAY_WIDE, vh: VH_WIDE },
+    { id: 'anatomy', show: [...CORE, 'loop', 'tools', 'env', 'storage'], wires: WIRES_WIDE, lay: LAY_WIDE, vw: VW_WIDE, vh: VH_WIDE },
+    { id: 'execution', show: [...CORE, 'loop', 'tools', 'env', 'storage'], wires: WIRES_WIDE, lay: LAY_WIDE, vw: VW_WIDE, vh: VH_WIDE },
     { id: 'context', show: ['agent', 'runtime', 'user', 'llm', 'hist', 'minput', 'tools', 'env', 'storage', 'result'],
       wires: ['q', 'a', 'sel', 'send', 'out', 'mret', 'x1', 'read'],
       lay: over({ hist: { x: 254, y: 236, w: 320, h: 414 }, minput: { x: 590, y: 236, w: 316, h: 290 }, tools: { x: 590, y: 540, k: 0.7 } }) },
@@ -1549,8 +1573,8 @@
   const LBL_CO = { user: [311, 200, 'c'], coord: [624, 298, 'c'], reader: [369, 672, 'c'], checker: [863, 672, 'c'], shared: [620, 612, 'c'], frep: [104, 504, 'c'], fpol: [1128, 504, 'c'] };
   // Anatomy / Execution (wide layout): labels sit on a free edge of each component.
   const LBL_AN = {
-    user: [936, 43, 'l'], loop: [452, 309, 'r'], tools: [884, 150, 'r'], instr: [261, 334, 'r'], hist: [588, 546, 'c'],
-    llm: [884, 587, 'r'], env: [1224, 150, 'r'], storage: [1224, 370, 'r'], agent: [916, 90, 'r'], runtime: [900, 120, 'r'], modelf: [900, 572, 'r'],
+    user: [745, 45, 'l'], loop: [214, 337, 'c'], tools: [546, 337, 'c'], instr: [140, 578, 'c'], hist: [440, 578, 'c'],
+    llm: [706, 609, 'r'], env: [1033, 127, 'r'], storage: [1033, 424, 'r'], agent: [733, 99, 'r'], runtime: [718, 127, 'r'],
   };
   const LBL_CX = { hist: [574, 222, 'r'], minput: [906, 540, 'r'], tools: [906, 600, 'r'] };
 
@@ -1601,9 +1625,13 @@
       ['in', 'hist.t', 'llm.in'], ['sys', 'instr.t', 'llm.inL'], ['out', 'llm.out', 'hist.t2'],
       ['exec', 'loop.exec', 'tools.readL', 'exec'], ['read', 'tools.readR', 'env.file', 'exec'], ['res', 'tools.t', 'hist.b2'],
       ['mem', 'hist.r', 'storage.l', 'store'],
-      ['req2', 'user.bReq', 'loop.inT'], ['ans2', 'loop.outT', 'user.bAns'], ['rec2', 'loop.bRec', 'hist.tRec'],
-      ['exec2', 'loop.exec', 'tools.readL', 'exec', (a, b) => [[a.x + 8, a.y], [a.x + 8, b.y]]], ['read2', 'tools.readR', 'env.file', 'exec'], ['res2', 'tools.bRes', 'hist.tRes'],
-      ['sys2', 'instr.bS', 'llm.sT'], ['in2', 'hist.bIn', 'llm.iT'], ['out2', 'llm.oT', 'hist.bOut'], ['mem2', 'hist.rS', 'storage.l', 'store'],
+      // wide layout: the user wires run down the left margin; tools return results to "record result"
+      ['req2', 'user.bReq', 'loop.recv', 'data', (a, b) => [[a.x, 86], [49, 86], [49, b.y]]],
+      ['ans2', 'loop.deliver', 'user.bAns', 'data', (a, b) => [[32, a.y], [32, 82], [b.x, 82]]],
+      ['exec2', 'loop.exec', 'tools.exL', 'exec', (a, b) => [[383, a.y], [383, b.y]]],
+      ['res2', 'tools.resL', 'loop.recR', 'data', (a, b) => [[378, a.y], [378, b.y]]],
+      ['rec2', 'loop.bRec', 'hist.tRec'], ['read2', 'tools.readR', 'env.fileH', 'exec'], ['sys2', 'instr.rM', 'hist.lM'],
+      ['in2', 'hist.bIn', 'llm.iT'], ['out2', 'llm.oT', 'hist.bOut'], ['mem2', 'hist.rS', 'storage.lM', 'store'],
       ['g1', 'loop.exec', 'gate.l', 'exec'], ['g2', 'gate.r', 'tools.readL', 'exec'], ['g3', 'gate.b', 'approve.r', 'data', (a, b) => [[a.x, 674], [b.x + 34, 674], [b.x + 34, b.y]]],
       ['v1', 'env.t', 'verify.b'], ['v2', 'verify.l', 'hist.r2'],
       ['q', 'user.out', 'hist.l'], ['a', 'hist.l2', 'user.in'], ['sel', 'hist.r', 'minput.l'], ['send', 'minput.t', 'llm.in'],
@@ -1705,9 +1733,11 @@
     function applyPersp(instant) {
       const p = PERSP[cur];
       syncSel();
-      const vh = p.vh || H;
-      svg.setAttribute('viewBox', `0 0 ${W} ${vh}`);
-      svg.style.aspectRatio = `${W} / ${vh}`;
+      const vw = p.vw || W, vh = p.vh || H, wide = p.lay === LAY_WIDE;
+      svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+      svg.style.aspectRatio = `${vw} / ${vh}`;
+      // In the wide layout the group headings line up at x 65, clear of the user wires in the margin.
+      S.c.get('agent').api.tagX(wide ? 41 : 14); S.c.get('runtime').api.tagX(wide ? 25 : 14);
       S.apply(p, instant);
       qEl.textContent = t(`q_${p.id}`);
       svg.setAttribute('aria-label', t('svgLabel', { p: t(`p_${p.id}`) }));
@@ -1771,7 +1801,7 @@
     const OUT1 = [{ text: 'tool_use', cls: 'call' }, { text: 'read_file', cls: 'call' }, { text: '{ "path": "report.txt" }', cls: 'call' }];
     const OUT2 = [{ text: 'text', cls: 'ans' }, ...wrap(`"${tx('a_text')}"`, 28).map((x) => ({ text: x, cls: 'ans' }))];
     const TERM0 = ['$ agent'];
-    const STAGE = { x: 560, y: 584 }; // where the runtime gathers a model input, at the top of the Model group
+    const STAGE = { x: 420, y: 609 }; // where the runtime gathers a model input: the heading row of the Model group
     // Whole lines: the terminal wraps them to its own width.
     const TERM_Q = ['$ agent', `> ${tx('q_text')}`];
     const TERM_QA = [...TERM_Q, { text: tx('a_text'), cls: 'ans' }];
@@ -2223,8 +2253,8 @@
         steps: 6,
         still() { full(); },
         async run(r) {
-          await beat(r, 'anatomy.1'); await look(r, 'agent', ['llm', 'runtime', 'modelf'], 'l_agent'); await hold(r, 2200);
-          await beat(r, 'anatomy.2'); await look(r, 'llm', ['modelf'], 'l_llm'); llm.busy(true); await hold(r, 2200); llm.busy(false);
+          await beat(r, 'anatomy.1'); await look(r, 'agent', ['llm', 'runtime'], 'l_agent'); await hold(r, 2200);
+          await beat(r, 'anatomy.2'); await look(r, 'llm', [], 'l_llm'); llm.busy(true); await hold(r, 2200); llm.busy(false);
           await beat(r, 'anatomy.3'); await look(r, 'runtime', ['loop', 'instr', 'hist', 'tools'], 'l_runtime');
           for (const k of ['build', 'call', 'decide', 'run', 'record', 'build']) { await loop.go(r, k); await r.wait(D(200)); }
           await hold(r, 1000); loop.reset();
@@ -2288,7 +2318,7 @@
           await look(r, 'hist', ['tools', 'env', 'loop'], 'l_append'); await loop.go(r, 'record');
           await send('env', 'tools', { role: 'tool', card: { head: tx('k_result'), lines: FILE }, dur: 1300 });
           tools.set('read', 'done');
-          await send('tools', 'hist', { role: 'tool', dur: 600 }); await hist.add(r, ROWS.result);
+          await send('tools', 'loop', { role: 'tool', dur: 500 }); await send('loop', 'hist', { role: 'tool', dur: 400 }); await hist.add(r, ROWS.result);
           await hold(r, 1500);
           // 8. Second call with the grown history.
           await beat(r, 'execution.8'); env.all(false);

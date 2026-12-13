@@ -368,3 +368,7 @@ body.m2-fullscreen #side, body.m2-fullscreen .topbar { display: none; }
 .m2-info-note { font: 500 12px var(--font); color: var(--c-eval); margin: 2px 0 6px; }
 /* An expanded history overlays its neighbours: never dimmed, so nothing shows through it. */
 .m2-svg.m2-focus .m2-c.open, .m2-svg.m2-hov .m2-c.open { opacity: 1 !important; filter: none !important; }
+.m2-term-div { stroke: color-mix(in srgb, var(--c-human) 35%, var(--line2)); stroke-width: 1; }
+.m2-term-t.m2-prompt { fill: var(--c-human); font-weight: 700; }
+.m2-term-t.m2-term-w { font-size: 13.5px; }
+.m2-name.m2-term-name { fill: #e7ecf6; }
