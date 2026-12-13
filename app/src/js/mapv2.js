@@ -295,7 +295,7 @@
 
       k_request: 'Request', k_input: 'Model input', k_call: 'Tool call · proposed', k_exec: 'Execute', k_result: 'Tool result', k_answer: 'Answer',
       k_system: 'system', k_tools: 'tools ×3', k_msgs: 'messages ×{n}',
-      r_system: 'system', r_user: 'user', r_assistant: 'assistant', r_tool: 'tool', r_memory: 'memory', r_summary: 'worker',
+      r_system: 'system', r_user: 'user', r_assistant: 'assistant', r_tool: 'tool', r_memory: 'memory', r_summary: 'summary',
       t_proposed: 'proposed', t_executed: 'executed',
       q_text: 'How many lines are in report.txt?',
       a_text: 'report.txt has 3 lines.',
@@ -320,6 +320,64 @@
       l_answer: 'Answering in text', l_decide_no: 'Tool call? No', l_return: 'Returning the answer',
       l_agent: 'The agent', l_llm: 'The model', l_runtime: 'The runtime', l_ctx: 'The context', l_tools: 'Tools and environment', l_storage: 'Persistent storage',
       fs_open: 'Fullscreen', fs_close: 'Exit fullscreen',
+      more_n: '+{n} more · click the LLM to inspect',
+      stored_k: 'stored {n}',
+      t_sent: '→ in input', t_unsent: 'not sent', t_lost: '✕ discarded', t_absent: 'not loaded',
+      r_earlier: 'earlier', r_instructions: 'instructions', r_tools: 'tools', r_missing: 'missing',
+      s_disabled: '⊘ disabled',
+      win_label: 'Context window · {n}k tokens · illustrative',
+      win_used: '{n} of {m}k',
+      mi_title: 'Model input · call {n}', mi_building: 'selecting…', mi_sent: '✓ sent to model',
+      tag_hist_stored: 'Stored history · in the runtime',
+      tag_result: 'Result', res_ok: 'Answered', res_no: 'Not enough information',
+      n_minput: 'Model input', i_minput: 'What the runtime selects and sends for one call: instructions, tool definitions and the chosen messages. It must fit the context window. This is all the model can see.',
+      n_result: 'Result', i_result: 'The answer and where the information came from, or what was missing from the model input.',
+      sc_title: 'Scenario',
+      sc_A: 'A · Full history', sc_B: 'B · New session', sc_C: 'C · Persistent memory', sc_D: 'D · Compaction: kept', sc_E: 'E · Compaction: lost', sc_F: 'F · Retrieve from file',
+      q2_text: 'What were the costs in the report we just read?',
+      a2_ok: 'The costs were 80.',
+      a2_no: 'I don’t have that information in this conversation.',
+      a2_no_e: 'The summary only says report.txt has 3 lines. It does not include the costs.',
+      src_A: 'Source: the tool result in the message history.',
+      src_B: 'Costs: 80 is in the file and in a saved transcript, but not in the model input.',
+      src_C: 'Source: a memory note the runtime retrieved.',
+      src_D: 'Source: the summary that replaced the old messages.',
+      src_E: 'Costs: 80 was dropped by compaction; no retrieval.',
+      src_F: 'Source: read_file on report.txt, run by the runtime.',
+      miss_B: 'Costs: ? not in input',
+      miss_E: 'Costs: ? dropped',
+      ghost: 'previous session',
+      earlier12: 'earlier work · 12 messages',
+      sum_ok: 'Read report.txt (3 lines): Sales 120, Costs 80, Profit 40.',
+      sum_lost: 'Read report.txt; it has 3 lines.',
+      mem_note: 'report.txt: Sales 120, Costs 80, Profit 40',
+      instr_row: 'system prompt',
+      tools_row: 'read_file, write_file, run_command',
+      tools_none: 'none · file access off',
+      sto_mem: 'memory.md', sto_mem_none: 'no note about the report', sto_mem_note: 'note: report.txt, Costs 80',
+      sto_sess: 'sessions/prev.jsonl', sto_sess_sub: 'saved transcript · not loaded',
+      st_loaded: 'loaded into the input',
+      l_q2: 'Asking a follow-up', l_hist: 'Message history', l_none: 'Nothing loaded', l_mem: 'Retrieving a memory note',
+      l_compact: 'Compacting history', l_compact_lost: 'Compacting: the costs are dropped', l_select: 'Selecting model input',
+      l_missing: 'Costs not in the input', l_tools_on: 'read_file is available', l_append2: 'Appending tool result',
+      l_select2: 'Selecting input for call 2',
+      'cx.1': 'The user asks a follow-up question. The runtime appends it to the stored history.',
+      'cx.2A': 'The previous messages, including the tool result with the costs, are still in the history.',
+      'cx.2B': 'A new session: the old messages are not loaded, no memory is retrieved, and file access is off for this experiment. The file and the saved transcript still exist.',
+      'cx.2C': 'A new session with an empty history. The runtime retrieves a saved memory note; the model would never fetch it by itself.',
+      'cx.2D': 'Compaction, one common strategy: the old messages stay stored but are replaced in the input by a short summary. This summary keeps the costs.',
+      'cx.2E': 'Compaction with loss: the summary keeps the subject and the line count but drops the costs, and the originals are discarded.',
+      'cx.2F': 'A new session: no old messages, no memory. But read_file is offered to the model.',
+      'cx.3': 'The runtime selects what goes into this call. Everything must fit the context window; stored history can be larger than what is sent.',
+      'cx.4': 'The runtime calls the model. The model sees only this input.',
+      'cx.5ok': 'Costs: 80 is in the input, so the model answers 80.',
+      'cx.5no': 'Costs: 80 exists elsewhere, but not in the input. The model cannot know it.',
+      'cx.F5': 'The model asks for the file: a proposed read_file call.',
+      'cx.F6': 'The runtime executes read_file. The file has been there all along.',
+      'cx.F7': 'The tool result with Costs: 80 is appended to the history.',
+      'cx.F8': 'The runtime selects the input for a second call, now with the tool result.',
+      'cx.F9': 'Second call: the model now sees the costs.',
+      'cx.F10': 'The answer is 80, taken from the file through a tool call.',
       'execution.1': 'The user submits a question.',
       'execution.2': 'The runtime assembles the model input: instructions, tool definitions and the message history.',
       'execution.3': 'The runtime invokes the LLM. The model receives the whole input and remembers nothing from before.',
@@ -343,6 +401,9 @@
   /* Small SVG helpers                                                   */
   /* ------------------------------------------------------------------ */
   const MONO = 0.6; // average glyph width of the mono font, in em
+  /** Clock units per real millisecond. A manual step runs about 16× faster so it settles in ~0.3 s. */
+  let FAST = false;
+  const SP = () => A.viz.BASE_SPEED * (FAST ? 0.06 : 1);
   const tw = (str, fs) => String(str).length * fs * MONO;
   const T_ = (x, y, str, cls, extra) => s('text', Object.assign({ x, y, class: cls }, extra || {}), str);
   /** Greedy word wrap to at most `max` characters per line. */
@@ -384,7 +445,11 @@
     }
     place(c, L) {
       c.lay = Object.assign({}, L);
-      if (c.frame) { c.el.setAttribute('transform', `translate(${L.x},${L.y})`); if (c.api.resize) c.api.resize(L.w, L.h); return; }
+      if (c.frame || c.resizable) {
+        c.el.setAttribute('transform', `translate(${L.x},${L.y})`);
+        if (c.api.resize && (c.drawnW !== L.w || c.drawnH !== L.h)) { c.drawnW = L.w; c.drawnH = L.h; c.api.resize(L.w, L.h); }
+        return;
+      }
       const k = L.w ? L.w / c.size[0] : 1;
       c.lay.k = k;
       c.el.setAttribute('transform', `translate(${L.x},${L.y}) scale(${k})`);
@@ -394,7 +459,7 @@
       const c = this.c.get(id), L = c.lay;
       let d = c.ports[p];
       if (typeof d === 'function') d = d(L.w || c.size[0], L.h || c.size[1], c);
-      const k = c.frame ? 1 : (L.k || 1);
+      const k = c.frame || c.resizable ? 1 : (L.k || 1);
       return { x: L.x + d[0] * k, y: L.y + d[1] * k, d: d[2] };
     }
     wire(id, from, to, kind, via) {
@@ -443,7 +508,7 @@
       for (const w of this.w.values()) if (!w.el.classList.contains('hid') && w.a === b && w.b === a) return { w, rev: true };
       return null;
     }
-    center(id) { const c = this.c.get(id), L = c.lay, k = c.frame ? 1 : L.k || 1; return { x: L.x + ((L.w || c.size[0] * k) / 2), y: L.y + ((L.h || c.size[1] * k) / 2) }; }
+    center(id) { const c = this.c.get(id), L = c.lay, k = c.frame || c.resizable ? 1 : L.k || 1; return { x: L.x + ((L.w || c.size[0] * k) / 2), y: L.y + ((L.h || c.size[1] * k) / 2) }; }
     /** A payload card: what travels between components. */
     card(o) {
       const fs = 12, hs = 9.5;
@@ -474,7 +539,7 @@
           : s('g', { class: `role-${o.role || 'state'}` }, s('circle', { class: 'm2-dot', r: 5 }));
       this.lFx.appendChild(g);
       const at = (q) => path.getPointAtLength((rev ? 1 - q : q) * len);
-      const ms = (o.dur || 900) * A.viz.BASE_SPEED;
+      const ms = (o.dur || 900) * SP();
       return this.clock.tween(ms, (e) => { const pt = at(e); g.setAttribute('transform', `translate(${pt.x},${pt.y})`); })
         .then(() => { if (temp) temp.remove(); if (o.keep) g.classList.add('parked'); else g.remove(); },
           (err) => { g.remove(); if (temp) temp.remove(); throw err; });
@@ -583,7 +648,7 @@
           rows.forEach((row, i) => lines.push({ text: (i ? '  ' : prefix) + '', cls }));
           const full = rows.map((row, i) => (i ? '  ' : prefix) + row);
           const total = full.reduce((a, x) => a + x.length, 0);
-          await r.tween(Math.min(1400, 40 * total) * A.viz.BASE_SPEED, (e) => {
+          await r.tween(Math.min(1400, 40 * total) * SP(), (e) => {
             let n = Math.round(total * e);
             full.forEach((row, i) => { const take = Math.max(0, Math.min(row.length, n)); lines[base + i].text = row.slice(0, take); n -= row.length; });
             draw();
@@ -622,11 +687,17 @@
       g.append(core, arr(224), arr(326), call);
       const fill = (t2, list) => {
         t2.lines.innerHTML = '';
-        (list || []).forEach((l, i) => t2.lines.appendChild(T_(10, 38 + i * 16, clip(l.text || l, 29), `m2-tray-t${l.cls ? ` ${l.cls}` : ''}`)));
+        const all = list || [], max = 6;
+        const shown = all.length > max ? all.slice(0, max - 1) : all;
+        shown.forEach((l, i) => t2.lines.appendChild(T_(10, 38 + i * 16, clip(l.text || l, 29), `m2-tray-t${l.cls ? ` ${l.cls}` : ''}`)));
+        if (all.length > max) t2.lines.appendChild(T_(10, 38 + (max - 1) * 16, tx('more_n', { n: all.length - max + 1 }), 'm2-tray-t more'));
       };
+      let lastIn = [], lastOut = [];
       return {
-        setIn(list, n) { fill(ti, list); ti.tg.classList.toggle('full', !!(list && list.length)); call.textContent = n ? tx('call_n', { n }) : ''; },
-        setOut(list, kind) { fill(to, list); to.tg.classList.toggle('full', !!(list && list.length)); to.tg.classList.toggle('dashed', kind === 'call'); },
+        setIn(list, n) { lastIn = list || []; fill(ti, list); ti.tg.classList.toggle('full', !!(list && list.length)); call.textContent = n ? tx('call_n', { n }) : ''; },
+        setOut(list, kind) { lastOut = list || []; fill(to, list); to.tg.classList.toggle('full', !!(list && list.length)); to.tg.classList.toggle('dashed', kind === 'call'); },
+        /** Everything in both trays, untruncated (shown in the explanation card). */
+        get full() { return { in: lastIn.map((l) => l.text || l), out: lastOut.map((l) => l.text || l) }; },
         busy(on) { core.classList.toggle('busy', !!on); },
       };
     },
@@ -645,88 +716,208 @@
     },
   };
 
-  const ROW_ROLE = { system: 'state', user: 'human', assistant: 'orch', tool: 'tool', memory: 'state', summary: 'work' };
+  const ROW_ROLE = { system: 'state', user: 'human', assistant: 'orch', tool: 'tool', memory: 'state', summary: 'work', earlier: 'state', instructions: 'state', tools: 'tool', missing: 'bad' };
+  // Row availability: stored only (none), selected for the input, not sent, discarded, not loaded.
+  const STATE_TAG = { sent: 't_sent', unsent: 't_unsent', lost: 't_lost', absent: 't_absent' };
+  const fmtK = (k) => `${Number(k).toLocaleString(A.lang, { maximumFractionDigits: 1 })}k`;
+  /** One message row: role pill, text, a tag on the right; the fact marker ◆ and the state are also drawn as shapes. */
+  function messageRow(parent, r, W, ROWH, pillW) {
+    const role = ROW_ROLE[r.role] || 'state';
+    const el = s('g', { class: `m2-row role-${role}${r.tagKind ? ` t-${r.tagKind}` : ''}${r.state ? ` st-${r.state}` : ''}${r.fact ? ' fact' : ''}` });
+    el.append(s('rect', { class: 'm2-row-bg', x: 0, y: 0, width: W, height: ROWH, rx: 7 }),
+      s('rect', { class: 'm2-pill', x: 6, y: 5, width: pillW, height: ROWH - 10, rx: 5 }),
+      T_(6 + pillW / 2, ROWH / 2 + 0.5, clip(tx(`r_${r.role}`), Math.floor(pillW / 6.2)), 'm2-pill-t'));
+    const right = r.tag || (r.state && STATE_TAG[r.state] ? tx(STATE_TAG[r.state]) : '') || (r.k ? fmtK(r.k) : '');
+    let x = pillW + 14;
+    if (r.fact) { el.appendChild(s('path', { class: 'm2-fact-d', d: `M${x + 5},${ROWH / 2 - 6} l6,6 l-6,6 l-6,-6 z` })); x += 16; }
+    const maxc = Math.max(6, Math.floor((W - x - 12 - (right ? tw(right, 10.5) + 12 : 0)) / ((ROWH < 30 ? 11.5 : 12.5) * MONO)));
+    const text = clip(W < 330 && r.short ? r.short : r.text, maxc);
+    el.appendChild(T_(x, ROWH / 2 + 0.5, text, `m2-row-t${ROWH < 30 ? ' sm' : ''}`));
+    if (r.state === 'lost') el.appendChild(s('line', { class: 'm2-strike', x1: x - 2, y1: ROWH / 2, x2: x + tw(text, 12.5) + 2, y2: ROWH / 2 }));
+    if (right) el.appendChild(T_(W - 10, ROWH / 2 + 0.5, right, `m2-row-tag${r.tagKind ? ` ${r.tagKind}` : ''}${r.state ? ` ${r.state}` : ''}`));
+    if (r.body) {
+      const b = s('g', { class: 'm2-row-body' });
+      r.body.forEach((l, i) => b.appendChild(T_(pillW + 14, ROWH + 8 + i * 15, clip(l, Math.floor((W - pillW - 24) / (10.5 * MONO))), 'm2-row-b')));
+      el.appendChild(b);
+    }
+    parent.appendChild(el);
+    return el;
+  }
+
   const HIST = {
-    id: 'hist', role: 'state', size: [466, 232],
-    ports: { t: [120, 0, 't'], t2: [330, 0, 't'], b: [30, null, 'b'], b2: [195, null, 'b'], r: [466, 64, 'r'], r2: [466, 150, 'r'], l: [0, 116, 'l'] },
-    render(g, w, h, c) {
-      const bg = box(w, h, 'm2-hist', 12);
-      const total = T_(w - 40, 21, '', 'm2-total');
-      const tog = s('g', { class: 'm2-tog', transform: `translate(${w - 20},16)` }, s('rect', { x: -11, y: -11, width: 22, height: 22, rx: 6 }), T_(0, 0.5, '⤢', 'm2-tog-t'));
+    id: 'hist', role: 'state', size: [466, 232], resizable: true,
+    ports: {
+      t: () => [120, 0, 't'], t2: (W) => [W < 400 ? W - 40 : W - 136, 0, 't'], b: (W, H) => [30, H, 'b'], b2: (W, H) => [195, H, 'b'], b3: (W, H) => [W / 2, H, 'b'],
+      r: (W) => [W, 64, 'r'], r2: (W) => [W, 150, 'r'], l: () => [0, 110, 'l'], l2: () => [0, 170, 'l'],
+    },
+    render(g, w0, h0) {
+      let W = w0, H = h0, data = [], open = false, title = tx('tag_hist');
+      const bg = box(W, H, 'm2-hist', 12);
+      const ttl = tag(12, 21, title);
+      const total = T_(W - 40, 21, '', 'm2-total');
+      const tog = s('g', { class: 'm2-tog' }, s('rect', { x: -11, y: -11, width: 22, height: 22, rx: 6 }), T_(0, 0.5, '⤢', 'm2-tog-t'));
       const rowsG = s('g');
-      g.append(bg, tag(12, 21, tx('tag_hist')), total, tog, rowsG);
-      let rows = [], open = false;
-      const H0 = h;
+      g.append(bg, ttl, total, tog, rowsG);
       const ROWH = 32;
-      c.ports.b = (W2, Hh) => [30, Hh, 'b'];
-      c.ports.b2 = (W2, Hh) => [195, Hh, 'b'];
       const hOf = (r) => (open && r.body ? ROWH + r.body.length * 15 : ROWH);
-      function layout() {
+      function draw() {
+        rowsG.innerHTML = '';
         let y = 32;
-        rows.forEach((r) => { r.el.setAttribute('transform', `translate(10,${y})`); y += hOf(r) + 4; });
-        const need = Math.max(H0, y + 6);
-        bg.setAttribute('height', open ? need : H0);
-        const sum = rows.reduce((a, r) => a + (r.k || 0), 0);
-        total.textContent = sum ? t('tokens', { n: Number(sum).toLocaleString(A.lang, { maximumFractionDigits: 1 }) }) : '';
-      }
-      function make(r) {
-        const role = ROW_ROLE[r.role] || 'state';
-        const el = s('g', { class: `m2-row role-${role}${r.tagKind ? ` t-${r.tagKind}` : ''}` });
-        const pillW = 76;
-        el.append(s('rect', { class: 'm2-row-bg', x: 0, y: 0, width: w - 20, height: ROWH, rx: 7 }),
-          s('rect', { class: 'm2-pill', x: 6, y: 6, width: pillW, height: ROWH - 12, rx: 5 }),
-          T_(6 + pillW / 2, ROWH / 2 + 0.5, tx(`r_${r.role}`), 'm2-pill-t'));
-        const right = r.tag || (r.k ? `${Number(r.k).toLocaleString(A.lang, { maximumFractionDigits: 1 })}k` : '');
-        const maxc = Math.floor((w - 20 - pillW - 26 - (right ? tw(right, 10.5) + 16 : 0)) / (12.5 * MONO));
-        el.appendChild(T_(pillW + 16, ROWH / 2 + 0.5, clip(r.text, maxc), 'm2-row-t'));
-        if (right) el.appendChild(T_(w - 30, ROWH / 2 + 0.5, right, `m2-row-tag${r.tagKind ? ` ${r.tagKind}` : ''}`));
-        if (r.body) {
-          const b = s('g', { class: 'm2-row-body' });
-          r.body.forEach((l, i) => b.appendChild(T_(pillW + 16, ROWH + 8 + i * 15, l, 'm2-row-b')));
-          el.appendChild(b);
-        }
-        rowsG.appendChild(el);
-        return Object.assign({}, r, { el });
+        data.forEach((r) => {
+          r.el = messageRow(rowsG, r, W - 20, hOf(r), 76);
+          r.el.setAttribute('transform', `translate(10,${y})`);
+          const b = r.el.querySelector('.m2-row-body'); if (b) b.style.display = open ? '' : 'none';
+          r.el.classList.toggle('flash', !!r.flash);
+          y += hOf(r) + 4;
+        });
+        bg.setAttribute('width', W);
+        bg.setAttribute('height', open ? Math.max(H, y + 6) : H);
+        const sum = data.reduce((a, r) => a + (r.k || 0), 0);
+        total.setAttribute('x', W - 40);
+        total.textContent = sum ? tx('stored_k', { n: fmtK(sum) }) : '';
+        ttl.textContent = clip(title, Math.floor((W - (sum ? 150 : 60)) / (11 * 0.68)));
+        tog.setAttribute('transform', `translate(${W - 20},16)`);
+        tog.querySelector('text').textContent = open ? '⤡' : '⤢';
+        tog.setAttribute('aria-label', open ? tx('collapse') : tx('expand'));
+        g.classList.toggle('open', open);
       }
       const api = {
-        reset(list) { rowsG.innerHTML = ''; rows = (list || []).map(make); api.relayout(); },
-        relayout() {
-          rows.forEach((r) => {
-            const bgR = r.el.querySelector('.m2-row-bg'); bgR.setAttribute('height', hOf(r));
-            const b = r.el.querySelector('.m2-row-body'); if (b) b.style.display = open ? '' : 'none';
-          });
-          layout();
-          g.classList.toggle('open', open);
-          tog.querySelector('text').textContent = open ? '⤡' : '⤢';
-          tog.setAttribute('aria-label', open ? tx('collapse') : tx('expand'));
-          if (open) g.parentNode.appendChild(g); // an open history draws over its neighbours
-        },
+        resize(w, h) { W = w; H = h; draw(); },
+        title(t2) { title = t2; draw(); },
+        reset(list) { data = (list || []).map((x) => Object.assign({}, x)); draw(); },
+        relayout() { draw(); if (open) g.parentNode.appendChild(g); },
         async add(r, row) {
-          const x = make(row); rows.push(x); api.relayout();
-          x.el.style.opacity = 0;
-          await r.tween(320 * A.viz.BASE_SPEED, (e) => { x.el.style.opacity = e; });
-          x.el.style.opacity = '';
+          data.push(Object.assign({}, row)); draw();
+          const el = data[data.length - 1].el;
+          el.style.opacity = 0;
+          await r.tween(320 * SP(), (e) => { el.style.opacity = e; });
+          el.style.opacity = '';
         },
-        flash(on) { rows.forEach((x) => x.el.classList.toggle('flash', !!on)); },
+        /** Change the state of rows matching `fn` (sent, unsent, lost, absent). */
+        mark(fn, state) { data.forEach((x, i) => { if (fn(x, i)) x.state = state; }); draw(); },
+        flash(on, fn) { data.forEach((x, i) => { x.flash = !!on && (!fn || fn(x, i)); }); draw(); },
         async compact(r, row) {
-          const old = rows.filter((x) => x.role === 'tool');
-          await r.tween(500 * A.viz.BASE_SPEED, (e) => old.forEach((x) => { x.el.style.opacity = 1 - e; }));
-          old.forEach((x) => x.el.remove());
-          rows = rows.filter((x) => !old.includes(x));
-          api.relayout();
+          const old = data.filter((x) => x.role === 'tool');
+          await r.tween(500 * SP(), (e) => old.forEach((x) => { x.el.style.opacity = 1 - e; }));
+          data = data.filter((x) => !old.includes(x));
+          draw();
           await api.add(r, row);
         },
         async clear(r) {
-          await r.tween(450 * A.viz.BASE_SPEED, (e) => rows.forEach((x) => { x.el.style.opacity = 1 - e; }));
+          await r.tween(450 * SP(), (e) => data.forEach((x) => { x.el.style.opacity = 1 - e; }));
           api.reset([]);
         },
-        get total() { return rows.reduce((a, x) => a + (x.k || 0), 0); },
-        get count() { return rows.length; },
+        get rows() { return data; },
+        get total() { return data.reduce((a, x) => a + (x.k || 0), 0); },
+        get count() { return data.length; },
       };
-      tog.addEventListener('click', (e) => { e.stopPropagation(); open = !open; api.relayout(); });
+      const toggle = () => { open = !open; api.relayout(); };
+      tog.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
       tog.setAttribute('role', 'button'); tog.setAttribute('tabindex', '0');
-      tog.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); open = !open; api.relayout(); } });
+      tog.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle(); } });
+      draw();
       return api;
+    },
+  };
+
+  /** Model input: what the runtime selects for one call, measured against the context window. */
+  const WINDOW_K = 8;
+  const MINPUT = {
+    id: 'minput', role: 'orch', size: [316, 290], resizable: true,
+    ports: { t: (W) => [W * 0.25, 0, 't'], l: () => [0, 64, 'l'], r: (W) => [W, 64, 'r'], b: (W, H) => [W / 2, H, 'b'] },
+    render(g, w0, h0) {
+      let W = w0, H = h0, data = [], call = 1, status = '', missing = null, open = false;
+      const bg = box(W, H, 'm2-minput', 12);
+      const ttl = tag(12, 21, '');
+      const st = T_(W - 12, 21, '', 'm2-mi-st');
+      const capL = T_(12, 42, tx('win_label', { n: WINDOW_K }), 'm2-cap-l');
+      const used = T_(W - 12, 42, '', 'm2-cap-u');
+      const track = s('rect', { class: 'm2-cap-track', x: 12, y: 49, height: 14, rx: 4 });
+      const segs = s('g');
+      const rowsG = s('g');
+      const tog = s('g', { class: 'm2-tog' }, s('rect', { x: -11, y: -11, width: 22, height: 22, rx: 6 }), T_(0, 0.5, '⤢', 'm2-tog-t'));
+      g.append(bg, ttl, st, capL, used, track, segs, rowsG);
+      const ROWH = 22;
+      function draw() {
+        bg.setAttribute('width', W);
+        ttl.textContent = tx('mi_title', { n: call });
+        st.setAttribute('x', W - 12); st.textContent = status ? tx(`mi_${status}`) : '';
+        st.setAttribute('class', `m2-mi-st ${status}`);
+        used.setAttribute('x', W - 12);
+        const sum = data.reduce((a, r) => a + (r.k || 0), 0);
+        used.textContent = tx('win_used', { n: fmtK(sum), m: WINDOW_K });
+        const TW = W - 24;
+        track.setAttribute('width', TW);
+        segs.innerHTML = '';
+        let x = 12;
+        data.forEach((r) => {
+          if (!r.k) return;
+          const w = (r.k / WINDOW_K) * TW;
+          segs.appendChild(s('rect', { class: `m2-cap-seg role-${ROW_ROLE[r.role] || 'state'}${r.fact ? ' fact' : ''}`, x, y: 49, width: Math.max(1.5, w - 1), height: 14, rx: 2 }));
+          x += w;
+        });
+        segs.classList.toggle('high', sum / WINDOW_K > 0.8);
+        rowsG.innerHTML = '';
+        let y = 72;
+        const list = missing ? [...data, { role: 'missing', text: missing }] : data;
+        list.forEach((r) => {
+          const hh = open && r.body ? ROWH + r.body.length * 15 : ROWH;
+          const el = messageRow(rowsG, Object.assign({}, r, { state: null }), W - 20, hh, 84);
+          el.setAttribute('transform', `translate(10,${y})`);
+          const b = el.querySelector('.m2-row-body'); if (b) b.style.display = open ? '' : 'none';
+          r.el = el;
+          y += hh + 2;
+        });
+        bg.setAttribute('height', open ? Math.max(H, y + 8) : H);
+        tog.setAttribute('transform', `translate(${W - 20},${H - 14})`);
+        tog.querySelector('text').textContent = open ? '⤡' : '⤢';
+        tog.setAttribute('aria-label', open ? tx('collapse') : tx('expand'));
+      }
+      const api = {
+        resize(w, h) { W = w; H = h; draw(); },
+        reset(o) { o = o || {}; data = (o.rows || []).map((x) => Object.assign({}, x)); call = o.call || 1; status = o.status || ''; missing = o.missing || null; draw(); },
+        async add(r, row) {
+          data.push(Object.assign({}, row)); draw();
+          const el = data[data.length - 1].el;
+          el.style.opacity = 0;
+          await r.tween(260 * SP(), (e) => { el.style.opacity = e; });
+          el.style.opacity = '';
+        },
+        status(x) { status = x; draw(); },
+        missing(text) { missing = text; draw(); },
+        get rows() { return data; },
+        get total() { return data.reduce((a, x) => a + (x.k || 0), 0); },
+      };
+      g.appendChild(tog);
+      const toggle = () => { open = !open; draw(); if (open) g.parentNode.appendChild(g); };
+      tog.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
+      tog.setAttribute('role', 'button'); tog.setAttribute('tabindex', '0');
+      tog.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle(); } });
+      draw();
+      return api;
+    },
+  };
+
+  /** The outcome of a context scenario: answer and where the information came from (or what was missing). */
+  const RESULT = {
+    id: 'result', role: 'ok', size: [196, 158],
+    render(g, w, h) {
+      const bg = box(w, h, 'm2-box', 12);
+      const body = s('g');
+      g.append(bg, tag(12, 20, tx('tag_result')), body);
+      return {
+        set(o) {
+          body.innerHTML = '';
+          g.setAttribute('class', g.getAttribute('class').replace(/role-\w+/, `role-${o ? (o.ok ? 'ok' : 'bad') : 'state'}`));
+          if (!o) return;
+          const mark = o.ok ? s('path', { class: 'm2-res-mark', d: 'M14,44 l7,7 l14,-15' }) : s('path', { class: 'm2-res-mark', d: 'M15,36 l16,16 M31,36 l-16,16' });
+          body.append(mark, T_(46, 50, o.ok ? tx('res_ok') : tx('res_no'), 'm2-res-h'));
+          const ans = wrap(o.answer, 25).slice(0, 3);
+          ans.forEach((l, i) => body.appendChild(T_(14, 76 + i * 15, l, 'm2-res-a')));
+          const y0 = 76 + ans.length * 15 + 6;
+          wrap(o.source, 30).slice(0, 2).forEach((l, i) => body.appendChild(T_(14, y0 + i * 13, l, 'm2-res-s')));
+        },
+      };
     },
   };
 
@@ -755,7 +946,9 @@
         },
         prog(k, p) { cards[k].prog.setAttribute('width', (w - 16) * p); },
         offer(on) { Object.keys(cards).forEach((k) => cards[k].cg.classList.toggle('offered', !!on)); },
-        reset() { Object.keys(cards).forEach((k) => this.set(k, null)); },
+        /** File access switched off for an experiment: the functions are not offered to the model. */
+        disable(on) { g.classList.toggle('m2-disabled', !!on); Object.keys(cards).forEach((k) => { cards[k].st.textContent = on ? tx('s_disabled') : ''; }); },
+        reset() { Object.keys(cards).forEach((k) => this.set(k, null)); this.disable(false); },
       };
     },
   };
@@ -773,7 +966,8 @@
       const lines = FILE.map((l, i) => {
         const lg = s('g', { class: 'm2-line', transform: `translate(0,${36 + i * 26})` },
           s('rect', { class: 'm2-line-hl', x: 4, y: 0, width: w - 32, height: 22, rx: 4 }),
-          T_(16, 15, String(i + 1), 'm2-ln'), T_(38, 15, l, 'm2-line-t'));
+          T_(16, 15, String(i + 1), 'm2-ln'), T_(38, 15, l, 'm2-line-t'),
+          s('path', { class: 'm2-fact-d', d: `M${w - 52},5 l6,6 l-6,6 l-6,-6 z` }));
         f.appendChild(lg);
         return lg;
       });
@@ -784,7 +978,9 @@
       return {
         hl(i) { lines.forEach((l, j) => l.classList.toggle('on', j === i)); },
         all(on) { lines.forEach((l) => l.classList.toggle('read', !!on)); },
-        reset() { this.hl(-1); this.all(false); },
+        /** Mark the line that holds the fact (Costs: 80). */
+        fact(on) { lines[1].classList.toggle('fact', !!on); },
+        reset() { this.hl(-1); this.all(false); this.fact(false); },
       };
     },
   };
@@ -794,12 +990,32 @@
     ports: { l: [0, 90, 'l'] },
     render(g, w, h) {
       g.append(box(w, h, 'm2-box', 12), tag(12, 20, tx('tag_storage')));
-      const cx = 52, top = 44, ch = 90, rx = 34, ry = 10;
+      const cx = 46, top = 44, ch = 90, rx = 28, ry = 9;
       g.append(s('path', { class: 'm2-cyl', d: `M${cx - rx},${top} V${top + ch} A${rx},${ry} 0 0 0 ${cx + rx},${top + ch} V${top} A${rx},${ry} 0 0 0 ${cx - rx},${top}` }),
         s('ellipse', { class: 'm2-cyl-top', cx, cy: top, rx, ry }),
         s('path', { class: 'm2-cyl-ln', d: `M${cx - rx},${top + 30} A${rx},${ry} 0 0 0 ${cx + rx},${top + 30} M${cx - rx},${top + 60} A${rx},${ry} 0 0 0 ${cx + rx},${top + 60}` }));
-      [tx('sto_1'), tx('sto_2'), tx('sto_3')].forEach((l, i) => g.appendChild(T_(104, 62 + i * 26, l, 'm2-res')));
-      return {};
+      const list = s('g');
+      g.appendChild(list);
+      const DEF = [{ text: tx('sto_1') }, { text: tx('sto_2') }, { text: tx('sto_3') }];
+      const api = {
+        /** Items: { text, sub, fact, state: 'loaded' | 'idle' }. */
+        set(items) {
+          list.innerHTML = '';
+          const two = items.some((x) => x.sub);
+          items.forEach((it, i) => {
+            const y = two ? 48 + i * 50 : 62 + i * 26;
+            const e = s('g', { class: `m2-sto${it.fact ? ' fact' : ''}${it.state ? ` ${it.state}` : ''}`, transform: `translate(90,${y})` });
+            let x = 0;
+            if (it.fact) { e.appendChild(s('path', { class: 'm2-fact-d', d: 'M5,-10 l6,6 l-6,6 l-6,-6 z' })); x = 16; }
+            e.appendChild(T_(x, 0, clip(it.text, 22), 'm2-res'));
+            if (it.sub) wrap(it.sub, 28).slice(0, 2).forEach((l, j) => e.appendChild(T_(0, 15 + j * 13, l, 'm2-sto-sub')));
+            list.appendChild(e);
+          });
+        },
+        reset() { api.set(DEF); },
+      };
+      api.reset();
+      return api;
     },
   };
 
@@ -837,7 +1053,7 @@
         async go(r, k) {
           const from = at ? pos(at) : pos(k), to = pos(k);
           tok.style.opacity = 1;
-          await r.tween(260 * A.viz.BASE_SPEED, (e) => { tok.setAttribute('cx', from[0] + (to[0] - from[0]) * e); tok.setAttribute('cy', from[1] + (to[1] - from[1]) * e); });
+          await r.tween(260 * SP(), (e) => { tok.setAttribute('cx', from[0] + (to[0] - from[0]) * e); tok.setAttribute('cy', from[1] + (to[1] - from[1]) * e); });
           put(k);
         },
       };
@@ -870,7 +1086,7 @@
       const val = T_(w - 14, 63, '', 'm2-wval');
       g.append(track, bar, val);
       const set = (k) => { bar.setAttribute('width', Math.min(w - 80, k * 4.6)); val.textContent = `${Math.round(k)}k`; };
-      return { k: 0, set(k) { this.k = k; set(k); }, async to(r, k, ms) { const from = this.k; this.k = k; await r.tween((ms || 900) * A.viz.BASE_SPEED, (e) => set(from + (k - from) * e)); } };
+      return { k: 0, set(k) { this.k = k; set(k); }, async to(r, k, ms) { const from = this.k; this.k = k; await r.tween((ms || 900) * SP(), (e) => set(from + (k - from) * e)); } };
     },
   });
   const TIMELINE = {
@@ -892,7 +1108,7 @@
       const show = (k, on) => parts[k].classList.toggle('m2-gone', !on);
       return {
         set(a, b, on) { s1.setAttribute('width', a * SC); s2.setAttribute('width', b * SC); ['save', 'cut', 'arc'].forEach((k) => show(k, on.includes(k))); show('l1', a > 40); show('l2', b > 40); },
-        async grow(r, which, from, to, ms) { const el = which === 1 ? s1 : s2; await r.tween(ms * A.viz.BASE_SPEED, (e) => { const v = from + (to - from) * e; el.setAttribute('width', v * SC); show(which === 1 ? 'l1' : 'l2', v > 40); }); },
+        async grow(r, which, from, to, ms) { const el = which === 1 ? s1 : s2; await r.tween(ms * SP(), (e) => { const v = from + (to - from) * e; el.setAttribute('width', v * SC); show(which === 1 ? 'l1' : 'l2', v > 40); }); },
         show,
       };
     },
@@ -911,7 +1127,7 @@
       });
       const fmt = (k) => `${Number(k).toLocaleString(A.lang, { maximumFractionDigits: 1 })}k`;
       const set = (i, k) => { const hh = (k / 19) * 90; bars[i].r.setAttribute('y', h - 18 - hh); bars[i].r.setAttribute('height', hh); bars[i].v.setAttribute('y', h - 22 - hh); bars[i].v.textContent = k ? fmt(k) : ''; };
-      return { reset(ks) { bars.forEach((b, i) => set(i, ks ? ks[i] : 0)); }, async grow(r, i, k) { await r.tween(500 * A.viz.BASE_SPEED, (e) => set(i, k * e)); set(i, k); } };
+      return { reset(ks) { bars.forEach((b, i) => set(i, ks ? ks[i] : 0)); }, async grow(r, i, k) { await r.tween(500 * SP(), (e) => set(i, k * e)); set(i, k); } };
     },
   };
 
@@ -926,7 +1142,9 @@
     user: { x: 12, y: 290 },
     llm: { x: 300, y: 36 },
     instr: { x: 254, y: 236 },
-    hist: { x: 440, y: 236 },
+    hist: { x: 440, y: 236, w: 466, h: 232 },
+    minput: { x: 590, y: 236, w: 316, h: 290 },
+    result: { x: 12, y: 510 },
     loop: { x: 254, y: 484 },
     tools: { x: 510, y: 484 },
     env: { x: 954, y: 380 },
@@ -944,7 +1162,9 @@
   const PERSP = [
     { id: 'anatomy', show: [...CORE, 'loop', 'tools', 'env', 'storage'], wires: ['req', 'ans', 'rec', 'in', 'sys', 'out', 'exec', 'read', 'res', 'mem'], lay: LAY },
     { id: 'execution', show: [...CORE, 'loop', 'tools', 'env', 'storage'], wires: ['req', 'ans', 'rec', 'in', 'sys', 'out', 'exec', 'read', 'res', 'mem'], lay: LAY },
-    { id: 'context', show: [...CORE, 'loop', 'tools', 'env', 'storage'], wires: ['req', 'rec', 'in', 'sys', 'out', 'exec', 'read', 'res', 'mem'], lay: LAY },
+    { id: 'context', show: ['agent', 'runtime', 'user', 'llm', 'hist', 'minput', 'tools', 'env', 'storage', 'result'],
+      wires: ['q', 'a', 'sel', 'send', 'out', 'mret', 'x1', 'read'],
+      lay: over({ hist: { x: 254, y: 236, w: 320, h: 414 }, minput: { x: 590, y: 236, w: 316, h: 290 }, tools: { x: 590, y: 540, w: 175 } }) },
     { id: 'coordination', show: [...CORE, 'loop', 'w0', 'w1', 'w2'], wires: ['req', 'ans', 'rec', 'in', 'sys', 'out', 'wk0', 'wk1', 'wk2'], lay: LAY },
     { id: 'lifecycle', show: [...CORE, 'storage', 'timeline'], wires: ['in', 'sys', 'out', 'mem'],
       lay: over({ agent: { x: 222, y: 8, w: 712, h: 496 }, runtime: { x: 238, y: 200, w: 680, h: 288 } }) },
@@ -976,6 +1196,8 @@
     stop: [['ch', 'loops', 'gates']],
     timeline: [['ch', 'longrun'], ['lab', 'harness']],
     chart: [['ch', 'ctxcost'], ['lab', 'ctxcost']],
+    minput: [['ch', 'ctxcost'], ['lab', 'ctxcost']],
+    result: [['ch', 'memory', 'memory']],
   };
   const INFO = { hist: 'ctx', w0: 'w', w1: 'w', w2: 'w' };
   // Where the local label sits for each component: free space next to it, never over its data.
@@ -983,6 +1205,8 @@
     user: [110, 272, 'c'], loop: [374, 668, 'c'], llm: [872, 112, 'l'], hist: [906, 218, 'r'], tools: [635, 668, 'c'],
     env: [1091, 370, 'c'], storage: [1091, 184, 'c'], instr: [339, 226, 'c'], agent: [580, 20, 'l'], runtime: [430, 218, 'l'],
   };
+  // Context perspective: the history sits on the left, the model input on the right.
+  const LBL_CX = { hist: [574, 222, 'r'], minput: [906, 540, 'r'], tools: [906, 600, 'r'] };
 
   /* ------------------------------------------------------------------ */
   /* Page                                                                */
@@ -990,7 +1214,7 @@
   A.renderMapV2 = function () {
     const V = A.viz;
     let cur = Math.max(0, PERSP.findIndex((p) => p.id === A.store.get('mapv2', 'anatomy')));
-    const D = (ms) => ms * V.BASE_SPEED;
+    const D = (ms) => ms * SP();
     const kmt = (n) => Number(n).toLocaleString(A.lang, { maximumFractionDigits: 1 });
 
     const qEl = h('h1', { class: 'm2-q' });
@@ -998,17 +1222,22 @@
     const svg = s('svg', { class: 'm2-svg', viewBox: `0 0 ${W} ${H}`, role: 'img' });
     const info = h('div', { class: 'm2-info', hidden: true });
     const fsBtn = h('button', { type: 'button', class: 'm2-fs' });
-    const stage = h('div', { class: 'm2-stage' }, svg, info, fsBtn);
+    const CX_IDS = ['A', 'B', 'C', 'D', 'E', 'F'];
+    let ctxSc = CX_IDS.includes(A.store.get('mapv2ctx')) ? A.store.get('mapv2ctx') : 'A';
+    const scSel = h('div', { class: 'm2-sc', role: 'radiogroup', 'aria-label': tx('sc_title'), hidden: true },
+      h('div', { class: 'm2-sc-h' }, tx('sc_title')),
+      CX_IDS.map((k) => h('button', { type: 'button', role: 'radio', dataset: { k }, onclick: () => pickCtx(k) }, tx(`sc_${k}`))));
+    const stage = h('div', { class: 'm2-stage' }, svg, info, fsBtn, scSel);
     const playerHost = h('div', { class: 'm2-player' });
     const page = h('div', { class: 'page m2' },
       h('div', { class: 'm2-head' }, h('div', { class: 'kicker' }, t('kicker')), qEl),
       tabs, stage, playerHost);
 
     // The real scenario is set at the end, once everything it uses exists.
-    const player = V.player(playerHost, { observe: stage, autoplay: false, steps: 0, run: async () => {} });
+    const player = V.player(playerHost, { observe: stage, autoplay: false, queueSteps: true, steps: 0, run: async () => {} });
     const S = new Scene(svg, player.clock);
     [frameComp('agent', 'orch', tx('tag_agent'), true), frameComp('runtime', 'code', tx('tag_runtime')), frameComp('sandbox', 'code', t('tag_sandbox'), true),
-      USER, LLM, INSTR, HIST, LOOP, TOOLS, ENV, STORAGE, GATE, STOP,
+      USER, LLM, INSTR, HIST, MINPUT, RESULT, LOOP, TOOLS, ENV, STORAGE, GATE, STOP,
       roundComp('approve', 'human', '?', 56, 'n_approve'), roundComp('verify', 'eval', '✓', 64, 'n_verify'),
       worker(0), worker(1), worker(2), TIMELINE, CHART].forEach((d) => S.add(d));
     [['req', 'user.out', 'loop.recv'], ['ans', 'loop.deliver', 'user.in'], ['rec', 'loop.t', 'hist.b'],
@@ -1017,10 +1246,13 @@
       ['mem', 'hist.r', 'storage.l', 'store'],
       ['g1', 'loop.exec', 'gate.l', 'exec'], ['g2', 'gate.r', 'tools.readL', 'exec'], ['g3', 'gate.b', 'approve.r', 'data', (a, b) => [[a.x, 674], [b.x + 34, 674], [b.x + 34, b.y]]],
       ['v1', 'env.t', 'verify.b'], ['v2', 'verify.l', 'hist.r2'],
+      ['q', 'user.out', 'hist.l'], ['a', 'hist.l2', 'user.in'], ['sel', 'hist.r', 'minput.l'], ['send', 'minput.t', 'llm.in'],
+      ['mret', 'storage.l', 'minput.r', 'store'], ['x1', 'hist.b3', 'tools.readL', 'exec'],
       ['wk0', 'hist.r', 'w0.l'], ['wk1', 'hist.r', 'w1.l'], ['wk2', 'hist.r2', 'w2.l']].forEach(([id, a, b, k, via]) => S.wire(id, a, b, k, via));
     const C = (id) => S.c.get(id).api;
     const user = C('user'), llm = C('llm'), hist = C('hist'), loop = C('loop'), tools = C('tools'), env = C('env'), tl = C('timeline'), chart = C('chart');
     const workers = [C('w0'), C('w1'), C('w2')];
+    const minput = C('minput'), result = C('result'), storage = C('storage');
 
     /* ---- hover: the component and its immediate relationships; click: explanation ---- */
     const infoKey = (id) => INFO[id] || id;
@@ -1055,6 +1287,9 @@
           h('b', { class: `m2-info-name role-${c.role}` }, h('i'), tx(`n_${key}`)),
           h('button', { type: 'button', class: 'm2-info-x', 'aria-label': t('close'), title: t('close'), onclick: () => showInfo(null) }, '✕')),
         h('p', { class: 'm2-info-text' }, tx(`i_${key}`)),
+        id === 'llm' && (llm.full.in.length || llm.full.out.length)
+          ? h('pre', { class: 'm2-info-pre' }, [tx('tag_llm_in').toUpperCase(), ...llm.full.in.map((l) => `  ${l}`), '', tx('tag_llm_out').toUpperCase(), ...llm.full.out.map((l) => `  ${l}`)].join('\n'))
+          : null,
         h('div', { class: 'm2-info-links' }, (LINKS[key] || []).map(linkEl)));
     }
     S.c.forEach((c, id) => {
@@ -1070,8 +1305,17 @@
     svg.addEventListener('click', (e) => { if (e.target === svg) showInfo(null); });
 
     /* ---- perspectives ---- */
+    function syncSel() {
+      scSel.hidden = PERSP[cur].id !== 'context';
+      scSel.querySelectorAll('button').forEach((b) => { const on = b.dataset.k === ctxSc; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+    }
+    function pickCtx(k) {
+      ctxSc = k; A.store.set('mapv2ctx', k); syncSel();
+      player.setScenario(scenario('context'), false);
+    }
     function applyPersp(instant) {
       const p = PERSP[cur];
+      syncSel();
       S.apply(p, instant);
       qEl.textContent = t(`q_${p.id}`);
       svg.setAttribute('aria-label', t('svgLabel', { p: t(`p_${p.id}`) }));
@@ -1144,6 +1388,7 @@
       S.c.forEach((c, id) => { S.state(id, null); S.badge(id, null); });
       S.c.get('sandbox').el.classList.remove('m2-pulse');
       loop.reset(); tools.reset(); env.reset(); llm.busy(false); hist.flash(false);
+      FAST = false; storage.reset(); hist.title(tx('tag_hist')); minput.reset(); result.set(null);
     }
     function scenario(id) {
       const X = SCN[id];
@@ -1158,15 +1403,16 @@
     }
     /** One step: caption, then earlier payloads and hot wires make way. */
     // A short hold before each later step lets the previous state register.
-    const step = async (r, key) => { if (!/\.1$/.test(key)) await r.wait(D(400)); await r.step(tx(key)); S.cool(); };
+    const step = async (r, key) => { if (!/\.1$/.test(key)) await r.wait(D(400)); await r.step(tx(key)); FAST = !!r.stepping; S.cool(); };
     const send = (a, b, o) => S.send(a, b, o);
     /** A step without the generic pre-pause: these scenarios pace themselves with look() and hold(). */
-    const beat = async (r, key) => { await r.step(tx(key)); S.cool(); };
+    const beat = async (r, key) => { await r.step(tx(key)); FAST = !!r.stepping; S.cool(); };
     /** Anticipation: show where to look and name the operation, a moment before it happens. */
     const look = async (r, primary, secondary, lbl) => {
       S.focus(primary, secondary);
-      S.label(lbl ? tx(lbl) : null, LBL[primary] || LBL.loop, S.c.get(primary).role);
-      await r.wait(D(r.stepping ? 200 : 500));
+      const at = (PERSP[cur].id === 'context' && LBL_CX[primary]) || LBL[primary] || LBL.loop;
+      S.label(lbl ? tx(lbl) : null, at, S.c.get(primary).role);
+      await r.wait(D(500));
     };
     /** Observation: hold the result; skipped while the user steps by hand. */
     const hold = (r, ms) => (r.stepping ? Promise.resolve() : r.wait(D(ms || 1200)));
@@ -1177,6 +1423,165 @@
       hist.reset([ROWS.system, ROWS.user, ROWS.call, ROWS.result, ROWS.answer]);
       llm.setIn([{ text: tx('in_any') }], null); llm.setOut([{ text: tx('out_any') }]);
     };
+
+    /* ---- Context scenarios: data ---- */
+    const RES_TEXT = 'Sales: 120 ⏎ Costs: 80 ⏎ Profit: 40';
+    const Q2 = () => ({ role: 'user', text: tx('q2_text'), short: 'What were the costs…?', k: 0.2 });
+    const PREV = () => [
+      { role: 'earlier', text: tx('earlier12'), k: 5 },
+      { role: 'user', text: tx('q_text'), short: 'How many lines…?', k: 0.2 },
+      { role: 'assistant', text: 'tool_use read_file(path="report.txt")', short: 'tool_use read_file', k: 0.2, body: ROWS.call.body },
+      { role: 'tool', text: RES_TEXT, short: '… Costs: 80 …', k: 0.6, fact: true, body: ROWS.result.body },
+      { role: 'assistant', text: tx('a_text'), short: '3 lines.', k: 0.2 },
+    ];
+    const GHOST = () => ({ role: 'earlier', text: tx('ghost'), state: 'absent' });
+    const INR = () => ({ role: 'instructions', text: tx('instr_row'), k: 0.4 });
+    const TDR = (on) => (on ? { role: 'tools', text: tx('tools_row'), short: 'read_file, …', k: 0.3 } : { role: 'tools', text: tx('tools_none'), short: 'none', k: 0 });
+    const SUMOK = () => ({ role: 'summary', text: tx('sum_ok'), short: '… Costs 80 …', k: 0.4, fact: true });
+    const SUMLOST = () => ({ role: 'summary', text: tx('sum_lost'), short: 'report: 3 lines', k: 0.3 });
+    const MEMR = () => ({ role: 'memory', text: tx('mem_note'), short: '… Costs 80 …', k: 0.2, fact: true });
+    const CALLR = () => ({ role: 'assistant', text: 'tool_use read_file(path="report.txt")', short: 'tool_use read_file', k: 0.2, tag: tx('t_proposed'), tagKind: 'proposed' });
+    const RESR = () => ({ role: 'tool', text: RES_TEXT, short: '… Costs: 80 …', k: 0.6, fact: true, tag: tx('t_executed'), tagKind: 'executed' });
+    const STO = {
+      memNone: { text: tx('sto_mem'), sub: tx('sto_mem_none') },
+      memNote: (loaded) => ({ text: tx('sto_mem'), sub: loaded ? tx('st_loaded') : tx('sto_mem_note'), fact: true, state: loaded ? 'loaded' : '' }),
+      sess: { text: tx('sto_sess'), sub: tx('sto_sess_sub'), fact: true },
+      cur: { text: tx('sto_2'), sub: tx('sto_3') },
+    };
+    const CX = {
+      A: { fresh: false, tools: true, start: () => PREV(), store: () => [STO.memNone, STO.cur], input: () => [INR(), TDR(true), ...PREV(), Q2()], ok: true },
+      B: { fresh: true, tools: false, start: () => [GHOST()], store: () => [STO.memNone, STO.sess], input: () => [INR(), TDR(false), Q2()], ok: false, miss: 'miss_B' },
+      C: { fresh: true, tools: true, start: () => [GHOST()], store: (l) => [STO.memNote(l), STO.sess], input: () => [INR(), TDR(true), MEMR(), Q2()], ok: true },
+      D: { fresh: false, tools: true, start: () => PREV(), store: () => [STO.memNone, STO.cur], input: () => [INR(), TDR(true), SUMOK(), Q2()], ok: true, sum: SUMOK, prev: 'unsent' },
+      E: { fresh: false, tools: false, start: () => PREV(), store: () => [STO.memNone, STO.cur], input: () => [INR(), TDR(false), SUMLOST(), Q2()], ok: false, miss: 'miss_E', sum: SUMLOST, prev: 'lost' },
+      F: { fresh: true, tools: true, start: () => [GHOST()], store: () => [STO.memNone, STO.sess], input1: () => [INR(), TDR(true), Q2()], input: () => [INR(), TDR(true), Q2(), CALLR(), RESR()], ok: true },
+    };
+    const answerOf = (id) => (CX[id].ok ? tx('a2_ok') : id === 'E' ? tx('a2_no_e') : tx('a2_no'));
+    const ANSR = (id) => ({ role: 'assistant', text: answerOf(id), short: CX[id].ok ? '80.' : 'don’t know', k: 0.1 });
+    const inLines = (rows) => rows.map((x) => ({ text: `${x.fact ? '◆ ' : ''}${tx(`r_${x.role}`)}: ${x.short || x.text}`, cls: x.fact ? 'fact' : (x.role === 'user' ? 'user' : x.role === 'tools' ? 'tools' : 'sys') }));
+    const termOf = (id, answered) => {
+      const base = CX[id].fresh ? ['$ agent'] : TERM_QA;
+      const q = wrap(tx('q2_text'), 24).map((l, i) => (i ? '  ' : '> ') + l);
+      const a = answered ? wrap(answerOf(id), 24).map((l) => ({ text: l, cls: 'ans' })) : [];
+      return [...base.slice(-2), ...q, ...a].slice(-7);
+    };
+    /** Rows of the stored history after the scenario ran, with their availability marked. */
+    function histFinal(id) {
+      const X = CX[id], inTexts = new Set(X.input().map((x) => x.text));
+      let rows = X.start();
+      if (X.sum) rows = rows.map((x) => Object.assign(x, { state: X.prev })).concat([Object.assign(X.sum(), { state: 'sent' })]);
+      rows.push(Q2());
+      if (id === 'F') rows.push(CALLR(), RESR());
+      rows.forEach((x) => { if (!x.state && inTexts.has(x.text)) x.state = 'sent'; });
+      rows.push(ANSR(id));
+      return rows;
+    }
+    function cxStart(id) {
+      const X = CX[id];
+      user.reset(X.fresh ? ['$ agent'] : TERM_QA.slice(-2));
+      hist.title(tx('tag_hist_stored')); hist.reset(X.start());
+      minput.reset({ call: 1 }); llm.setIn([], null); llm.setOut([]);
+      storage.set(X.store(false)); env.fact(true); tools.disable(!X.tools); result.set(null);
+    }
+    function cxFinal(id) {
+      const X = CX[id];
+      cxStart(id);
+      user.reset(termOf(id, true));
+      hist.reset(histFinal(id));
+      const rows = X.input(), call = id === 'F' ? 2 : 1;
+      minput.reset({ call, rows, status: 'sent', missing: X.ok ? null : tx(X.miss) });
+      llm.setIn(inLines(rows), call); llm.setOut([{ text: `text: ${answerOf(id)}`, cls: 'ans' }]);
+      storage.set(X.store(true));
+      if (id === 'F') tools.set('read', 'done');
+      result.set({ ok: X.ok, answer: answerOf(id), source: tx(`src_${id}`) });
+    }
+    /** The runtime selects rows for one call; history rows travel as one card, then appear one by one. */
+    async function cxSelect(r, id, rows, call) {
+      await look(r, 'minput', id === 'C' ? ['hist', 'storage'] : ['hist'], call === 2 ? 'l_select2' : 'l_select');
+      minput.reset({ call, status: 'building' });
+      const fromHist = rows.filter((x) => !['instructions', 'tools', 'memory'].includes(x.role));
+      for (const x of rows) {
+        if (x === fromHist[0]) {
+          hist.flash(true, (h2) => fromHist.some((f) => f.text === h2.text));
+          await send('hist', 'minput', { role: 'state', card: { lines: [tx('k_msgs', { n: fromHist.length })] }, dur: 900 });
+          hist.flash(false);
+          const texts = new Set(fromHist.map((f) => f.text));
+          hist.mark((h2) => !h2.state && texts.has(h2.text), 'sent');
+        }
+        await minput.add(r, x);
+      }
+      await hold(r, 1200);
+    }
+    async function cxCall(r, id, rows, call) {
+      await look(r, 'llm', ['minput'], call === 2 ? 'l_call2' : 'l_call');
+      minput.status('sent');
+      await send('minput', 'llm', { role: 'orch', card: { head: tx('k_input'), lines: [`${tx('call_n', { n: call })} · ${fmtK(minput.total)}`] }, dur: 1100 });
+      llm.setIn(inLines(rows), call); llm.busy(true); await r.wait(D(1100)); llm.busy(false);
+      await hold(r, 900);
+    }
+    async function cxAnswer(r, id) {
+      const X = CX[id], a = answerOf(id);
+      if (!X.ok) {
+        await look(r, 'minput', ['env', 'storage'], 'l_missing');
+        minput.missing(tx(X.miss)); await r.all([S.ping('env', 'eval'), X.fresh ? S.ping('storage', 'eval') : Promise.resolve()]);
+        await hold(r, 900);
+      }
+      await look(r, 'llm', ['hist', 'user'], 'l_answer');
+      llm.setOut([{ text: `text: ${a}`, cls: 'ans' }]);
+      await send('llm', 'hist', { role: 'orch', card: { head: tx('k_answer'), lines: wrap(a, 24).slice(0, 3) }, dur: 1100 });
+      await hist.add(r, ANSR(id));
+      await send('hist', 'user', { role: 'orch', dur: 800 });
+      await user.type(r, '', a, 'ans');
+      result.set({ ok: X.ok, answer: a, source: tx(`src_${id}`) });
+      await hold(r, 1500); S.focus(null); S.label(null);
+    }
+    async function cxRun(r, id) {
+      const X = CX[id];
+      // 1. The follow-up question.
+      await beat(r, 'cx.1');
+      await look(r, 'user', [], 'l_q2');
+      await user.type(r, '> ', tx('q2_text'));
+      await look(r, 'hist', ['user'], 'l_hist');
+      await send('user', 'hist', { role: 'human', card: { head: tx('k_request'), lines: wrap(tx('q2_text'), 24) }, dur: 1100 });
+      await hist.add(r, Q2()); await hold(r, 800);
+      // 2. What is stored, loaded or compacted before the call.
+      await beat(r, `cx.2${id}`);
+      if (id === 'A') { await look(r, 'hist', [], 'l_hist'); hist.flash(true, (x) => x.fact); await hold(r, 1500); hist.flash(false); }
+      if (id === 'B') { await look(r, 'hist', ['storage', 'env', 'tools'], 'l_none'); hist.flash(true, (x) => x.state === 'absent'); await hold(r, 1800); hist.flash(false); }
+      if (id === 'C') {
+        await look(r, 'storage', ['minput'], 'l_mem'); storage.set(X.store(true));
+        await send('storage', 'minput', { role: 'state', card: { head: tx('r_memory'), lines: wrap(tx('mem_note'), 24) }, dur: 1200, keep: true });
+        await hold(r, 1200);
+      }
+      if (id === 'D' || id === 'E') {
+        await look(r, 'hist', [], id === 'D' ? 'l_compact' : 'l_compact_lost');
+        hist.mark((x) => x.role !== 'user' || x.text !== tx('q2_text'), X.prev); await r.wait(D(600));
+        await hist.add(r, Object.assign(X.sum(), {})); await hold(r, 1500);
+      }
+      if (id === 'F') { await look(r, 'tools', ['hist', 'env'], 'l_tools_on'); await hold(r, 1500); }
+      // 3–4. Select and call.
+      await beat(r, 'cx.3'); await cxSelect(r, id, (X.input1 || X.input)(), 1);
+      await beat(r, 'cx.4'); await cxCall(r, id, (X.input1 || X.input)(), 1);
+      if (id !== 'F') { await beat(r, X.ok ? 'cx.5ok' : 'cx.5no'); await cxAnswer(r, id); return; }
+      // F: the model asks for the file; the runtime runs the tool; a second call answers.
+      await beat(r, 'cx.F5');
+      await look(r, 'llm', ['hist'], 'l_req'); llm.setOut(OUT1, 'call'); await r.wait(D(600));
+      await send('llm', 'hist', { role: 'orch', card: { head: tx('k_call'), lines: ['read_file(', '  path="report.txt")'], dashed: true }, dur: 1100, keep: true });
+      await hist.add(r, Object.assign(CALLR(), { state: 'sent' })); await hold(r, 1000);
+      await beat(r, 'cx.F6');
+      await look(r, 'tools', ['hist', 'env'], 'l_exec'); tools.set('read', 'running');
+      await send('hist', 'tools', { role: 'code', card: { head: tx('k_exec'), lines: ['read_file("report.txt")'] }, dur: 1000 });
+      tools.set('read', 'reading'); await send('tools', 'env', { role: 'code', dur: 900 });
+      for (let i = 0; i < 3; i++) { env.hl(i); tools.prog('read', (i + 1) / 3); await r.wait(D(450)); }
+      env.hl(-1); await hold(r, 900);
+      await beat(r, 'cx.F7');
+      await look(r, 'hist', ['tools', 'env'], 'l_append2');
+      await send('env', 'tools', { role: 'tool', card: { head: tx('k_result'), lines: FILE }, dur: 1100 }); tools.set('read', 'done');
+      await send('tools', 'hist', { role: 'tool', dur: 700 }); await hist.add(r, Object.assign(RESR(), { state: 'sent' })); await hold(r, 1200);
+      await beat(r, 'cx.F8'); await cxSelect(r, id, X.input(), 2);
+      await beat(r, 'cx.F9'); await cxCall(r, id, X.input(), 2);
+      await beat(r, 'cx.F10'); await cxAnswer(r, id);
+    }
 
     const SCN = {
       anatomy: {
@@ -1274,25 +1679,12 @@
           await hold(r, 1500); S.focus(null); S.label(null);
         },
       },
+      // Context: six deterministic scenarios around one follow-up question; ctxSc picks which.
       context: {
-        steps: 6,
-        still() { user.reset(TERM_Q); hist.reset([{ role: 'system', text: 'instructions', k: 2 }, { role: 'user', text: tx('q_text'), k: 0.5 }, { role: 'memory', text: 'memory notes', k: 1.5 }, { role: 'tool', text: 'observation', k: 6 }, { role: 'tool', text: 'observation', k: 9 }]); },
-        clear() { user.reset(TERM_Q); hist.reset([]); },
-        async run(r) {
-          await step(r, 'context.1'); S.state('hist', 'active');
-          await send('instr', 'hist', { role: 'state', dur: 600 }); await hist.add(r, { role: 'system', text: 'instructions', k: 2 });
-          await send('user', 'loop', { label: P('task'), role: 'human' }); await send('loop', 'hist', { role: 'human', dur: 350 }); await hist.add(r, { role: 'user', text: tx('q_text'), k: 0.5 });
-          await step(r, 'context.2'); await send('storage', 'hist', { role: 'state', label: P('memory') }); await hist.add(r, { role: 'memory', text: 'memory notes', k: 1.5 });
-          await step(r, 'context.3');
-          for (const k of [6, 9]) {
-            await send('loop', 'tools', { role: 'code', dur: 450 }); await send('tools', 'env', { role: 'code', dur: 600 });
-            await send('env', 'tools', { role: 'tool', dur: 600 }); await send('tools', 'hist', { role: 'tool', dur: 350 });
-            await hist.add(r, { role: 'tool', text: 'observation', k });
-          }
-          await step(r, 'context.4'); await send('hist', 'llm', { role: 'state', label: `${kmt(hist.total)}k`, dur: 800 }); llm.busy(true); await r.wait(D(800)); llm.busy(false);
-          await step(r, 'context.5'); await hist.compact(r, { role: 'summary', text: 'summary of observations', k: 2 });
-          await step(r, 'context.6'); await send('hist', 'storage', { role: 'state', label: P('notes') }); await S.ping('storage'); S.state('hist', null);
-        },
+        get steps() { return ctxSc === 'F' ? 10 : 5; },
+        still() { cxFinal(ctxSc); },
+        clear() { cxStart(ctxSc); },
+        run(r) { return cxRun(r, ctxSc); },
       },
       coordination: {
         steps: 5,

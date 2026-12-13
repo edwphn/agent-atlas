@@ -233,3 +233,64 @@
 .m2.m2-full .m2-svg { width: 100%; height: 100%; max-height: none; min-height: 0; aspect-ratio: auto; }
 .m2.m2-full .m2-player .player { margin-top: 6px; }
 body.m2-fullscreen #side, body.m2-fullscreen .topbar { display: none; }
+
+/* ---------- Context: availability of information ---------- */
+/* The fact (Costs: 80) carries a diamond wherever it exists; colour is a second cue, not the only one. */
+.m2-fact-d { fill: var(--c-eval); stroke: color-mix(in srgb, var(--c-eval) 60%, #000); stroke-width: 0.8; }
+.m2-line .m2-fact-d { display: none; }
+.m2-line.fact .m2-fact-d { display: inline; }
+.m2-line.fact .m2-line-hl { fill: color-mix(in srgb, var(--c-eval) 16%, transparent); stroke: color-mix(in srgb, var(--c-eval) 70%, transparent); stroke-dasharray: 3 2; }
+.m2-row.fact .m2-row-bg { stroke: var(--c-eval); stroke-width: 1.5; }
+/* availability states */
+.m2-row.st-sent .m2-row-bg { stroke-width: 1.6; }
+.m2-row-tag.sent { fill: var(--c-orch); }
+.m2-row.st-unsent, .m2-row.st-absent { opacity: 0.62; }
+.m2-row.st-unsent .m2-row-bg, .m2-row.st-absent .m2-row-bg { stroke-dasharray: 4 3; fill: transparent; }
+.m2-row.st-lost { opacity: 0.5; }
+.m2-row.st-lost .m2-row-bg { stroke: var(--c-bad); stroke-dasharray: 2 3; fill: transparent; }
+.m2-row-tag.lost { fill: var(--c-bad); }
+.m2-strike { stroke: var(--c-bad); stroke-width: 1.6; }
+.m2-row-t.sm { font-size: 11.5px; }
+.m2-row.role-bad .m2-row-bg { stroke: var(--c-bad); stroke-dasharray: 5 3; fill: color-mix(in srgb, var(--c-bad) 10%, transparent); }
+.m2-row.role-bad .m2-row-t { fill: var(--c-bad); font-weight: 700; }
+
+/* model input + context window budget */
+.m2-minput { fill: color-mix(in srgb, var(--rc) 7%, var(--bg2)); stroke: var(--rc); stroke-width: 1.5; }
+:root[data-theme="light"] .m2-minput { fill: color-mix(in srgb, var(--rc) 5%, #fff); }
+.m2-mi-st { font: 650 10.5px var(--mono); fill: var(--muted); text-anchor: end; }
+.m2-mi-st.sent { fill: var(--c-orch); }
+.m2-cap-l { font: 600 10px var(--mono); fill: var(--muted); }
+.m2-cap-u { font: 700 10.5px var(--mono); fill: var(--text2); text-anchor: end; }
+.m2-cap-track { fill: color-mix(in srgb, var(--c-state) 12%, transparent); stroke: var(--line2); stroke-width: 1; }
+.m2-cap-seg { fill: color-mix(in srgb, var(--rc) 70%, transparent); }
+.m2-cap-seg.fact { stroke: var(--c-eval); stroke-width: 1.5; }
+.high .m2-cap-seg:last-child { filter: none; }
+
+/* storage items */
+.m2-sto-sub { font: 500 10.5px var(--mono); fill: var(--muted); }
+.m2-sto.loaded .m2-sto-sub { fill: var(--c-orch); font-weight: 650; }
+
+/* tools switched off */
+.m2-c.m2-disabled .m2-fn { opacity: 0.45; }
+.m2-c.m2-disabled .m2-fn-st { fill: var(--c-bad); }
+.m2-c.m2-disabled .m2-fn-sig { text-decoration: line-through; }
+
+/* result */
+.m2-res-mark { fill: none; stroke: var(--rc); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.m2-res-h { font: 700 13px var(--font); fill: var(--rc); }
+.m2-res-a { font: 600 12px var(--font); fill: var(--text); }
+.m2-res-s { font: 500 10.5px var(--font); fill: var(--muted); }
+
+.m2-tray-t.fact { fill: var(--c-eval); font-weight: 700; }
+.m2-tray-t.more { fill: var(--muted); font-style: italic; }
+.m2-card.parked { opacity: 0.8; }
+.m2-info-pre { margin: 0 0 8px; padding: 8px 10px; max-height: 220px; overflow: auto; border-radius: 8px; background: var(--card2); border: 1px solid var(--line); font: 500 11.5px/1.45 var(--mono); color: var(--text2); white-space: pre-wrap; }
+
+/* scenario selector (Context) */
+.m2-sc { position: absolute; top: 10px; left: 10px; z-index: 2; display: flex; flex-direction: column; gap: 3px; padding: 8px; border-radius: 12px; border: 1px solid var(--line2); background: color-mix(in srgb, var(--bg2) 92%, transparent); box-shadow: var(--shadow); }
+.m2-sc[hidden] { display: none; }
+.m2-sc-h { font: 650 10px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 4px 2px; }
+.m2-sc button { text-align: left; border: 1px solid transparent; background: none; padding: 4px 8px; border-radius: 7px; cursor: pointer; font: 600 12.5px var(--font); color: var(--text2); white-space: nowrap; }
+.m2-sc button:hover { color: var(--text); background: var(--card2); }
+.m2-sc button.on { color: var(--text); background: var(--bg3); border-color: var(--c-orch); }
+:root[data-theme="light"] .m2-sc button.on { background: #fff; }
