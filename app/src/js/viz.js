@@ -73,7 +73,7 @@
   /* ------------------------------------------------------------------ */
   /* Player: controls + captions around an async scenario.               */
   /* ------------------------------------------------------------------ */
-  const SPEEDS = [1, 2, 0.5];
+  const SPEEDS = [1, 1.5, 2, 0.5];
   const live = new Set();
 
   V.player = function (host, opts) {
@@ -136,6 +136,8 @@
         sync();
       },
       caption: setCaption,
+      /** True while the user steps by hand: scenarios may skip their observation pauses. */
+      get stepping() { return stepping; },
       /** Bump a counter declared in opts.counters / scenario.counters. */
       count(id, d) { counts[id] = (counts[id] || 0) + (d == null ? 1 : d); if (!clock.instant) drawCounts(); },
       setCount(id, v) { counts[id] = v; if (!clock.instant) drawCounts(); },

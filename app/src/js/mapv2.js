@@ -314,6 +314,12 @@
       'anatomy.5': '<b>Tools</b> are functions the runtime executes. The <b>environment</b> is what they touch.',
       'anatomy.6': '<b>Persistent storage</b> keeps what must outlive a session.',
 
+      l_ask: 'Asking a question', l_recv: 'Receiving the request', l_build: 'Building model input', l_call: 'Calling the model',
+      l_req: 'Requesting read_file()', l_decide_yes: 'Tool call? Yes', l_exec: 'Executing read_file()', l_read: 'Reading report.txt',
+      l_append: 'Appending tool result', l_build2: 'Building model input again', l_call2: 'Calling the model again',
+      l_answer: 'Answering in text', l_decide_no: 'Tool call? No', l_return: 'Returning the answer',
+      l_agent: 'The agent', l_llm: 'The model', l_runtime: 'The runtime', l_ctx: 'The context', l_tools: 'Tools and environment', l_storage: 'Persistent storage',
+      fs_open: 'Fullscreen', fs_close: 'Exit fullscreen',
       'execution.1': 'The user submits a question.',
       'execution.2': 'The runtime assembles the model input: instructions, tool definitions and the message history.',
       'execution.3': 'The runtime invokes the LLM. The model receives the whole input and remembers nothing from before.',
@@ -484,7 +490,27 @@
       this.w.forEach((w) => { w.el.classList.remove('hot'); w.el.removeAttribute('marker-end'); w.el.removeAttribute('marker-start'); });
       this.lFx.querySelectorAll('.parked').forEach((x) => x.remove());
     }
-    clearFx() { this.lFx.innerHTML = ''; this.cool(); }
+    clearFx() { this.lFx.innerHTML = ''; this.cool(); this.focus(null); this.label(null); }
+    /** Three levels of emphasis: primary (doing the work), secondary (source, destination), background. */
+    focus(primary, secondary) {
+      this.svg.querySelectorAll('.m2-f1,.m2-f2,.m2-wf').forEach((x) => x.classList.remove('m2-f1', 'm2-f2', 'm2-wf'));
+      this.svg.classList.toggle('m2-focus', !!primary);
+      if (!primary) return;
+      const set = new Set([primary, ...(secondary || [])]);
+      set.forEach((id) => { const c = this.c.get(id); if (c) c.el.classList.add(id === primary ? 'm2-f1' : 'm2-f2'); });
+      this.w.forEach((w) => { if (set.has(w.a) && set.has(w.b)) w.el.classList.add('m2-wf'); });
+    }
+    /** A short label next to the active operation. align: l (starts at x), r (ends at x), c. */
+    label(text, at, role) {
+      if (this.lbl) { this.lbl.remove(); this.lbl = null; }
+      if (!text) return;
+      const [x, y, align] = at, fs = 13, w = tw(text, fs) * 0.92 + 30, x0 = align === 'l' ? x : align === 'r' ? x - w : x - w / 2;
+      this.lbl = s('g', { class: `m2-lbl role-${role || 'state'}`, transform: `translate(${x0},${y - 13})` },
+        s('rect', { x: 0, y: 0, width: w, height: 26, rx: 13 }),
+        s('circle', { cx: 14, cy: 13, r: 4 }),
+        T_(24, 13.5, text, 'm2-lbl-t'));
+      this.svg.appendChild(this.lbl);
+    }
     state(id, st) {
       const c = this.c.get(id); if (!c) return;
       ['m2-active', 'm2-busy', 'm2-fail', 'm2-done'].forEach((x) => c.el.classList.remove(x));
@@ -557,7 +583,7 @@
           rows.forEach((row, i) => lines.push({ text: (i ? '  ' : prefix) + '', cls }));
           const full = rows.map((row, i) => (i ? '  ' : prefix) + row);
           const total = full.reduce((a, x) => a + x.length, 0);
-          await r.tween(Math.min(900, 30 * total) * A.viz.BASE_SPEED, (e) => {
+          await r.tween(Math.min(1400, 40 * total) * A.viz.BASE_SPEED, (e) => {
             let n = Math.round(total * e);
             full.forEach((row, i) => { const take = Math.max(0, Math.min(row.length, n)); lines[base + i].text = row.slice(0, take); n -= row.length; });
             draw();
@@ -952,6 +978,11 @@
     chart: [['ch', 'ctxcost'], ['lab', 'ctxcost']],
   };
   const INFO = { hist: 'ctx', w0: 'w', w1: 'w', w2: 'w' };
+  // Where the local label sits for each component: free space next to it, never over its data.
+  const LBL = {
+    user: [110, 272, 'c'], loop: [374, 668, 'c'], llm: [872, 112, 'l'], hist: [906, 218, 'r'], tools: [635, 668, 'c'],
+    env: [1091, 370, 'c'], storage: [1091, 184, 'c'], instr: [339, 226, 'c'], agent: [580, 20, 'l'], runtime: [430, 218, 'l'],
+  };
 
   /* ------------------------------------------------------------------ */
   /* Page                                                                */
@@ -966,7 +997,8 @@
     const tabs = h('div', { class: 'm2-tabs', role: 'tablist', 'aria-label': t('tabs') });
     const svg = s('svg', { class: 'm2-svg', viewBox: `0 0 ${W} ${H}`, role: 'img' });
     const info = h('div', { class: 'm2-info', hidden: true });
-    const stage = h('div', { class: 'm2-stage' }, svg, info);
+    const fsBtn = h('button', { type: 'button', class: 'm2-fs' });
+    const stage = h('div', { class: 'm2-stage' }, svg, info, fsBtn);
     const playerHost = h('div', { class: 'm2-player' });
     const page = h('div', { class: 'page m2' },
       h('div', { class: 'm2-head' }, h('div', { class: 'kicker' }, t('kicker')), qEl),
@@ -1067,8 +1099,26 @@
       const k = Number(e.key);
       if (k >= 1 && k <= PERSP.length) choose(k - 1);
       else if (e.key === 'Escape' && pinned) showInfo(null);
+      else if (e.key === 'Escape' && isFull) { setFull(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
     };
     document.addEventListener('keydown', onKey);
+
+    /* ---- fullscreen: the page itself fills the screen; perspectives, controls and state stay ---- */
+    let isFull = false;
+    function setFull(on) {
+      isFull = on;
+      page.classList.toggle('m2-full', on);
+      document.body.classList.toggle('m2-fullscreen', on);
+      fsBtn.textContent = on ? `✕ ${tx('fs_close')}` : `⛶ ${tx('fs_open')}`;
+      fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    fsBtn.onclick = () => {
+      if (!isFull) { setFull(true); if (page.requestFullscreen) page.requestFullscreen().catch(() => {}); }
+      else { setFull(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+    };
+    const onFs = () => { if (!document.fullscreenElement && isFull) setFull(false); };
+    document.addEventListener('fullscreenchange', onFs);
+    setFull(false);
 
     /* ------------------------------------------------------------------ */
     /* Scenarios: still() draws the paused picture, run() animates it       */
@@ -1110,6 +1160,16 @@
     // A short hold before each later step lets the previous state register.
     const step = async (r, key) => { if (!/\.1$/.test(key)) await r.wait(D(400)); await r.step(tx(key)); S.cool(); };
     const send = (a, b, o) => S.send(a, b, o);
+    /** A step without the generic pre-pause: these scenarios pace themselves with look() and hold(). */
+    const beat = async (r, key) => { await r.step(tx(key)); S.cool(); };
+    /** Anticipation: show where to look and name the operation, a moment before it happens. */
+    const look = async (r, primary, secondary, lbl) => {
+      S.focus(primary, secondary);
+      S.label(lbl ? tx(lbl) : null, LBL[primary] || LBL.loop, S.c.get(primary).role);
+      await r.wait(D(r.stepping ? 200 : 500));
+    };
+    /** Observation: hold the result; skipped while the user steps by hand. */
+    const hold = (r, ms) => (r.stepping ? Promise.resolve() : r.wait(D(ms || 1200)));
     const P = (k) => t(`pk_${k}`);
 
     const full = () => {
@@ -1123,72 +1183,95 @@
         steps: 6,
         still() { full(); },
         async run(r) {
-          await step(r, 'anatomy.1'); S.state('agent', 'active'); await r.wait(D(1800));
-          await step(r, 'anatomy.2'); S.state('agent', null); S.state('llm', 'active'); llm.busy(true); await r.wait(D(1800)); llm.busy(false);
-          await step(r, 'anatomy.3'); S.state('llm', null); S.state('runtime', 'active'); S.state('loop', 'active');
-          for (const k of ['build', 'call', 'decide', 'run', 'record', 'build']) await loop.go(r, k);
-          await step(r, 'anatomy.4'); S.state('runtime', null); S.state('loop', null); loop.reset(); S.state('hist', 'active'); hist.flash(true); await r.wait(D(1800)); hist.flash(false);
-          await step(r, 'anatomy.5'); S.state('hist', null); S.state('tools', 'active'); S.state('env', 'active'); await r.wait(D(1800));
-          await step(r, 'anatomy.6'); S.state('tools', null); S.state('env', null); S.state('storage', 'active'); await r.wait(D(1500)); S.state('storage', null);
+          await beat(r, 'anatomy.1'); await look(r, 'agent', ['llm', 'runtime'], 'l_agent'); await hold(r, 2200);
+          await beat(r, 'anatomy.2'); await look(r, 'llm', [], 'l_llm'); llm.busy(true); await hold(r, 2200); llm.busy(false);
+          await beat(r, 'anatomy.3'); await look(r, 'runtime', ['loop', 'instr', 'hist', 'tools'], 'l_runtime');
+          for (const k of ['build', 'call', 'decide', 'run', 'record', 'build']) { await loop.go(r, k); await r.wait(D(200)); }
+          await hold(r, 1000); loop.reset();
+          await beat(r, 'anatomy.4'); await look(r, 'hist', ['instr', 'llm'], 'l_ctx'); hist.flash(true); await hold(r, 2200); hist.flash(false);
+          await beat(r, 'anatomy.5'); await look(r, 'tools', ['env', 'loop'], 'l_tools'); await hold(r, 2200);
+          await beat(r, 'anatomy.6'); await look(r, 'storage', ['hist'], 'l_storage'); await hold(r, 2000);
+          S.focus(null); S.label(null);
         },
       },
       execution: {
         steps: 10,
         still() { user.reset(TERM0); hist.reset([ROWS.system]); llm.setIn([], null); llm.setOut([]); loop.reset(); },
         async run(r) {
-          // 1. The question.
-          await step(r, 'execution.1'); await loop.go(r, 'recv');
-          await user.type(r, '> ', tx('q_text'));
-          await send('user', 'loop', { role: 'human', card: { head: tx('k_request'), lines: wrap(tx('q_text'), 22) }, dur: 1000, keep: true });
-          await send('loop', 'hist', { role: 'human', dur: 350 }); await hist.add(r, ROWS.user);
-          // 2. Assembling the model input: it gathers on the runtime side, nothing reaches the LLM yet.
-          await step(r, 'execution.2'); await loop.go(r, 'build'); hist.flash(true); tools.offer(true);
-          await r.all([
-            send('instr', null, { to: STAGE, role: 'state', card: { lines: [tx('k_system')] }, dur: 800 }),
-            send('hist', null, { to: STAGE, role: 'human', card: { lines: [tx('k_msgs', { n: 1 })] }, dur: 800 }),
-            send('tools', null, { to: STAGE, role: 'tool', card: { lines: [tx('k_tools')] }, dur: 800 }),
+          const chips = (n, dur) => r.all([
+            send('instr', null, { to: STAGE, role: 'state', card: { lines: [tx('k_system')] }, dur }),
+            send('hist', null, { to: STAGE, role: 'human', card: { lines: [tx('k_msgs', { n })] }, dur }),
+            send('tools', null, { to: STAGE, role: 'tool', card: { lines: [tx('k_tools')] }, dur }),
           ]);
+          // 1. The question.
+          await beat(r, 'execution.1');
+          await look(r, 'user', [], 'l_ask');
+          await user.type(r, '> ', tx('q_text'));
+          await look(r, 'loop', ['user', 'hist'], 'l_recv'); await loop.go(r, 'recv');
+          await send('user', 'loop', { role: 'human', card: { head: tx('k_request'), lines: wrap(tx('q_text'), 22) }, dur: 1300, keep: true });
+          await send('loop', 'hist', { role: 'human', dur: 600 }); await hist.add(r, ROWS.user);
+          await hold(r, 1000);
+          // 2. Assembling the model input: it gathers on the runtime side, nothing reaches the LLM yet.
+          await beat(r, 'execution.2');
+          await look(r, 'loop', ['instr', 'hist', 'tools'], 'l_build'); await loop.go(r, 'build'); hist.flash(true); tools.offer(true);
+          await chips(1, 1200);
           hist.flash(false); tools.offer(false);
           await send('hist', null, { to: STAGE, role: 'state', card: { head: tx('k_input'), lines: [`${tx('k_system')} + ${tx('k_tools')} + ${tx('k_msgs', { n: 1 })}`] }, dur: 1, keep: true });
+          await hold(r, 1200);
           // 3. First call: the assembled input travels into the model.
-          await step(r, 'execution.3'); await loop.go(r, 'call');
-          await send('hist', 'llm', { role: 'state', card: { head: tx('k_input'), lines: [tx('call_n', { n: 1 })] }, dur: 700 });
-          llm.setIn(IN1, 1); llm.busy(true); S.state('llm', 'active'); await r.wait(D(900)); llm.busy(false);
+          await beat(r, 'execution.3');
+          await look(r, 'llm', ['loop'], 'l_call'); await loop.go(r, 'call');
+          await send('hist', 'llm', { role: 'state', card: { head: tx('k_input'), lines: [tx('call_n', { n: 1 })] }, dur: 1100 });
+          llm.setIn(IN1, 1); llm.busy(true); await r.wait(D(1200)); llm.busy(false);
+          await hold(r, 1000);
           // 4. A proposed tool call.
-          await step(r, 'execution.4'); llm.setOut(OUT1, 'call');
-          await send('llm', 'hist', { role: 'orch', card: { head: tx('k_call'), lines: ['read_file(', '  path="report.txt")'], dashed: true }, dur: 1000, keep: true });
-          S.state('llm', null); await hist.add(r, ROWS.call); await loop.go(r, 'decide'); S.badge('loop', tx('yes'), 'orch');
+          await beat(r, 'execution.4');
+          await look(r, 'llm', ['hist'], 'l_req'); llm.setOut(OUT1, 'call'); await r.wait(D(700));
+          await send('llm', 'hist', { role: 'orch', card: { head: tx('k_call'), lines: ['read_file(', '  path="report.txt")'], dashed: true }, dur: 1300, keep: true });
+          await hist.add(r, ROWS.call);
+          await look(r, 'loop', ['hist'], 'l_decide_yes'); await loop.go(r, 'decide'); S.badge('loop', tx('yes'), 'orch');
+          await hold(r, 1200);
           // 5. The runtime executes it.
-          await step(r, 'execution.5'); S.badge('loop', null); await loop.go(r, 'run'); tools.set('read', 'running'); S.state('tools', 'active');
-          await send('loop', 'tools', { role: 'code', card: { head: tx('k_exec'), lines: ['read_file("report.txt")'] }, dur: 900 });
+          await beat(r, 'execution.5'); S.badge('loop', null);
+          await look(r, 'tools', ['loop'], 'l_exec'); await loop.go(r, 'run'); tools.set('read', 'running');
+          await send('loop', 'tools', { role: 'code', card: { head: tx('k_exec'), lines: ['read_file("report.txt")'] }, dur: 1200 });
+          await hold(r, 1000);
           // 6. The function reads the file.
-          await step(r, 'execution.6'); tools.set('read', 'reading');
-          await send('tools', 'env', { role: 'code', card: { lines: ['open report.txt'] }, dur: 800 });
-          for (let i = 0; i < 3; i++) { env.hl(i); tools.prog('read', (i + 1) / 3); await r.wait(D(320)); }
+          await beat(r, 'execution.6');
+          await look(r, 'env', ['tools'], 'l_read'); tools.set('read', 'reading');
+          await send('tools', 'env', { role: 'code', card: { lines: ['open report.txt'] }, dur: 1200 });
+          for (let i = 0; i < 3; i++) { env.hl(i); tools.prog('read', (i + 1) / 3); await r.wait(D(500)); }
           env.hl(-1); env.all(true);
+          await hold(r, 1200);
           // 7. Result recorded.
-          await step(r, 'execution.7'); await loop.go(r, 'record');
-          await send('env', 'tools', { role: 'tool', card: { head: tx('k_result'), lines: FILE }, dur: 900 });
-          tools.set('read', 'done'); S.state('tools', null);
-          await send('tools', 'hist', { role: 'tool', dur: 350 }); await hist.add(r, ROWS.result);
+          await beat(r, 'execution.7');
+          await look(r, 'hist', ['tools', 'env', 'loop'], 'l_append'); await loop.go(r, 'record');
+          await send('env', 'tools', { role: 'tool', card: { head: tx('k_result'), lines: FILE }, dur: 1300 });
+          tools.set('read', 'done');
+          await send('tools', 'hist', { role: 'tool', dur: 600 }); await hist.add(r, ROWS.result);
+          await hold(r, 1500);
           // 8. Second call with the grown history.
-          await step(r, 'execution.8'); env.all(false); await loop.go(r, 'build'); hist.flash(true);
-          await r.all([
-            send('instr', null, { to: STAGE, role: 'state', card: { lines: [tx('k_system')] }, dur: 600 }),
-            send('hist', null, { to: STAGE, role: 'human', card: { lines: [tx('k_msgs', { n: 3 })] }, dur: 600 }),
-            send('tools', null, { to: STAGE, role: 'tool', card: { lines: [tx('k_tools')] }, dur: 600 }),
-          ]);
-          hist.flash(false); llm.setOut([]); await loop.go(r, 'call');
-          await send('hist', 'llm', { role: 'state', card: { head: tx('k_input'), lines: [tx('call_n', { n: 2 })] }, dur: 700 });
-          llm.setIn(IN2, 2); llm.busy(true); S.state('llm', 'active'); await r.wait(D(900)); llm.busy(false);
+          await beat(r, 'execution.8'); env.all(false);
+          await look(r, 'loop', ['instr', 'hist', 'tools'], 'l_build2'); await loop.go(r, 'build'); hist.flash(true);
+          await chips(3, 1000);
+          hist.flash(false); llm.setOut([]);
+          await look(r, 'llm', ['loop'], 'l_call2'); await loop.go(r, 'call');
+          await send('hist', 'llm', { role: 'state', card: { head: tx('k_input'), lines: [tx('call_n', { n: 2 })] }, dur: 1100 });
+          llm.setIn(IN2, 2); llm.busy(true); await r.wait(D(1200)); llm.busy(false);
+          await hold(r, 1500);
           // 9. Final answer.
-          await step(r, 'execution.9'); llm.setOut(OUT2, 'text');
-          await send('llm', 'hist', { role: 'orch', card: { head: tx('k_answer'), lines: wrap(tx('a_text'), 22) }, dur: 900, keep: true });
-          S.state('llm', null); await hist.add(r, ROWS.answer); await loop.go(r, 'decide'); S.badge('loop', tx('no'), 'orch');
+          await beat(r, 'execution.9');
+          await look(r, 'llm', ['hist'], 'l_answer'); llm.setOut(OUT2, 'text'); await r.wait(D(700));
+          await send('llm', 'hist', { role: 'orch', card: { head: tx('k_answer'), lines: wrap(tx('a_text'), 22) }, dur: 1300, keep: true });
+          await hist.add(r, ROWS.answer);
+          await look(r, 'loop', ['hist'], 'l_decide_no'); await loop.go(r, 'decide'); S.badge('loop', tx('no'), 'orch');
+          await hold(r, 1200);
           // 10. Delivered.
-          await step(r, 'execution.10'); S.badge('loop', null); await loop.go(r, 'deliver');
-          await send('loop', 'user', { role: 'orch', card: { head: tx('k_answer'), lines: wrap(tx('a_text'), 22) }, dur: 900 });
-          await user.type(r, '', tx('a_text'), 'ans'); S.state('user', 'active');
+          await beat(r, 'execution.10'); S.badge('loop', null);
+          await look(r, 'user', ['loop'], 'l_return'); await loop.go(r, 'deliver');
+          await send('loop', 'user', { role: 'orch', card: { head: tx('k_answer'), lines: wrap(tx('a_text'), 22) }, dur: 1300 });
+          await user.type(r, '', tx('a_text'), 'ans');
+          await hold(r, 1500); S.focus(null); S.label(null);
         },
       },
       context: {
@@ -1299,7 +1382,11 @@
     applyPersp(true);
     player.setScenario(scenario(PERSP[cur].id), false);
     A._mounts.push(() => S.routeAll());
-    A._cleanups.push(() => { cancelAnimationFrame(S.raf); player.destroy(); document.removeEventListener('keydown', onKey); });
+    A._cleanups.push(() => {
+      cancelAnimationFrame(S.raf); player.destroy(); document.removeEventListener('keydown', onKey);
+      document.removeEventListener('fullscreenchange', onFs); document.body.classList.remove('m2-fullscreen');
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    });
     return page;
   };
 })();
