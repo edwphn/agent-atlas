@@ -1,5 +1,5 @@
-/* Map v2 (experimental): one system, seven perspectives. */
-.m2 { max-width: 1180px; }
+/* Map v2 (experimental): one system, seven perspectives, drawn as an engineering schematic. */
+.m2 { max-width: 1240px; }
 .m2-head { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 12px; }
 .m2-head .kicker { font-size: 10.5px; }
 .m2-q { margin: 0; font-size: clamp(20px, 2.4vw, 28px); line-height: 1.2; letter-spacing: -0.01em; }
@@ -13,67 +13,191 @@
 .m2-num { font: 600 10.5px var(--mono); color: var(--faint); }
 .m2-tabs button.on .m2-num { color: var(--c-orch); }
 
-.m2-stage { margin-top: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); overflow: hidden; }
-.m2-svg { display: block; width: 100%; height: auto; max-height: calc(100vh - 300px); min-height: 300px; }
+/* Stage: fixed aspect, the explanation card floats inside it so nothing below moves. */
+.m2-stage { position: relative; margin-top: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); overflow: hidden; }
+.m2-svg { display: block; width: 100%; height: auto; aspect-ratio: 1240 / 680; max-height: calc(100vh - 250px); min-height: 320px; }
+.m2-player .player { margin-top: 8px; }
+.m2-player .caption { min-height: 46px; }
+.m2-player .pcounters { min-height: 30px; }
 
-/* Visibility per perspective: fade and shrink, the element keeps its place. */
-.m2 .vz-node, .m2-frame { transition: opacity 0.45s ease; }
-.m2 .vz-node .vz-inner { transition: transform 0.45s cubic-bezier(.3, 1.3, .5, 1); transform-box: fill-box; transform-origin: center; }
-.m2 .m2-off { opacity: 0 !important; pointer-events: none; }
-.m2 .vz-node.m2-off .vz-inner { transform: scale(0.6); }
-.m2 .vz-node, .m2-frame { cursor: pointer; outline: none; }
-.m2 .vz-node:focus-visible .shape, .m2-frame:focus-visible rect { stroke-width: 3; }
+/* ---------- generic component chrome ---------- */
+.m2-c { transition: opacity 0.45s ease; outline: none; cursor: pointer; }
+.m2-c.m2-off { opacity: 0 !important; pointer-events: none; }
+.m2-box { fill: color-mix(in srgb, var(--rc) 6%, var(--bg2)); stroke: color-mix(in srgb, var(--rc) 55%, var(--line2)); stroke-width: 1.3; }
+:root[data-theme="light"] .m2-box { fill: color-mix(in srgb, var(--rc) 5%, #fff); }
+.m2-tag { font: 650 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; fill: color-mix(in srgb, var(--rc) 70%, var(--text2)); }
+.m2-name { font: 650 14px var(--font); fill: var(--text); }
+.m2-small { font: 500 11px var(--mono); fill: var(--muted); text-anchor: middle; }
+.m2-small.m2-left { text-anchor: start; }
+.m2-res { font: 500 12px var(--mono); fill: var(--text2); }
+.m2-glyph { font: 700 18px var(--mono); fill: var(--rc); text-anchor: middle; dominant-baseline: central; }
+.m2-round { fill: color-mix(in srgb, var(--rc) 14%, var(--bg2)); stroke: var(--rc); stroke-width: 1.8; }
 
-/* Spotlight (scenario) and hover focus: everything else steps back. */
-.m2-svg.m2-spot .vz-node:not(.m2-lit):not(.m2-hl), .m2-svg.m2-spot .m2-frame:not(.m2-lit):not(.m2-hl) { opacity: 0.3; }
-.m2-svg.m2-spot .vz-edge:not(.hot) { opacity: 0.35; }
-.m2-svg.m2-hover .vz-node:not(.m2-hl), .m2-svg.m2-hover .m2-frame:not(.m2-hl) { opacity: 0.42; }
-.m2-svg .vz-edge.hid { opacity: 0 !important; }
-.m2 .m2-hl .shape, .m2 .m2-hl > rect.vz-group { stroke-width: 2.6; }
+/* states */
+.m2-c.m2-active .m2-box, .m2-c.m2-active .m2-llm, .m2-c.m2-active .m2-hist, .m2-c.m2-active .m2-round, .m2-c.m2-active .m2-frame-r, .m2-c.m2-active .m2-term, .m2-c.m2-active .m2-doc {
+  stroke: var(--rc); stroke-width: 2.4; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--rc) 45%, transparent)); }
+.m2-c.m2-busy .m2-round { stroke-dasharray: 5 4; animation: m2dash 1s linear infinite; }
+.m2-c.m2-fail .m2-round, .m2-c.m2-fail .m2-frame-r { stroke: var(--c-bad); }
+.m2-c.m2-done .m2-round, .m2-c.m2-done .m2-box { opacity: 0.75; }
+@keyframes m2dash { to { stroke-dashoffset: -18; } }
 
-.m2-frame .vz-group { stroke-width: 1.3; }
-.m2-frame.role-code .vz-group { fill: color-mix(in srgb, var(--rc) 4%, transparent); }
-.m2-frame.m2-pulse .vz-group { stroke: var(--rc); stroke-dasharray: none; stroke-width: 2.4; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--rc) 55%, transparent)); }
-.m2-hit { fill: transparent; }
+/* hover: the component, its wires and neighbours stay; the rest steps back a little */
+.m2-svg.m2-hov .m2-c:not(.m2-hl):not(.m2-nb):not(.m2-frame) { opacity: 0.5; }
+.m2-svg.m2-hov .m2-w:not(.m2-whl) { opacity: 0.35; }
+.m2-c.m2-hl .m2-box, .m2-c.m2-hl .m2-llm, .m2-c.m2-hl .m2-hist, .m2-c.m2-hl .m2-round, .m2-c.m2-hl .m2-term, .m2-c.m2-hl .m2-doc, .m2-c.m2-hl .m2-frame-r { stroke: var(--rc); stroke-width: 2.4; }
+.m2-w.m2-whl { stroke: var(--text2); stroke-width: 2.4; }
+.m2-c:focus-visible .m2-box, .m2-c:focus-visible .m2-llm, .m2-c:focus-visible .m2-hist { stroke-width: 3; }
 
-/* Context window rows */
-.m2-ctx .vz-tag { font-size: 9.5px; }
-.m2-ctx-total { font: 600 9.5px var(--mono); fill: var(--muted); text-anchor: end; }
-.m2-seg { fill: color-mix(in srgb, var(--rc) 70%, transparent); }
-.m2-seg-lbl { font: 500 9px var(--mono); fill: var(--text2); dominant-baseline: central; }
+/* frames */
+.m2-frame-r { fill: none; stroke: color-mix(in srgb, var(--rc) 60%, transparent); stroke-width: 1.5; pointer-events: visibleStroke; }
+.m2-frame-r.dashed { stroke-dasharray: 7 6; }
+.role-code > .m2-frame-r { fill: color-mix(in srgb, var(--rc) 3%, transparent); pointer-events: visibleStroke; }
+.m2-frame .m2-tag { font-size: 11px; }
+.m2-frame.m2-pulse .m2-frame-r { stroke: var(--rc); stroke-dasharray: none; stroke-width: 2.6; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--rc) 55%, transparent)); }
 
-/* Worker context bars */
-.m2-wtrack { fill: color-mix(in srgb, var(--c-state) 14%, transparent); }
+/* ---------- wires: data, execution, storage ---------- */
+.m2-w { fill: none; stroke: var(--line2); stroke-width: 1.8; transition: opacity 0.4s, stroke 0.25s; }
+.m2-w.hid { opacity: 0; }
+.m2-w-exec { stroke: color-mix(in srgb, var(--c-code) 45%, var(--line2)); stroke-dasharray: 2 5; stroke-linecap: round; stroke-width: 2.4; }
+.m2-w-store { stroke-dasharray: 6 5; }
+.m2-w.hot { stroke: var(--rc); stroke-width: 2.6; }
+.m2-w-exec.hot { animation: m2dash 0.8s linear infinite; }
+
+/* ---------- payload cards ---------- */
+.m2-card-bg { fill: color-mix(in srgb, var(--rc) 16%, var(--bg2)); stroke: var(--rc); stroke-width: 1.6; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35)); }
+:root[data-theme="light"] .m2-card-bg { fill: color-mix(in srgb, var(--rc) 12%, #fff); filter: drop-shadow(0 3px 8px rgba(30, 41, 59, 0.18)); }
+.m2-card.dashed .m2-card-bg { stroke-dasharray: 5 3; }
+.m2-card-h { font: 700 9.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; fill: var(--rc); }
+.m2-card-t { font: 600 12px var(--mono); fill: var(--text); }
+.m2-dot { fill: var(--rc); filter: drop-shadow(0 0 6px var(--rc)); }
+.m2-ping { fill: none; stroke: var(--rc); stroke-width: 2; }
+.m2-badge-bg { fill: var(--rc); }
+.m2-badge { font: 700 11px var(--mono); fill: #0a1020; text-anchor: middle; dominant-baseline: central; }
+
+/* ---------- user terminal ---------- */
+.m2-person circle, .m2-person path { fill: color-mix(in srgb, var(--rc) 30%, transparent); stroke: var(--rc); stroke-width: 1.6; }
+.m2-term { fill: #0b1222; stroke: color-mix(in srgb, var(--rc) 55%, var(--line2)); stroke-width: 1.3; }
+:root[data-theme="light"] .m2-term { fill: #1b2333; }
+.m2-term-bar { fill: color-mix(in srgb, var(--rc) 22%, #0b1222); }
+.m2-term-dot { fill: color-mix(in srgb, var(--rc) 70%, #fff); opacity: 0.7; }
+.m2-term-title { font: 600 10px var(--mono); fill: #9aa6bd; text-anchor: middle; dominant-baseline: central; }
+.m2-term-t { font: 500 12.5px var(--mono); fill: #e7ecf6; white-space: pre; }
+.m2-term-t.ans { fill: #b9afff; font-weight: 650; }
+
+/* ---------- LLM ---------- */
+.m2-llm { fill: color-mix(in srgb, var(--rc) 8%, var(--bg2)); stroke: var(--rc); stroke-width: 1.6; }
+:root[data-theme="light"] .m2-llm { fill: color-mix(in srgb, var(--rc) 6%, #fff); }
+.m2-tray-r { fill: color-mix(in srgb, var(--bg) 60%, transparent); stroke: color-mix(in srgb, var(--rc) 35%, var(--line2)); stroke-width: 1.1; }
+:root[data-theme="light"] .m2-tray-r { fill: #f7f8fc; }
+.m2-tray.full .m2-tray-r { stroke: var(--rc); }
+.m2-tray.dashed .m2-tray-r { stroke-dasharray: 5 3; }
+.m2-tray-t { font: 500 11.5px var(--mono); fill: var(--text2); }
+.m2-tray-t.call, .m2-tray-t.ans { fill: var(--c-orch); font-weight: 650; }
+.m2-tray-t.sys { fill: color-mix(in srgb, var(--c-state) 80%, var(--text)); }
+.m2-tray-t.tools { fill: var(--c-tool); }
+.m2-tray-t.user { fill: var(--c-human); }
+.m2-tray-t.res { fill: var(--c-tool); }
+.m2-core-r { fill: color-mix(in srgb, var(--rc) 22%, var(--bg2)); stroke: var(--rc); stroke-width: 1.8; }
+.m2-pins line { stroke: var(--rc); stroke-width: 2; opacity: 0.7; }
+.m2-core.busy .m2-core-r { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--rc) 70%, transparent)); animation: m2pulse 0.7s ease-in-out infinite alternate; }
+.m2-core.busy .m2-pins line { animation: m2pins 0.35s steps(2) infinite; }
+@keyframes m2pulse { to { fill: color-mix(in srgb, var(--rc) 40%, var(--bg2)); } }
+@keyframes m2pins { 50% { opacity: 0.2; } }
+.m2-core-t { font: 800 22px var(--mono); fill: var(--rc); text-anchor: middle; dominant-baseline: central; }
+.m2-core-s { font: 600 10.5px var(--mono); fill: var(--text2); text-anchor: middle; }
+.m2-core-n { font: 500 10px var(--mono); fill: var(--muted); text-anchor: middle; }
+.m2-flow { fill: none; stroke: var(--rc); stroke-width: 1.8; }
+.m2-callno { font: 650 10.5px var(--mono); fill: var(--rc); text-anchor: middle; }
+
+/* ---------- instructions ---------- */
+.m2-doc { fill: color-mix(in srgb, var(--rc) 8%, var(--bg2)); stroke: color-mix(in srgb, var(--rc) 70%, var(--line2)); stroke-width: 1.3; }
+:root[data-theme="light"] .m2-doc { fill: #fff; }
+.m2-doc-fold { fill: none; stroke: color-mix(in srgb, var(--rc) 70%, var(--line2)); stroke-width: 1.3; }
+.m2-file { font: 600 11px var(--mono); fill: var(--muted); }
+.m2-doc-t { font: 500 12px var(--font); fill: var(--text2); }
+
+/* ---------- context: message history ---------- */
+.m2-hist { fill: color-mix(in srgb, var(--rc) 6%, var(--bg2)); stroke: color-mix(in srgb, var(--rc) 60%, var(--line2)); stroke-width: 1.3; transition: height 0.3s; }
+:root[data-theme="light"] .m2-hist { fill: color-mix(in srgb, var(--rc) 4%, #fff); }
+.m2-total { font: 600 10.5px var(--mono); fill: var(--muted); text-anchor: end; }
+.m2-tog rect { fill: var(--card2); stroke: var(--line2); }
+.m2-tog:hover rect, .m2-tog:focus-visible rect { stroke: var(--text2); }
+.m2-tog-t { font: 600 13px var(--mono); fill: var(--text2); text-anchor: middle; dominant-baseline: central; }
+.m2-row-bg { fill: color-mix(in srgb, var(--rc) 7%, transparent); stroke: color-mix(in srgb, var(--rc) 30%, transparent); stroke-width: 1; transition: fill 0.3s; }
+.m2-row.flash .m2-row-bg { fill: color-mix(in srgb, var(--rc) 22%, transparent); stroke: var(--rc); }
+.m2-row.t-proposed .m2-row-bg { stroke-dasharray: 4 3; stroke: var(--rc); }
+.m2-pill { fill: color-mix(in srgb, var(--rc) 75%, transparent); }
+.m2-pill-t { font: 700 10px var(--mono); fill: #0a1020; text-anchor: middle; dominant-baseline: central; text-transform: uppercase; letter-spacing: 0.04em; }
+.m2-row-t { font: 500 12.5px var(--mono); fill: var(--text); dominant-baseline: central; }
+.m2-row-tag { font: 650 10.5px var(--mono); fill: var(--muted); text-anchor: end; dominant-baseline: central; }
+.m2-row-tag.proposed { fill: var(--c-orch); }
+.m2-row-tag.executed { fill: var(--c-code); }
+.m2-row-b { font: 500 10.5px var(--mono); fill: var(--muted); white-space: pre; }
+
+/* ---------- tools ---------- */
+.m2-fn-r { fill: color-mix(in srgb, var(--rc) 8%, var(--bg2)); stroke: color-mix(in srgb, var(--rc) 40%, var(--line2)); stroke-width: 1.1; }
+:root[data-theme="light"] .m2-fn-r { fill: #fff; }
+.m2-fn-sig { font: 700 13px var(--mono); fill: var(--text); }
+.m2-fn-d { font: 500 10.5px var(--font); fill: var(--muted); }
+.m2-fn-st { font: 700 10px var(--mono); fill: var(--c-code); text-anchor: end; }
+.m2-fn-prog { fill: var(--c-code); }
+.m2-fn.offered .m2-fn-r { stroke: var(--rc); stroke-width: 1.8; }
+.m2-fn.running .m2-fn-r, .m2-fn.reading .m2-fn-r { stroke: var(--c-code); stroke-width: 2.2; fill: color-mix(in srgb, var(--c-code) 14%, var(--bg2)); }
+.m2-fn.done .m2-fn-r { stroke: var(--c-code); }
+
+/* ---------- environment ---------- */
+.m2-file-r { fill: color-mix(in srgb, var(--bg) 50%, var(--bg2)); stroke: color-mix(in srgb, var(--rc) 45%, var(--line2)); }
+:root[data-theme="light"] .m2-file-r { fill: #fff; }
+.m2-file-bar { fill: color-mix(in srgb, var(--rc) 18%, transparent); }
+.m2-file-n { font: 650 11.5px var(--mono); fill: var(--text); }
+.m2-line-hl { fill: transparent; transition: fill 0.2s; }
+.m2-line.on .m2-line-hl { fill: color-mix(in srgb, var(--c-code) 35%, transparent); }
+.m2-line.read .m2-line-hl { fill: color-mix(in srgb, var(--c-tool) 16%, transparent); }
+.m2-ln { font: 500 11px var(--mono); fill: var(--faint); }
+.m2-line-t { font: 600 13px var(--mono); fill: var(--text); }
+
+/* ---------- storage ---------- */
+.m2-cyl, .m2-cyl-top { fill: color-mix(in srgb, var(--rc) 18%, var(--bg2)); stroke: var(--rc); stroke-width: 1.5; }
+.m2-cyl-ln { fill: none; stroke: var(--rc); stroke-width: 1.1; opacity: 0.6; }
+
+/* ---------- agent loop: control flow ---------- */
+.m2-ctl { fill: none; stroke: color-mix(in srgb, var(--c-code) 60%, var(--line2)); stroke-width: 1.4; stroke-dasharray: 3 3; }
+.m2-st rect { fill: color-mix(in srgb, var(--c-code) 8%, var(--bg2)); stroke: color-mix(in srgb, var(--c-code) 45%, var(--line2)); stroke-width: 1.1; transition: fill 0.2s, stroke 0.2s; }
+:root[data-theme="light"] .m2-st rect { fill: #fff; }
+.m2-st-t { font: 600 11px var(--mono); fill: var(--text2); text-anchor: middle; dominant-baseline: central; }
+.m2-st.on rect { fill: color-mix(in srgb, var(--c-code) 35%, var(--bg2)); stroke: var(--c-code); stroke-width: 2; }
+.m2-st.on .m2-st-t { fill: var(--text); }
+.m2-yn { font: 650 9.5px var(--mono); fill: var(--muted); }
+.m2-tok { fill: var(--c-code); filter: drop-shadow(0 0 5px var(--c-code)); transition: opacity 0.2s; }
+
+/* ---------- other perspectives ---------- */
+.m2-stop-t { font: 800 11px var(--mono); fill: var(--rc); text-anchor: middle; dominant-baseline: central; }
+.m2-wtrack { fill: color-mix(in srgb, var(--c-state) 16%, transparent); }
 .m2-wbar { fill: color-mix(in srgb, var(--rc) 75%, transparent); }
-.m2-wtxt { font: 600 9px var(--mono); fill: var(--text2); text-anchor: end; dominant-baseline: central; paint-order: stroke; stroke: var(--bg2); stroke-width: 3px; }
-
-/* Timeline */
+.m2-wval { font: 650 11px var(--mono); fill: var(--text2); text-anchor: end; }
 .m2-axis { stroke: var(--line2); stroke-width: 1.2; }
 .m2-sess { fill: color-mix(in srgb, var(--rc) 28%, transparent); stroke: var(--rc); stroke-width: 1.2; }
-.m2-sess-lbl { font: 600 10px var(--mono); fill: var(--text2); dominant-baseline: central; }
-.m2-dot { fill: var(--rc); }
-.m2-cut { font: 700 16px var(--mono); fill: var(--rc); text-anchor: middle; dominant-baseline: central; }
-.m2-arc { fill: none; stroke: var(--rc); stroke-width: 1.4; stroke-dasharray: 4 4; }
-.m2-tl-note { font: 500 9.5px var(--mono); fill: var(--muted); text-anchor: middle; }
+.m2-sess-t { font: 650 11px var(--mono); fill: var(--text2); dominant-baseline: central; }
+.m2-tl-dot { fill: var(--rc); }
+.m2-cut { font: 700 18px var(--mono); fill: var(--rc); text-anchor: middle; dominant-baseline: central; }
+.m2-arc { fill: none; stroke: var(--rc); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .m2-gone { opacity: 0; }
-.m2-tl > g, .m2-tl > text { transition: opacity 0.4s; }
-
-/* Chart */
 .m2-bar { fill: color-mix(in srgb, var(--rc) 55%, transparent); stroke: var(--rc); stroke-width: 1; }
-.m2-bar-v { font: 600 10px var(--mono); fill: var(--text2); text-anchor: middle; }
+.m2-bar-v { font: 650 11px var(--mono); fill: var(--text2); text-anchor: middle; }
 
-/* Info strip */
-.m2-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-height: 44px; margin-top: 10px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); font-size: 14px; color: var(--text2); }
-.m2-info-name { display: inline-flex; align-items: center; gap: 7px; color: var(--text); white-space: nowrap; }
+/* ---------- explanation card (inside the stage) ---------- */
+.m2-info { position: absolute; left: 12px; bottom: 12px; width: min(400px, calc(100% - 24px)); padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line2); background: color-mix(in srgb, var(--bg2) 94%, transparent); box-shadow: var(--shadow); font-size: 14px; color: var(--text2); backdrop-filter: blur(6px); }
+.m2-info[hidden] { display: none; }
+.m2-info-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.m2-info-name { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-size: 15px; }
 .m2-info-name i { width: 10px; height: 10px; border-radius: 3px; background: var(--rc); display: inline-block; }
-.m2-info-text { flex: 1 1 320px; }
-.m2-info-links { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
-.m2-info-x { border: none; background: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 2px 4px; }
+.m2-info-text { margin: 6px 0 8px; line-height: 1.45; }
+.m2-info-links { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.m2-info-x { border: none; background: none; color: var(--muted); cursor: pointer; font-size: 14px; padding: 2px 4px; }
 .m2-info-x:hover { color: var(--text); }
-.m2-player .player { margin-top: 8px; }
 
 @media (max-width: 760px) {
   .m2-stage { overflow-x: auto; }
-  .m2-svg { width: 760px; max-width: none; max-height: none; }
-  .m2-info { font-size: 13.5px; }
+  .m2-svg { width: 1000px; max-width: none; max-height: none; }
+  .m2-info { position: fixed; left: 8px; right: 8px; bottom: 8px; width: auto; z-index: 30; }
 }

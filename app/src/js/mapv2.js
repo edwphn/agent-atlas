@@ -55,20 +55,6 @@
       turn: 'turn {n}',
       c_calls: 'model calls', c_in: 'input tokens', c_out: 'output tokens', c_tools: 'tool calls', c_time: 'seconds', c_hint: 'Illustrative numbers',
 
-      'anatomy.1': 'The <b>LLM</b> takes text and returns text. It cannot act on its own.',
-      'anatomy.2': 'The <b>runtime</b> is ordinary code. It calls the LLM in a loop and executes what the LLM asks for.',
-      'anatomy.3': '<b>Instructions</b> go into the context on every call.',
-      'anatomy.4': 'The <b>context window</b> holds everything the LLM sees in one call.',
-      'anatomy.5': '<b>Tools</b> are functions the runtime runs at the LLM’s request.',
-      'anatomy.6': 'The <b>environment</b> is where actions take effect: files, shell, network.',
-
-      'execution.1': 'The user gives a task. The runtime puts it into the context next to the instructions.',
-      'execution.2': 'The runtime sends the whole context to the LLM.',
-      'execution.3': 'The LLM replies with a tool call. It is only text: nothing has run yet.',
-      'execution.4': 'The runtime executes the tool in the environment.',
-      'execution.5': 'The result comes back as an observation and is appended to the context.',
-      'execution.6': 'Next turn: the LLM sees the observation and asks for one more tool.',
-      'execution.7': 'No tool call this time: the answer goes to the user and the loop ends.',
 
       'context.1': 'At the start the context holds the instructions and the task.',
       'context.2': 'Memory notes from persistent storage are loaded too.',
@@ -150,20 +136,6 @@
       turn: 'ход {n}',
       c_calls: 'вызовы модели', c_in: 'входные токены', c_out: 'выходные токены', c_tools: 'tool calls', c_time: 'секунды', c_hint: 'Числа условные',
 
-      'anatomy.1': '<b>LLM</b> принимает текст и возвращает текст. Сама она ничего не делает.',
-      'anatomy.2': '<b>Runtime</b> — обычный код. Он вызывает LLM в цикле и выполняет то, о чём она просит.',
-      'anatomy.3': '<b>Инструкции</b> попадают в контекст при каждом вызове.',
-      'anatomy.4': '<b>Context window</b> — всё, что LLM видит за один вызов.',
-      'anatomy.5': '<b>Инструменты</b> — функции, которые runtime запускает по просьбе LLM.',
-      'anatomy.6': '<b>Окружение</b> — где действия меняют мир: файлы, shell, сеть.',
-
-      'execution.1': 'Пользователь ставит задачу. Runtime кладёт её в контекст рядом с инструкциями.',
-      'execution.2': 'Runtime отправляет LLM весь контекст.',
-      'execution.3': 'LLM отвечает tool call. Это только текст: пока ничего не запущено.',
-      'execution.4': 'Runtime выполняет инструмент в окружении.',
-      'execution.5': 'Результат возвращается как наблюдение и добавляется в контекст.',
-      'execution.6': 'Следующий ход: LLM видит наблюдение и просит ещё один инструмент.',
-      'execution.7': 'На этот раз без tool call: ответ уходит пользователю, цикл заканчивается.',
 
       'context.1': 'В начале в контексте инструкции и задача.',
       'context.2': 'Из постоянного хранилища подгружаются заметки памяти.',
@@ -245,20 +217,6 @@
       turn: 'tah {n}',
       c_calls: 'volání modelu', c_in: 'vstupní tokeny', c_out: 'výstupní tokeny', c_tools: 'tool calls', c_time: 'sekundy', c_hint: 'Ilustrační čísla',
 
-      'anatomy.1': '<b>LLM</b> přijímá text a vrací text. Sám nic neudělá.',
-      'anatomy.2': '<b>Runtime</b> je obyčejný kód. Volá LLM ve smyčce a provádí, o co LLM požádá.',
-      'anatomy.3': '<b>Instrukce</b> jdou do kontextu při každém volání.',
-      'anatomy.4': '<b>Context window</b> obsahuje vše, co LLM vidí v jednom volání.',
-      'anatomy.5': '<b>Nástroje</b> jsou funkce, které runtime spouští na žádost LLM.',
-      'anatomy.6': '<b>Prostředí</b> je místo, kde akce mají účinek: soubory, shell, síť.',
-
-      'execution.1': 'Uživatel zadá úkol. Runtime ho vloží do kontextu vedle instrukcí.',
-      'execution.2': 'Runtime pošle LLM celý kontext.',
-      'execution.3': 'LLM odpoví tool callem. Je to jen text: zatím nic neběží.',
-      'execution.4': 'Runtime provede nástroj v prostředí.',
-      'execution.5': 'Výsledek se vrátí jako pozorování a přidá se do kontextu.',
-      'execution.6': 'Další tah: LLM vidí pozorování a žádá ještě jeden nástroj.',
-      'execution.7': 'Tentokrát bez tool callu: odpověď jde uživateli a smyčka končí.',
 
       'context.1': 'Na začátku jsou v kontextu instrukce a úkol.',
       'context.2': 'Z trvalého úložiště se načtou i poznámky paměti.',
@@ -295,50 +253,686 @@
     },
   };
   A.mapV2T = T; // read by tools/validate.mjs
+
+  /* English-only strings for the redesigned Anatomy and Execution (experimental, not translated yet). */
+  const NEW = {
+    en: {
+      n_agent: 'Agent', i_agent: 'The whole system that acts: runtime, model, instructions and tools together. The LLM is one part of it, not the agent itself. The boundary is logical: the parts need not be separate processes.',
+      i_llm: 'The model. Input in, output out: it predicts text, nothing else. It runs no tools, reads no files and keeps no memory between calls. A tool call is only structured text that asks the runtime to act.',
+      i_runtime: 'Ordinary code, also called the harness. It owns the loop: keeps the message history, builds each model input, calls the LLM, executes the tool calls it proposes and decides when to stop.',
+      i_loop: 'The control flow inside the runtime: build the input, call the model, and if the reply contains a tool call, run it, record the result and go round again. No tool call means the answer is ready.',
+      i_instr: 'The system prompt: rules and project notes such as CLAUDE.md. The runtime puts them at the top of every model input.',
+      n_ctx: 'Context: message history', i_ctx: 'The conversation as the runtime stores it: user messages, the model’s replies including tool calls, and tool results. The model keeps none of it; every call receives the whole history again.',
+      i_tools: 'Functions the runtime can call, each with a name, a description and parameters. Their definitions go to the model so it can ask for them; only the runtime executes them.',
+      i_env: 'What the tools act on: files, the shell, external APIs. Here a workspace with report.txt.',
+      i_storage: 'Files, git, memory notes, databases. It outlives the session; the context does not.',
+      i_user: 'Types the request into a terminal and receives the answer.',
+
+      tag_agent: 'Agent · logical boundary',
+      tag_runtime: 'Runtime · harness code',
+      tag_llm_in: 'Input · this call',
+      tag_llm_out: 'Output',
+      tag_hist: 'Context · message history kept by the runtime',
+      tag_instr: 'Instructions',
+      tag_tools: 'Tools · functions',
+      tag_env: 'Environment',
+      tag_storage: 'Persistent storage',
+      tag_loop: 'Agent loop · control flow',
+      tag_user: 'User',
+      core_sub: 'inference',
+      core_note: 'stateless',
+      call_n: 'call {n}',
+      expand: 'Show full messages',
+      collapse: 'Show one line per message',
+
+      st_recv: 'receive', st_build: 'build input', st_call: 'call LLM', st_decide: 'tool call?', st_run: 'run tool',
+      st_record: 'record result', st_deliver: 'deliver answer', yes: 'yes', no: 'no',
+      instr_text: 'You are a helpful agent. Use tools to read files; never guess their contents. Answer in one sentence.',
+      fn_read: 'returns the text of a file', fn_write: 'writes text to a file', fn_run: 'runs a shell command',
+      s_offered: 'offered', s_running: '▶ running', s_done: '✓ done', s_reading: 'reading…',
+      env_src: 'src/ · 12 files', env_api: 'api.example.com', env_shell: 'shell',
+      sto_1: 'memory.md', sto_2: 'sessions/', sto_3: 'git history',
+
+      k_request: 'Request', k_input: 'Model input', k_call: 'Tool call · proposed', k_exec: 'Execute', k_result: 'Tool result', k_answer: 'Answer',
+      k_system: 'system', k_tools: 'tools ×3', k_msgs: 'messages ×{n}',
+      r_system: 'system', r_user: 'user', r_assistant: 'assistant', r_tool: 'tool', r_memory: 'memory', r_summary: 'worker',
+      t_proposed: 'proposed', t_executed: 'executed',
+      q_text: 'How many lines are in report.txt?',
+      a_text: 'report.txt has 3 lines.',
+      in_sys: 'system: instructions',
+      in_tools: 'tools: read_file, write_file, run_command',
+      in_user: 'user: How many lines are in report.txt?',
+      in_call: 'assistant: tool_use read_file',
+      in_res: 'tool: Sales 120 · Costs 80 · Profit 40',
+      out_any: 'text, or a tool call',
+      in_any: 'system + tools + all messages',
+
+      'anatomy.1': 'The <b>agent</b> is the whole system inside the dashed boundary: runtime, model, instructions and tools.',
+      'anatomy.2': 'The <b>LLM</b> turns an input into an output. It runs nothing and remembers nothing.',
+      'anatomy.3': 'The <b>runtime</b> is code. Its loop decides what happens next.',
+      'anatomy.4': 'The <b>context</b> is the message history. The runtime keeps it and sends it with every call.',
+      'anatomy.5': '<b>Tools</b> are functions the runtime executes. The <b>environment</b> is what they touch.',
+      'anatomy.6': '<b>Persistent storage</b> keeps what must outlive a session.',
+
+      'execution.1': 'The user submits a question.',
+      'execution.2': 'The runtime assembles the model input: instructions, tool definitions and the message history.',
+      'execution.3': 'The runtime invokes the LLM. The model receives the whole input and remembers nothing from before.',
+      'execution.4': 'The LLM returns a structured tool call. It is only a proposal: nothing has run yet.',
+      'execution.5': 'The runtime, not the model, executes <code>read_file</code>.',
+      'execution.6': 'The function reads the actual file: three lines.',
+      'execution.7': 'The runtime receives the tool result and records it in the message history.',
+      'execution.8': 'Second invocation: the whole history again, now with the tool call and its result.',
+      'execution.9': 'The model now has the data and answers in plain text, with no tool call.',
+      'execution.10': 'The runtime delivers the answer. Two model calls: one to ask for the file, one to answer.',
+    },
+  };
   const t = A.makeT(T);
+  /** Lookup order: new strings in the current language, older translated strings, then English fallbacks. */
+  const tx = (k, p) => {
+    for (const d of [NEW[A.lang], T[A.lang], NEW.en, T.en]) if (d && d[k] !== undefined) return String(d[k]).replace(/\{(\w+)\}/g, (m, x) => (p && p[x] != null ? p[x] : m));
+    return t(k, p);
+  };
 
   /* ------------------------------------------------------------------ */
-  /* Model: elements, positions, links                                   */
+  /* Small SVG helpers                                                   */
   /* ------------------------------------------------------------------ */
-  const W = 1000, H = 540;
-  const WORKER_Y = [140, 262, 384];
-  const NODES = [
-    { id: 'user', x: 70, y: 300, r: 26, role: 'human', glyph: '☺', label: () => t('n_user') },
-    { id: 'llm', x: 390, y: 62, r: 34, role: 'orch', glyph: 'LLM' },
-    { id: 'loop', x: 390, y: 205, shape: 'box', w: 96, h: 40, role: 'code', glyph: '⟳', glyphSize: 20, label: () => t('n_loop') },
-    { id: 'stop', x: 250, y: 175, r: 16, role: 'bad', glyph: '■', label: () => t('n_stop') },
-    { id: 'instr', x: 250, y: 300, shape: 'doc', w: 40, h: 50, role: 'state', glyph: '≡', label: () => t('n_instr') },
-    { id: 'ctx', x: 440, y: 322, shape: 'box', w: 200, h: 116, rx: 12, role: 'state' },
-    { id: 'gate', x: 630, y: 205, shape: 'box', w: 32, h: 32, rx: 8, role: 'code', glyph: '⛨', glyphSize: 15 },
-    { id: 'approve', x: 630, y: 82, r: 20, role: 'human', glyph: '?', label: () => t('n_approve') },
-    { id: 'tools', x: 740, y: 205, shape: 'box', w: 120, h: 40, role: 'tool', glyph: 'read · edit · bash', glyphSize: 10.5, label: () => t('n_tools') },
-    { id: 'env', x: 890, y: 205, shape: 'box', w: 84, h: 40, role: 'tool', glyph: '▤ $ ◍', glyphSize: 13, label: () => t('n_env') },
-    { id: 'storage', x: 790, y: 360, shape: 'box', w: 140, h: 40, role: 'state', glyph: '▤  ⎇  ✎', glyphSize: 14, label: () => t('n_storage') },
-    { id: 'verify', x: 890, y: 360, r: 22, role: 'eval', glyph: '✓', label: () => t('n_verify') },
-    ...WORKER_Y.flatMap((y, i) => [
-      { id: `w${i}`, x: 760, y, r: 22, role: 'work', glyph: String(i + 1), label: () => `${t('n_w')} ${i + 1}`, info: 'w' },
-      { id: `wc${i}`, x: 885, y, shape: 'box', w: 110, h: 24, rx: 6, role: 'state', info: 'wctx' },
-    ]),
-  ];
-  const EDGES = [
-    ['user', 'loop'], ['loop', 'llm'], ['instr', 'ctx'], ['loop', 'ctx'], ['loop', 'tools'], ['tools', 'env'],
-    ['loop', 'gate'], ['gate', 'tools'], ['gate', 'approve'], ['ctx', 'storage'], ['env', 'verify'], ['verify', 'ctx'], ['stop', 'loop'],
-    ['loop', 'w0'], ['loop', 'w1'], ['loop', 'w2', -60], ['w0', 'wc0'], ['w1', 'wc1'], ['w2', 'wc2'],
-  ];
-  const BASE = ['user', 'llm', 'loop', 'instr', 'ctx'];
-  const BASE_E = ['user>loop', 'loop>llm', 'instr>ctx', 'loop>ctx'];
-  const WORK = ['w0', 'w1', 'w2', 'wc0', 'wc1', 'wc2'];
+  const MONO = 0.6; // average glyph width of the mono font, in em
+  const tw = (str, fs) => String(str).length * fs * MONO;
+  const T_ = (x, y, str, cls, extra) => s('text', Object.assign({ x, y, class: cls }, extra || {}), str);
+  /** Greedy word wrap to at most `max` characters per line. */
+  function wrap(str, max) {
+    const out = []; let line = '';
+    String(str).split(/\s+/).forEach((w) => {
+      if (!line) line = w;
+      else if ((line + ' ' + w).length <= max) line += ' ' + w;
+      else { out.push(line); line = w; }
+    });
+    if (line) out.push(line);
+    return out;
+  }
+  const clip = (str, max) => (String(str).length > max ? `${String(str).slice(0, max - 1)}…` : String(str));
+  const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+  const ROLES = ['orch', 'work', 'eval', 'human', 'state', 'code', 'tool', 'bad', 'ok'];
+
+  /* ------------------------------------------------------------------ */
+  /* Scene: components with per-perspective layouts, wires, payloads     */
+  /* ------------------------------------------------------------------ */
+  class Scene {
+    constructor(svg, clock) {
+      this.svg = svg; this.clock = clock;
+      const defs = s('defs');
+      ROLES.forEach((r) => defs.appendChild(s('marker', { id: `m2-ar-${r}`, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' },
+        s('path', { d: 'M0,1 L9,5 L0,9 z', style: `fill:var(--c-${r})` }))));
+      this.lFrames = s('g'); this.lWires = s('g'); this.lComps = s('g'); this.lFx = s('g', { class: 'm2-fx' });
+      svg.append(defs, this.lFrames, this.lWires, this.lComps, this.lFx);
+      this.c = new Map(); this.w = new Map(); this.raf = 0;
+    }
+    add(def) {
+      const el = s('g', { class: `m2-c role-${def.role || 'state'}${def.frame ? ' m2-frame' : ''} m2-off` });
+      (def.frame ? this.lFrames : this.lComps).appendChild(el);
+      const [w, h] = def.size;
+      const c = Object.assign({ ports: {}, parent: null }, def, { el, lay: null });
+      c.api = def.render(el, w, h, c) || {};
+      this.c.set(def.id, c);
+      return c;
+    }
+    place(c, L) {
+      c.lay = Object.assign({}, L);
+      if (c.frame) { c.el.setAttribute('transform', `translate(${L.x},${L.y})`); if (c.api.resize) c.api.resize(L.w, L.h); return; }
+      const k = L.w ? L.w / c.size[0] : 1;
+      c.lay.k = k;
+      c.el.setAttribute('transform', `translate(${L.x},${L.y}) scale(${k})`);
+    }
+    port(ref) {
+      const [id, p] = ref.split('.');
+      const c = this.c.get(id), L = c.lay;
+      let d = c.ports[p];
+      if (typeof d === 'function') d = d(L.w || c.size[0], L.h || c.size[1], c);
+      const k = c.frame ? 1 : (L.k || 1);
+      return { x: L.x + d[0] * k, y: L.y + d[1] * k, d: d[2] };
+    }
+    wire(id, from, to, kind, via) {
+      const el = s('path', { class: `m2-w m2-w-${kind || 'data'} hid` });
+      this.lWires.appendChild(el);
+      this.w.set(id, { id, from, to, kind, via, el, a: from.split('.')[0], b: to.split('.')[0] });
+    }
+    route(w) {
+      const a = this.port(w.from), b = this.port(w.to);
+      // A routed wire: straight segments through fixed points (keeps it clear of other components).
+      if (w.via) { w.el.setAttribute('d', `M${a.x},${a.y} ${w.via(a, b).map(([x, y]) => `L${x},${y}`).join(' ')} L${b.x},${b.y}`); return; }
+      const V = { l: [-1, 0], r: [1, 0], t: [0, -1], b: [0, 1] };
+      const len = Math.hypot(b.x - a.x, b.y - a.y), k = Math.max(12, Math.min(90, len * 0.45));
+      const va = V[a.d], vb = V[b.d];
+      w.el.setAttribute('d', `M${a.x},${a.y} C${a.x + va[0] * k},${a.y + va[1] * k} ${b.x + vb[0] * k},${b.y + vb[1] * k} ${b.x},${b.y}`);
+    }
+    routeAll() { this.w.forEach((w) => { if (!w.el.classList.contains('hid')) this.route(w); }); }
+    /** Move every component to its layout for a perspective; animated unless `instant`. */
+    apply(P, instant) {
+      cancelAnimationFrame(this.raf);
+      const targets = new Map();
+      this.c.forEach((c, id) => {
+        const on = P.show.includes(id);
+        c.el.classList.toggle('m2-off', !on);
+        const L = P.lay[id];
+        if (L) targets.set(c, L);
+      });
+      this.w.forEach((w, id) => w.el.classList.toggle('hid', !P.wires.includes(id)));
+      const from = new Map();
+      targets.forEach((L, c) => from.set(c, c.lay || L));
+      const step = (p) => {
+        targets.forEach((L, c) => {
+          const F = from.get(c), e = ease(p);
+          const mix = (a, b) => (a == null || b == null ? b : a + (b - a) * e);
+          this.place(c, { x: mix(F.x, L.x), y: mix(F.y, L.y), w: mix(F.w, L.w), h: mix(F.h, L.h) });
+        });
+        this.routeAll();
+      };
+      if (instant || A.reducedMotion) { step(1); return; }
+      const t0 = performance.now();
+      const tick = (now) => { const p = Math.min(1, (now - t0) / 650); step(p); if (p < 1) this.raf = requestAnimationFrame(tick); };
+      this.raf = requestAnimationFrame(tick);
+    }
+    findWire(a, b) {
+      for (const w of this.w.values()) if (!w.el.classList.contains('hid') && w.a === a && w.b === b) return { w, rev: false };
+      for (const w of this.w.values()) if (!w.el.classList.contains('hid') && w.a === b && w.b === a) return { w, rev: true };
+      return null;
+    }
+    center(id) { const c = this.c.get(id), L = c.lay, k = c.frame ? 1 : L.k || 1; return { x: L.x + ((L.w || c.size[0] * k) / 2), y: L.y + ((L.h || c.size[1] * k) / 2) }; }
+    /** A payload card: what travels between components. */
+    card(o) {
+      const fs = 12, hs = 9.5;
+      const lines = o.lines || [];
+      const width = Math.max(tw(o.head || '', hs) + 18, ...lines.map((l) => tw(l, fs) + 18), 40);
+      const height = (o.head ? 17 : 6) + lines.length * 15 + 5;
+      const g = s('g', { class: `m2-card role-${o.role || 'state'}${o.dashed ? ' dashed' : ''}` });
+      g.append(s('rect', { class: 'm2-card-bg', x: -width / 2, y: -height / 2, width, height, rx: 7 }));
+      let y = -height / 2 + 13;
+      if (o.head) { g.appendChild(T_(-width / 2 + 9, y, o.head, 'm2-card-h')); y += 15; } else y += 2;
+      lines.forEach((l) => { g.appendChild(T_(-width / 2 + 9, y, l, 'm2-card-t')); y += 15; });
+      return g;
+    }
+    /** Send something along the wire between a and b (or a straight line). Resolves on arrival. */
+    send(a, b, o) {
+      o = o || {};
+      const f = this.findWire(a, b);
+      let path, temp = null, rev = false;
+      if (f && !o.to) { path = f.w.el; rev = f.rev; this.heat(f.w, o.role || 'state', rev); }
+      else {
+        const p = this.center(a), q = o.to || this.center(b);
+        temp = s('path', { d: `M${p.x},${p.y} L${q.x},${q.y}`, fill: 'none' });
+        this.lFx.appendChild(temp); path = temp;
+      }
+      const len = path.getTotalLength();
+      const g = o.card ? this.card(Object.assign({ role: o.role }, o.card))
+        : o.label ? this.card({ role: o.role, lines: [o.label] })
+          : s('g', { class: `role-${o.role || 'state'}` }, s('circle', { class: 'm2-dot', r: 5 }));
+      this.lFx.appendChild(g);
+      const at = (q) => path.getPointAtLength((rev ? 1 - q : q) * len);
+      const ms = (o.dur || 900) * A.viz.BASE_SPEED;
+      return this.clock.tween(ms, (e) => { const pt = at(e); g.setAttribute('transform', `translate(${pt.x},${pt.y})`); })
+        .then(() => { if (temp) temp.remove(); if (o.keep) g.classList.add('parked'); else g.remove(); },
+          (err) => { g.remove(); if (temp) temp.remove(); throw err; });
+    }
+    heat(w, role, rev) {
+      w.el.classList.add('hot');
+      w.el.setAttribute('class', w.el.getAttribute('class').replace(/\brole-\w+/g, '').trim() + ` role-${role}`);
+      w.el.removeAttribute('marker-end'); w.el.removeAttribute('marker-start');
+      w.el.setAttribute(rev ? 'marker-start' : 'marker-end', `url(#m2-ar-${role})`);
+    }
+    /** Start of a step: earlier payloads and hot wires fade out. */
+    cool() {
+      this.w.forEach((w) => { w.el.classList.remove('hot'); w.el.removeAttribute('marker-end'); w.el.removeAttribute('marker-start'); });
+      this.lFx.querySelectorAll('.parked').forEach((x) => x.remove());
+    }
+    clearFx() { this.lFx.innerHTML = ''; this.cool(); }
+    state(id, st) {
+      const c = this.c.get(id); if (!c) return;
+      ['m2-active', 'm2-busy', 'm2-fail', 'm2-done'].forEach((x) => c.el.classList.remove(x));
+      if (st) c.el.classList.add(`m2-${st}`);
+    }
+    badge(id, text, role) {
+      const c = this.c.get(id); if (!c) return;
+      if (c.badgeEl) { c.badgeEl.remove(); c.badgeEl = null; }
+      if (text == null) return;
+      const w = Math.max(20, tw(text, 11) + 12), x = c.size[0] - 4;
+      c.badgeEl = s('g', { class: `role-${role || c.role}`, transform: `translate(${x},4)` },
+        s('rect', { class: 'm2-badge-bg', x: -w / 2, y: -10, width: w, height: 20, rx: 10 }),
+        T_(0, 0.5, text, 'm2-badge'));
+      c.el.appendChild(c.badgeEl);
+    }
+    ping(id, role) {
+      const c = this.c.get(id); if (!c) return Promise.resolve();
+      const p = this.center(id), R = Math.max(c.size[0], c.size[1]) * (c.lay.k || 1) * 0.42;
+      const ring = s('circle', { class: `role-${role || c.role} m2-ping`, cx: p.x, cy: p.y, r: R });
+      this.lFx.appendChild(ring);
+      return this.clock.tween(350, (e) => { ring.setAttribute('r', R + e * 24); ring.setAttribute('opacity', 1 - e); })
+        .then(() => ring.remove(), (err) => { ring.remove(); throw err; });
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Components                                                          */
+  /* ------------------------------------------------------------------ */
+  const box = (w, h, cls, rx) => s('rect', { class: cls || 'm2-box', x: 0, y: 0, width: w, height: h, rx: rx == null ? 12 : rx });
+  const tag = (x, y, str) => T_(x, y, str, 'm2-tag');
+
+  function frameComp(id, role, label, dashed) {
+    return {
+      id, role, frame: true, size: [100, 100],
+      render(g) {
+        const r = s('rect', { class: `m2-frame-r${dashed ? ' dashed' : ''}`, x: 0, y: 0, rx: 18 });
+        const l = tag(14, 20, label);
+        g.append(r, l);
+        return { resize(w, h) { r.setAttribute('width', Math.max(0, w)); r.setAttribute('height', Math.max(0, h)); } };
+      },
+    };
+  }
+
+  const USER = {
+    id: 'user', role: 'human', size: [196, 214],
+    ports: { out: [196, 112, 'r'], in: [196, 176, 'r'] },
+    render(g, w, h) {
+      const head = s('g', { class: 'm2-person', transform: 'translate(20,14)' },
+        s('circle', { cx: 0, cy: 0, r: 7 }), s('path', { d: 'M-12,20 C-12,8 12,8 12,20 Z' }));
+      g.append(head, T_(42, 26, tx('tag_user'), 'm2-name'));
+      g.append(box(w, h - 44, 'm2-term', 10));
+      g.lastChild.setAttribute('y', 44);
+      const bar = s('g', { transform: 'translate(0,44)' },
+        s('path', { class: 'm2-term-bar', d: `M0,10 Q0,0 10,0 H${w - 10} Q${w},0 ${w},10 V20 H0 Z` }),
+        ...[12, 24, 36].map((x) => s('circle', { class: 'm2-term-dot', cx: x, cy: 10, r: 3.2 })),
+        T_(w / 2, 14, 'terminal', 'm2-term-title'));
+      const body = s('g');
+      g.append(bar, body);
+      let lines = [];
+      const draw = () => {
+        body.innerHTML = '';
+        lines.forEach((l, i) => body.appendChild(T_(10, 86 + i * 17, l.text, `m2-term-t${l.cls ? ` ${l.cls}` : ''}`)));
+      };
+      const api = {
+        reset(list) { lines = (list || []).map((x) => (typeof x === 'string' ? { text: x } : x)); draw(); },
+        /** Typed text: appears character by character on the clock. */
+        async type(r, prefix, text, cls) {
+          const rows = wrap(text, 24);
+          const base = lines.length;
+          rows.forEach((row, i) => lines.push({ text: (i ? '  ' : prefix) + '', cls }));
+          const full = rows.map((row, i) => (i ? '  ' : prefix) + row);
+          const total = full.reduce((a, x) => a + x.length, 0);
+          await r.tween(Math.min(900, 30 * total) * A.viz.BASE_SPEED, (e) => {
+            let n = Math.round(total * e);
+            full.forEach((row, i) => { const take = Math.max(0, Math.min(row.length, n)); lines[base + i].text = row.slice(0, take); n -= row.length; });
+            draw();
+          });
+        },
+      };
+      return api;
+    },
+  };
+
+  const LLM = {
+    id: 'llm', role: 'orch', size: [560, 156],
+    ports: { in: [116, 156, 'b'], out: [446, 156, 'b'], inL: [0, 92, 'l'] },
+    render(g, w, h) {
+      g.append(box(w, h, 'm2-llm', 16));
+      const tray = (x, label) => {
+        const tg = s('g', { class: 'm2-tray', transform: `translate(${x},12)` });
+        const r = box(212, h - 24, 'm2-tray-r', 10);
+        tg.append(r, tag(10, 17, label));
+        const lines = s('g');
+        tg.appendChild(lines);
+        g.appendChild(tg);
+        return { tg, r, lines };
+      };
+      const ti = tray(10, tx('tag_llm_in')), to = tray(338, tx('tag_llm_out'));
+      const core = s('g', { class: 'm2-core', transform: `translate(${w / 2},${h / 2})` });
+      const pins = s('g', { class: 'm2-pins' });
+      for (let i = -3; i <= 3; i++) {
+        pins.append(s('line', { x1: i * 9, y1: -52, x2: i * 9, y2: -44 }), s('line', { x1: i * 9, y1: 44, x2: i * 9, y2: 52 }));
+      }
+      core.append(pins, s('rect', { class: 'm2-core-r', x: -50, y: -44, width: 100, height: 88, rx: 10 }),
+        T_(0, -8, 'LLM', 'm2-core-t'), T_(0, 12, tx('core_sub'), 'm2-core-s'), T_(0, 28, tx('core_note'), 'm2-core-n'));
+      const call = T_(w / 2, h - 2, '', 'm2-callno');
+      // Direction arrows: input → core → output.
+      const arr = (x) => s('path', { class: 'm2-flow', d: `M${x},${h / 2} l10,0 m-4,-4 l4,4 l-4,4` });
+      g.append(core, arr(224), arr(326), call);
+      const fill = (t2, list) => {
+        t2.lines.innerHTML = '';
+        (list || []).forEach((l, i) => t2.lines.appendChild(T_(10, 38 + i * 16, clip(l.text || l, 29), `m2-tray-t${l.cls ? ` ${l.cls}` : ''}`)));
+      };
+      return {
+        setIn(list, n) { fill(ti, list); ti.tg.classList.toggle('full', !!(list && list.length)); call.textContent = n ? tx('call_n', { n }) : ''; },
+        setOut(list, kind) { fill(to, list); to.tg.classList.toggle('full', !!(list && list.length)); to.tg.classList.toggle('dashed', kind === 'call'); },
+        busy(on) { core.classList.toggle('busy', !!on); },
+      };
+    },
+  };
+
+  const INSTR = {
+    id: 'instr', role: 'state', size: [170, 232],
+    ports: { t: [85, 0, 't'], r: [170, 116, 'r'] },
+    render(g, w, h) {
+      const f = 16;
+      g.append(s('path', { class: 'm2-doc', d: `M0,10 Q0,0 10,0 H${w - f} L${w},${f} V${h - 10} Q${w},${h} ${w - 10},${h} H10 Q0,${h} 0,${h - 10} Z` }),
+        s('path', { class: 'm2-doc-fold', d: `M${w - f},0 V${f} H${w}` }),
+        tag(12, 22, tx('tag_instr')), T_(12, 42, 'CLAUDE.md', 'm2-file'));
+      wrap(tx('instr_text'), 21).forEach((l, i) => g.appendChild(T_(12, 66 + i * 17, l, 'm2-doc-t')));
+      return {};
+    },
+  };
+
+  const ROW_ROLE = { system: 'state', user: 'human', assistant: 'orch', tool: 'tool', memory: 'state', summary: 'work' };
+  const HIST = {
+    id: 'hist', role: 'state', size: [466, 232],
+    ports: { t: [120, 0, 't'], t2: [330, 0, 't'], b: [30, null, 'b'], b2: [195, null, 'b'], r: [466, 64, 'r'], r2: [466, 150, 'r'], l: [0, 116, 'l'] },
+    render(g, w, h, c) {
+      const bg = box(w, h, 'm2-hist', 12);
+      const total = T_(w - 40, 21, '', 'm2-total');
+      const tog = s('g', { class: 'm2-tog', transform: `translate(${w - 20},16)` }, s('rect', { x: -11, y: -11, width: 22, height: 22, rx: 6 }), T_(0, 0.5, '⤢', 'm2-tog-t'));
+      const rowsG = s('g');
+      g.append(bg, tag(12, 21, tx('tag_hist')), total, tog, rowsG);
+      let rows = [], open = false;
+      const H0 = h;
+      const ROWH = 32;
+      c.ports.b = (W2, Hh) => [30, Hh, 'b'];
+      c.ports.b2 = (W2, Hh) => [195, Hh, 'b'];
+      const hOf = (r) => (open && r.body ? ROWH + r.body.length * 15 : ROWH);
+      function layout() {
+        let y = 32;
+        rows.forEach((r) => { r.el.setAttribute('transform', `translate(10,${y})`); y += hOf(r) + 4; });
+        const need = Math.max(H0, y + 6);
+        bg.setAttribute('height', open ? need : H0);
+        const sum = rows.reduce((a, r) => a + (r.k || 0), 0);
+        total.textContent = sum ? t('tokens', { n: Number(sum).toLocaleString(A.lang, { maximumFractionDigits: 1 }) }) : '';
+      }
+      function make(r) {
+        const role = ROW_ROLE[r.role] || 'state';
+        const el = s('g', { class: `m2-row role-${role}${r.tagKind ? ` t-${r.tagKind}` : ''}` });
+        const pillW = 76;
+        el.append(s('rect', { class: 'm2-row-bg', x: 0, y: 0, width: w - 20, height: ROWH, rx: 7 }),
+          s('rect', { class: 'm2-pill', x: 6, y: 6, width: pillW, height: ROWH - 12, rx: 5 }),
+          T_(6 + pillW / 2, ROWH / 2 + 0.5, tx(`r_${r.role}`), 'm2-pill-t'));
+        const right = r.tag || (r.k ? `${Number(r.k).toLocaleString(A.lang, { maximumFractionDigits: 1 })}k` : '');
+        const maxc = Math.floor((w - 20 - pillW - 26 - (right ? tw(right, 10.5) + 16 : 0)) / (12.5 * MONO));
+        el.appendChild(T_(pillW + 16, ROWH / 2 + 0.5, clip(r.text, maxc), 'm2-row-t'));
+        if (right) el.appendChild(T_(w - 30, ROWH / 2 + 0.5, right, `m2-row-tag${r.tagKind ? ` ${r.tagKind}` : ''}`));
+        if (r.body) {
+          const b = s('g', { class: 'm2-row-body' });
+          r.body.forEach((l, i) => b.appendChild(T_(pillW + 16, ROWH + 8 + i * 15, l, 'm2-row-b')));
+          el.appendChild(b);
+        }
+        rowsG.appendChild(el);
+        return Object.assign({}, r, { el });
+      }
+      const api = {
+        reset(list) { rowsG.innerHTML = ''; rows = (list || []).map(make); api.relayout(); },
+        relayout() {
+          rows.forEach((r) => {
+            const bgR = r.el.querySelector('.m2-row-bg'); bgR.setAttribute('height', hOf(r));
+            const b = r.el.querySelector('.m2-row-body'); if (b) b.style.display = open ? '' : 'none';
+          });
+          layout();
+          g.classList.toggle('open', open);
+          tog.querySelector('text').textContent = open ? '⤡' : '⤢';
+          tog.setAttribute('aria-label', open ? tx('collapse') : tx('expand'));
+          if (open) g.parentNode.appendChild(g); // an open history draws over its neighbours
+        },
+        async add(r, row) {
+          const x = make(row); rows.push(x); api.relayout();
+          x.el.style.opacity = 0;
+          await r.tween(320 * A.viz.BASE_SPEED, (e) => { x.el.style.opacity = e; });
+          x.el.style.opacity = '';
+        },
+        flash(on) { rows.forEach((x) => x.el.classList.toggle('flash', !!on)); },
+        async compact(r, row) {
+          const old = rows.filter((x) => x.role === 'tool');
+          await r.tween(500 * A.viz.BASE_SPEED, (e) => old.forEach((x) => { x.el.style.opacity = 1 - e; }));
+          old.forEach((x) => x.el.remove());
+          rows = rows.filter((x) => !old.includes(x));
+          api.relayout();
+          await api.add(r, row);
+        },
+        async clear(r) {
+          await r.tween(450 * A.viz.BASE_SPEED, (e) => rows.forEach((x) => { x.el.style.opacity = 1 - e; }));
+          api.reset([]);
+        },
+        get total() { return rows.reduce((a, x) => a + (x.k || 0), 0); },
+        get count() { return rows.length; },
+      };
+      tog.addEventListener('click', (e) => { e.stopPropagation(); open = !open; api.relayout(); });
+      tog.setAttribute('role', 'button'); tog.setAttribute('tabindex', '0');
+      tog.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); open = !open; api.relayout(); } });
+      return api;
+    },
+  };
+
+  const TOOLS = {
+    id: 'tools', role: 'tool', size: [250, 164],
+    ports: { readL: [0, 49, 'l'], readR: [250, 49, 'r'], t: [125, 0, 't'] },
+    render(g, w) {
+      g.append(box(w, 164, 'm2-box', 12), tag(12, 20, tx('tag_tools')));
+      const FN = [['read', 'read_file(path)', 'fn_read'], ['write', 'write_file(path, text)', 'fn_write'], ['run', 'run_command(cmd)', 'fn_run']];
+      const cards = {};
+      FN.forEach(([k, sig, d], i) => {
+        const cg = s('g', { class: 'm2-fn', transform: `translate(8,${30 + i * 44})` });
+        const st = T_(w - 24, 15, '', 'm2-fn-st');
+        const prog = s('rect', { class: 'm2-fn-prog', x: 0, y: 36, height: 3, width: 0, rx: 1.5 });
+        cg.append(s('rect', { class: 'm2-fn-r', x: 0, y: 0, width: w - 16, height: 39, rx: 8 }),
+          T_(10, 16, sig, 'm2-fn-sig'), T_(10, 31, tx(d), 'm2-fn-d'), st, prog);
+        g.appendChild(cg);
+        cards[k] = { cg, st, prog };
+      });
+      return {
+        set(k, state) {
+          const c = cards[k];
+          ['offered', 'running', 'done', 'reading'].forEach((x) => c.cg.classList.toggle(x, x === state));
+          c.st.textContent = state ? tx(`s_${state}`) : '';
+          c.prog.setAttribute('width', state === 'done' ? w - 16 : 0);
+        },
+        prog(k, p) { cards[k].prog.setAttribute('width', (w - 16) * p); },
+        offer(on) { Object.keys(cards).forEach((k) => cards[k].cg.classList.toggle('offered', !!on)); },
+        reset() { Object.keys(cards).forEach((k) => this.set(k, null)); },
+      };
+    },
+  };
+
+  const FILE = ['Sales: 120', 'Costs: 80', 'Profit: 40'];
+  const ENV = {
+    id: 'env', role: 'tool', size: [274, 280],
+    ports: { file: [0, 92, 'l'], t: [137, 0, 't'] },
+    render(g, w, h) {
+      g.append(box(w, h, 'm2-box', 12), tag(12, 20, tx('tag_env')));
+      const f = s('g', { class: 'm2-file', transform: 'translate(12,34)' });
+      f.append(s('rect', { class: 'm2-file-r', x: 0, y: 0, width: w - 24, height: 118, rx: 8 }),
+        s('path', { class: 'm2-file-bar', d: `M0,8 Q0,0 8,0 H${w - 32} Q${w - 24},0 ${w - 24},8 V24 H0 Z` }),
+        T_(10, 16.5, '▤ workspace/report.txt', 'm2-file-n'));
+      const lines = FILE.map((l, i) => {
+        const lg = s('g', { class: 'm2-line', transform: `translate(0,${36 + i * 26})` },
+          s('rect', { class: 'm2-line-hl', x: 4, y: 0, width: w - 32, height: 22, rx: 4 }),
+          T_(16, 15, String(i + 1), 'm2-ln'), T_(38, 15, l, 'm2-line-t'));
+        f.appendChild(lg);
+        return lg;
+      });
+      g.append(f,
+        T_(16, 184, `▤ ${tx('env_src')}`, 'm2-res'),
+        T_(16, 212, `$ ${tx('env_shell')}`, 'm2-res'),
+        T_(16, 240, `◍ ${tx('env_api')}`, 'm2-res'));
+      return {
+        hl(i) { lines.forEach((l, j) => l.classList.toggle('on', j === i)); },
+        all(on) { lines.forEach((l) => l.classList.toggle('read', !!on)); },
+        reset() { this.hl(-1); this.all(false); },
+      };
+    },
+  };
+
+  const STORAGE = {
+    id: 'storage', role: 'state', size: [274, 164],
+    ports: { l: [0, 90, 'l'] },
+    render(g, w, h) {
+      g.append(box(w, h, 'm2-box', 12), tag(12, 20, tx('tag_storage')));
+      const cx = 52, top = 44, ch = 90, rx = 34, ry = 10;
+      g.append(s('path', { class: 'm2-cyl', d: `M${cx - rx},${top} V${top + ch} A${rx},${ry} 0 0 0 ${cx + rx},${top + ch} V${top} A${rx},${ry} 0 0 0 ${cx - rx},${top}` }),
+        s('ellipse', { class: 'm2-cyl-top', cx, cy: top, rx, ry }),
+        s('path', { class: 'm2-cyl-ln', d: `M${cx - rx},${top + 30} A${rx},${ry} 0 0 0 ${cx + rx},${top + 30} M${cx - rx},${top + 60} A${rx},${ry} 0 0 0 ${cx + rx},${top + 60}` }));
+      [tx('sto_1'), tx('sto_2'), tx('sto_3')].forEach((l, i) => g.appendChild(T_(104, 62 + i * 26, l, 'm2-res')));
+      return {};
+    },
+  };
+
+  // Loop stations in local coordinates: [x, y, w].
+  const ST = { recv: [10, 34, 108], build: [10, 62, 108], call: [10, 90, 108], decide: [10, 118, 108], deliver: [10, 146, 108], run: [134, 118, 96], record: [134, 62, 96] };
+  const LOOP = {
+    id: 'loop', role: 'code', size: [240, 172],
+    ports: { recv: [0, 44, 'l'], deliver: [0, 156, 'l'], exec: [240, 128, 'r'], t: [216, 0, 't'] },
+    render(g, w, h) {
+      g.append(box(w, h, 'm2-box', 12), tag(12, 20, tx('tag_loop')));
+      const mid = (k) => { const [x, y, ww] = ST[k]; return [x + ww / 2, y + 10]; };
+      const ar = (d) => s('path', { class: 'm2-ctl', d });
+      const [bx, by] = mid('build'), [cx2, cy2] = mid('call'), [dx, dy] = mid('decide'), [rx, ry] = mid('run'), [qx, qy] = mid('record'), [ex, ey] = mid('deliver'), [ax, ay] = mid('recv');
+      g.append(
+        ar(`M${ax},${ay + 10} V${by - 10}`), ar(`M${bx},${by + 10} V${cy2 - 10}`), ar(`M${cx2},${cy2 + 10} V${dy - 10}`),
+        ar(`M${dx},${dy + 10} V${ey - 10}`), ar(`M${ST.decide[0] + ST.decide[2]},${dy} H${ST.run[0]}`),
+        ar(`M${rx},${ry - 10} V${qy + 10}`), ar(`M${ST.record[0]},${qy} H${ST.build[0] + ST.build[2]}`),
+        T_(ST.run[0] - 8, dy - 4, tx('yes'), 'm2-yn', { 'text-anchor': 'end' }), T_(dx + 6, dy + 22, tx('no'), 'm2-yn'));
+      const els = {};
+      Object.keys(ST).forEach((k) => {
+        const [x, y, ww] = ST[k];
+        const e = s('g', { class: `m2-st${k === 'decide' ? ' dec' : ''}` },
+          s('rect', { x, y, width: ww, height: 20, rx: k === 'decide' ? 3 : 10 }), T_(x + ww / 2, y + 10.5, tx(`st_${k}`), 'm2-st-t'));
+        els[k] = e; g.appendChild(e);
+      });
+      const tok = s('circle', { class: 'm2-tok', r: 4.5, cx: ax - 46, cy: ay });
+      g.appendChild(tok);
+      let at = null;
+      const put = (k) => { Object.keys(els).forEach((x) => els[x].classList.toggle('on', x === k)); at = k; };
+      const pos = (k) => { const [x, y] = mid(k); return [ST[k][0] - 6, y]; };
+      return {
+        reset() { put(null); tok.style.opacity = 0; },
+        set(k) { put(k); const [x, y] = pos(k); tok.setAttribute('cx', x); tok.setAttribute('cy', y); tok.style.opacity = k ? 1 : 0; },
+        /** Control token moves to a station. */
+        async go(r, k) {
+          const from = at ? pos(at) : pos(k), to = pos(k);
+          tok.style.opacity = 1;
+          await r.tween(260 * A.viz.BASE_SPEED, (e) => { tok.setAttribute('cx', from[0] + (to[0] - from[0]) * e); tok.setAttribute('cy', from[1] + (to[1] - from[1]) * e); });
+          put(k);
+        },
+      };
+    },
+  };
+
+  /* Components of the other perspectives: simpler shapes, same scene. */
+  const roundComp = (id, role, glyph, size, nameKey) => ({
+    id, role, size: [size, size + 18],
+    ports: { l: [0, size / 2, 'l'], r: [size, size / 2, 'r'], t: [size / 2, 0, 't'], b: [size / 2, size, 'b'] },
+    render(g) { g.append(s('circle', { class: 'm2-round', cx: size / 2, cy: size / 2, r: size / 2 }), T_(size / 2, size / 2 + 1, glyph, 'm2-glyph'), T_(size / 2, size + 15, tx(nameKey), 'm2-small')); return {}; },
+  });
+  const GATE = {
+    id: 'gate', role: 'code', size: [56, 74],
+    ports: { l: [0, 28, 'l'], r: [56, 28, 'r'], b: [50, 34, 'b'] },
+    render(g) { g.append(s('path', { class: 'm2-round', d: 'M28,2 L52,10 V28 C52,42 42,51 28,56 C14,51 4,42 4,28 V10 Z' }), T_(28, 30, '⛨', 'm2-glyph'), T_(28, 70, tx('n_gate').split(' ')[0], 'm2-small')); return {}; },
+  };
+  const STOP = {
+    id: 'stop', role: 'bad', size: [48, 66],
+    ports: { l: [0, 24, 'l'] },
+    render(g) { g.append(s('path', { class: 'm2-round', d: 'M14,0 H34 L48,14 V34 L34,48 H14 L0,34 V14 Z' }), T_(24, 25, 'STOP', 'm2-stop-t'), T_(24, 62, tx('n_stop').split(' ')[0], 'm2-small')); return {}; },
+  };
+  const worker = (i) => ({
+    id: `w${i}`, role: 'work', size: [274, 76],
+    ports: { l: [0, 38, 'l'] },
+    render(g, w, h) {
+      g.append(box(w, h, 'm2-box', 12), T_(14, 24, `${tx('n_w')} ${i + 1}`, 'm2-name'), T_(14, 44, tx('n_wctx'), 'm2-small m2-left'));
+      const track = s('rect', { class: 'm2-wtrack', x: 14, y: 54, width: w - 80, height: 10, rx: 3 });
+      const bar = s('rect', { class: 'm2-wbar', x: 14, y: 54, width: 0, height: 10, rx: 3 });
+      const val = T_(w - 14, 63, '', 'm2-wval');
+      g.append(track, bar, val);
+      const set = (k) => { bar.setAttribute('width', Math.min(w - 80, k * 4.6)); val.textContent = `${Math.round(k)}k`; };
+      return { k: 0, set(k) { this.k = k; set(k); }, async to(r, k, ms) { const from = this.k; this.k = k; await r.tween((ms || 900) * A.viz.BASE_SPEED, (e) => set(from + (k - from) * e)); } };
+    },
+  });
+  const TIMELINE = {
+    id: 'timeline', role: 'state', size: [990, 140],
+    render(g, w) {
+      g.append(box(w, 140, 'm2-box', 12), tag(14, 22, t('tag_time')), s('line', { class: 'm2-axis', x1: 20, y1: 112, x2: w - 20, y2: 112 }));
+      // Session 1 runs 30–420, the save point sits inside it, the cut follows, session 2 starts at 560.
+      const X0 = 30, SC = 1.5, X2 = 560;
+      const s1 = s('rect', { class: 'm2-sess', x: X0, y: 70, height: 26, rx: 7, width: 0 });
+      const s2 = s('rect', { class: 'm2-sess', x: X2, y: 70, height: 26, rx: 7, width: 0 });
+      const l1 = T_(X0 + 12, 84, t('s1'), 'm2-sess-t'), l2 = T_(X2 + 12, 84, t('s2'), 'm2-sess-t');
+      const sx = 400;
+      const save = s('g', { class: 'role-state' }, s('circle', { class: 'm2-tl-dot', cx: sx, cy: 83, r: 7 }), T_(sx, 130, t('saved'), 'm2-small'));
+      const cx = 480;
+      const cut = s('g', { class: 'role-bad' }, T_(cx, 84, '✕', 'm2-cut'), T_(cx, 130, t('lost'), 'm2-small'));
+      const arc = s('g', { class: 'role-state' }, s('path', { class: 'm2-arc', d: `M${sx},72 C${sx + 30},30 ${X2 - 30},30 ${X2 + 4},68` }), T_((sx + X2) / 2, 38, t('carried'), 'm2-small'));
+      g.append(s('g', { class: 'role-code' }, s1, s2), l1, l2, save, cut, arc);
+      const parts = { save, cut, arc, l1, l2 };
+      const show = (k, on) => parts[k].classList.toggle('m2-gone', !on);
+      return {
+        set(a, b, on) { s1.setAttribute('width', a * SC); s2.setAttribute('width', b * SC); ['save', 'cut', 'arc'].forEach((k) => show(k, on.includes(k))); show('l1', a > 40); show('l2', b > 40); },
+        async grow(r, which, from, to, ms) { const el = which === 1 ? s1 : s2; await r.tween(ms * A.viz.BASE_SPEED, (e) => { const v = from + (to - from) * e; el.setAttribute('width', v * SC); show(which === 1 ? 'l1' : 'l2', v > 40); }); },
+        show,
+      };
+    },
+  };
+  const CHART = {
+    id: 'chart', role: 'state', size: [274, 164],
+    render(g, w, h) {
+      g.append(box(w, h, 'm2-box', 12), tag(12, 20, t('tag_chart').split('·')[0].trim()), T_(12, 36, t('c_hint'), 'm2-small m2-left'),
+        s('line', { class: 'm2-axis', x1: 14, y1: h - 18, x2: w - 14, y2: h - 18 }));
+      const bars = [0, 1, 2, 3].map((i) => {
+        const x = 26 + i * 60;
+        const r = s('rect', { class: 'm2-bar', x, width: 40, y: h - 18, height: 0, rx: 3 });
+        const v = T_(x + 20, h - 22, '', 'm2-bar-v');
+        g.append(s('g', { class: 'role-orch' }, r), v);
+        return { r, v };
+      });
+      const fmt = (k) => `${Number(k).toLocaleString(A.lang, { maximumFractionDigits: 1 })}k`;
+      const set = (i, k) => { const hh = (k / 19) * 90; bars[i].r.setAttribute('y', h - 18 - hh); bars[i].r.setAttribute('height', hh); bars[i].v.setAttribute('y', h - 22 - hh); bars[i].v.textContent = k ? fmt(k) : ''; };
+      return { reset(ks) { bars.forEach((b, i) => set(i, ks ? ks[i] : 0)); }, async grow(r, i, k) { await r.tween(500 * A.viz.BASE_SPEED, (e) => set(i, k * e)); set(i, k); } };
+    },
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* Layouts                                                             */
+  /* ------------------------------------------------------------------ */
+  const W = 1240, H = 680;
+  const LAY = {
+    agent: { x: 222, y: 8, w: 712, h: 662 },
+    runtime: { x: 238, y: 200, w: 680, h: 462 },
+    sandbox: { x: 586, y: 368, w: 650, h: 300 },
+    user: { x: 12, y: 290 },
+    llm: { x: 300, y: 36 },
+    instr: { x: 254, y: 236 },
+    hist: { x: 440, y: 236 },
+    loop: { x: 254, y: 484 },
+    tools: { x: 510, y: 484 },
+    env: { x: 954, y: 380 },
+    storage: { x: 954, y: 196 },
+    gate: { x: 524, y: 520 },
+    approve: { x: 60, y: 560 },
+    verify: { x: 1060, y: 214 },
+    stop: { x: 860, y: 560 },
+    w0: { x: 954, y: 236 }, w1: { x: 954, y: 352 }, w2: { x: 954, y: 468 },
+    timeline: { x: 238, y: 524 },
+    chart: { x: 954, y: 196 },
+  };
+  const over = (o) => Object.assign({}, LAY, o);
+  const CORE = ['agent', 'runtime', 'user', 'llm', 'instr', 'hist'];
   const PERSP = [
-    { id: 'anatomy', nodes: [...BASE, 'tools', 'env'], edges: [...BASE_E, 'loop>tools', 'tools>env'], frames: ['runtime'] },
-    { id: 'execution', nodes: [...BASE, 'tools', 'env'], edges: [...BASE_E, 'loop>tools', 'tools>env'], frames: ['runtime'] },
-    { id: 'context', nodes: [...BASE, 'tools', 'env', 'storage'], edges: [...BASE_E, 'loop>tools', 'tools>env', 'ctx>storage'], frames: ['runtime'] },
-    { id: 'coordination', nodes: [...BASE, ...WORK], edges: [...BASE_E, 'loop>w0', 'loop>w1', 'loop>w2', 'w0>wc0', 'w1>wc1', 'w2>wc2'], frames: ['runtime'] },
-    { id: 'lifecycle', nodes: [...BASE, 'storage'], edges: [...BASE_E, 'ctx>storage'], frames: ['runtime', 'timeline'] },
-    { id: 'control', nodes: [...BASE, 'tools', 'env', 'gate', 'approve', 'verify', 'stop'], edges: [...BASE_E, 'loop>gate', 'gate>tools', 'tools>env', 'gate>approve', 'env>verify', 'verify>ctx', 'stop>loop'], frames: ['runtime', 'sandbox'] },
-    { id: 'economics', nodes: [...BASE, 'tools', 'env'], edges: [...BASE_E, 'loop>tools', 'tools>env'], frames: ['runtime', 'chart'] },
+    { id: 'anatomy', show: [...CORE, 'loop', 'tools', 'env', 'storage'], wires: ['req', 'ans', 'rec', 'in', 'sys', 'out', 'exec', 'read', 'res', 'mem'], lay: LAY },
+    { id: 'execution', show: [...CORE, 'loop', 'tools', 'env', 'storage'], wires: ['req', 'ans', 'rec', 'in', 'sys', 'out', 'exec', 'read', 'res', 'mem'], lay: LAY },
+    { id: 'context', show: [...CORE, 'loop', 'tools', 'env', 'storage'], wires: ['req', 'rec', 'in', 'sys', 'out', 'exec', 'read', 'res', 'mem'], lay: LAY },
+    { id: 'coordination', show: [...CORE, 'loop', 'w0', 'w1', 'w2'], wires: ['req', 'ans', 'rec', 'in', 'sys', 'out', 'wk0', 'wk1', 'wk2'], lay: LAY },
+    { id: 'lifecycle', show: [...CORE, 'storage', 'timeline'], wires: ['in', 'sys', 'out', 'mem'],
+      lay: over({ agent: { x: 222, y: 8, w: 712, h: 496 }, runtime: { x: 238, y: 200, w: 680, h: 288 } }) },
+    { id: 'control', show: [...CORE, 'loop', 'tools', 'env', 'gate', 'approve', 'verify', 'stop', 'sandbox'],
+      wires: ['req', 'ans', 'rec', 'in', 'sys', 'out', 'g1', 'g2', 'g3', 'read', 'res', 'v1', 'v2'],
+      lay: over({ tools: { x: 600, y: 484 } }) },
+    { id: 'economics', show: [...CORE, 'loop', 'tools', 'env', 'chart'], wires: ['req', 'ans', 'rec', 'in', 'sys', 'out', 'exec', 'read', 'res'], lay: LAY },
   ];
+  // Which components sit inside which (hover shows the whole family).
+  const PARENT = { llm: 'agent', runtime: 'agent', instr: 'runtime', hist: 'runtime', loop: 'runtime', tools: 'runtime' };
+
   // Where each element is explained in depth: [kind, id, focus].
   const LINKS = {
+    agent: [['ch', 'basics'], ['ch', 'patterns', 'agents']],
     user: [['ch', 'human', 'oversight']],
     llm: [['ch', 'basics']],
     runtime: [['ch', 'longrun', 'harnesses'], ['lab', 'harness']],
@@ -349,7 +943,6 @@
     env: [['ch', 'sandbox']],
     storage: [['ch', 'memory', 'memory']],
     w: [['ch', 'subagents'], ['lab', 'topologies']],
-    wctx: [['ch', 'split'], ['lab', 'context']],
     gate: [['ch', 'security'], ['lab', 'sandbox']],
     approve: [['ch', 'human', 'oversight'], ['lab', 'oversight']],
     sandbox: [['ch', 'sandbox'], ['lab', 'sandbox']],
@@ -358,7 +951,7 @@
     timeline: [['ch', 'longrun'], ['lab', 'harness']],
     chart: [['ch', 'ctxcost'], ['lab', 'ctxcost']],
   };
-  const ROLE_OF = { runtime: 'code', sandbox: 'code', timeline: 'state', chart: 'state', w: 'work', wctx: 'state' };
+  const INFO = { hist: 'ctx', w0: 'w', w1: 'w', w2: 'w' };
 
   /* ------------------------------------------------------------------ */
   /* Page                                                                */
@@ -366,210 +959,99 @@
   A.renderMapV2 = function () {
     const V = A.viz;
     let cur = Math.max(0, PERSP.findIndex((p) => p.id === A.store.get('mapv2', 'anatomy')));
-    const kmt = (n) => `${Number(n).toLocaleString(A.lang, { maximumFractionDigits: 1 })}`;
+    const D = (ms) => ms * V.BASE_SPEED;
+    const kmt = (n) => Number(n).toLocaleString(A.lang, { maximumFractionDigits: 1 });
 
     const qEl = h('h1', { class: 'm2-q' });
     const tabs = h('div', { class: 'm2-tabs', role: 'tablist', 'aria-label': t('tabs') });
     const svg = s('svg', { class: 'm2-svg', viewBox: `0 0 ${W} ${H}`, role: 'img' });
-    const stage = h('div', { class: 'm2-stage' }, svg);
-    const info = h('div', { class: 'm2-info', 'aria-live': 'polite' });
+    const info = h('div', { class: 'm2-info', hidden: true });
+    const stage = h('div', { class: 'm2-stage' }, svg, info);
     const playerHost = h('div', { class: 'm2-player' });
     const page = h('div', { class: 'page m2' },
       h('div', { class: 'm2-head' }, h('div', { class: 'kicker' }, t('kicker')), qEl),
-      tabs, stage, info, playerHost);
+      tabs, stage, playerHost);
 
-    /* ---- player first: the graph runs on its clock ---- */
     // The real scenario is set at the end, once everything it uses exists.
-    const player = V.player(playerHost, { observe: stage, steps: 0, run: async () => {} });
-    const g = new V.Graph(svg, player.clock, {
-      nodes: NODES.map((n) => Object.assign({}, n, { label: n.label ? n.label() : null })),
-      edges: EDGES.map(([from, to, bend]) => ({ from, to, bend })),
-    });
+    const player = V.player(playerHost, { observe: stage, autoplay: false, steps: 0, run: async () => {} });
+    const S = new Scene(svg, player.clock);
+    [frameComp('agent', 'orch', tx('tag_agent'), true), frameComp('runtime', 'code', tx('tag_runtime')), frameComp('sandbox', 'code', t('tag_sandbox'), true),
+      USER, LLM, INSTR, HIST, LOOP, TOOLS, ENV, STORAGE, GATE, STOP,
+      roundComp('approve', 'human', '?', 56, 'n_approve'), roundComp('verify', 'eval', '✓', 64, 'n_verify'),
+      worker(0), worker(1), worker(2), TIMELINE, CHART].forEach((d) => S.add(d));
+    [['req', 'user.out', 'loop.recv'], ['ans', 'loop.deliver', 'user.in'], ['rec', 'loop.t', 'hist.b'],
+      ['in', 'hist.t', 'llm.in'], ['sys', 'instr.t', 'llm.inL'], ['out', 'llm.out', 'hist.t2'],
+      ['exec', 'loop.exec', 'tools.readL', 'exec'], ['read', 'tools.readR', 'env.file', 'exec'], ['res', 'tools.t', 'hist.b2'],
+      ['mem', 'hist.r', 'storage.l', 'store'],
+      ['g1', 'loop.exec', 'gate.l', 'exec'], ['g2', 'gate.r', 'tools.readL', 'exec'], ['g3', 'gate.b', 'approve.r', 'data', (a, b) => [[a.x, 674], [b.x + 34, 674], [b.x + 34, b.y]]],
+      ['v1', 'env.t', 'verify.b'], ['v2', 'verify.l', 'hist.r2'],
+      ['wk0', 'hist.r', 'w0.l'], ['wk1', 'hist.r', 'w1.l'], ['wk2', 'hist.r2', 'w2.l']].forEach(([id, a, b, k, via]) => S.wire(id, a, b, k, via));
+    const C = (id) => S.c.get(id).api;
+    const user = C('user'), llm = C('llm'), hist = C('hist'), loop = C('loop'), tools = C('tools'), env = C('env'), tl = C('timeline'), chart = C('chart');
+    const workers = [C('w0'), C('w1'), C('w2')];
 
-    /* ---- frames: runtime, sandbox, timeline, chart (below the graph layers) ---- */
-    const fLayer = s('g');
-    svg.insertBefore(fLayer, svg.firstChild);
-    const frame = (id, role, x, y, w, hh, tag) => {
-      const el = s('g', { class: `m2-frame role-${role}` },
-        s('rect', { class: 'vz-group', x, y, width: w, height: hh, rx: 16 }),
-        tag ? s('text', { class: 'vz-tag', x: x + 12, y: y + 18 }, tag) : null);
-      fLayer.appendChild(el);
-      return el;
-    };
-    const frames = {
-      runtime: frame('runtime', 'code', 180, 128, 420, 300, t('tag_runtime')),
-      sandbox: frame('sandbox', 'code', 664, 166, 292, 94, t('tag_sandbox')),
-      timeline: s('g', { class: 'm2-frame m2-tl' }),
-      chart: s('g', { class: 'm2-frame m2-chart' }),
-    };
-    fLayer.append(frames.timeline, frames.chart);
-
-    /* ---- context window contents ---- */
-    const SEG_ROLE = { instr: 'state', task: 'human', mem: 'state', call: 'orch', obs: 'tool', sum: 'work', ans: 'orch' };
-    const ctx = (() => {
-      const n = g.nodes.get('ctx');
-      const box = s('g', { class: 'm2-ctx' });
-      const total = s('text', { class: 'm2-ctx-total', x: 92, y: -42 });
-      const rows = s('g');
-      box.append(s('text', { class: 'vz-tag', x: -90, y: -42 }, t('tag_ctx')), total, rows);
-      n.el.querySelector('.vz-inner').appendChild(box);
-      let list = [];
-      const PX = 6, MAX = 108, ROW = 11, TOP = -34;
-      const sum = () => list.reduce((a, x) => a + x.k, 0);
-      const drawTotal = () => { total.textContent = t('tokens', { n: kmt(sum()) }); };
-      const layout = () => list.forEach((x, i) => x.el.setAttribute('transform', `translate(-90,${TOP + i * ROW})`));
-      function make(kind, k) {
-        const w = Math.max(3, Math.min(MAX, k * PX));
-        const bar = s('rect', { class: 'm2-seg', width: 0, height: ROW - 2, rx: 2 });
-        const lbl = s('text', { class: 'm2-seg-lbl', x: 4, y: ROW / 2 - 0.5 }, `${t(`seg_${kind}`)} · ${kmt(k)}k`);
-        const el = s('g', { class: `role-${SEG_ROLE[kind]}` }, bar, lbl);
-        rows.appendChild(el);
-        const x = { kind, k, el, bar, lbl, w };
-        list.push(x);
-        layout();
-        return x;
-      }
-      const grow = (x, p) => { x.bar.setAttribute('width', x.w * p); x.lbl.setAttribute('x', x.w * p + 4); };
-      return {
-        reset(items) {
-          rows.innerHTML = ''; list = [];
-          (items || []).forEach(([kind, k]) => grow(make(kind, k), 1));
-          drawTotal();
-        },
-        async add(r, kind, k) {
-          const x = make(kind, k);
-          drawTotal();
-          grow(x, 0);
-          await r.tween(500, (e) => grow(x, e));
-        },
-        /** Observations shrink away and one summary row takes their place. */
-        async compact(r, k) {
-          const old = list.filter((x) => x.kind === 'obs' || x.kind === 'call');
-          await r.tween(700, (e) => old.forEach((x) => { grow(x, 1 - e); x.el.style.opacity = 1 - e; }));
-          old.forEach((x) => x.el.remove());
-          list = list.filter((x) => !old.includes(x));
-          layout();
-          await this.add(r, 'sum', k);
-        },
-        async clear(r) {
-          const all = list.slice();
-          await r.tween(600, (e) => all.forEach((x) => { x.el.style.opacity = 1 - e; }));
-          this.reset();
-        },
-        get total() { return sum(); },
-      };
-    })();
-
-    /* ---- worker contexts: one fill bar each ---- */
-    const wbars = [0, 1, 2].map((i) => {
-      const n = g.nodes.get(`wc${i}`);
-      const bar = s('rect', { class: 'm2-wbar', x: -50, y: -6, height: 12, width: 0, rx: 3 });
-      const txt = s('text', { class: 'm2-wtxt', x: 50, y: 0.5 });
-      const el = s('g', { class: 'role-work' }, s('rect', { class: 'm2-wtrack', x: -50, y: -6, width: 100, height: 12, rx: 3 }), bar);
-      n.el.querySelector('.vz-inner').append(el, txt);
-      const set = (k) => { bar.setAttribute('width', Math.min(100, k * 2.5)); txt.textContent = `${kmt(Math.round(k))}k`; };
-      return { set, async to(r, k, ms) { const from = this.k || 0; this.k = k; await r.tween(ms || 900, (e) => set(from + (k - from) * e)); }, k: 0 };
-    });
-    const wReset = (ks) => wbars.forEach((b, i) => { b.k = ks ? ks[i] : 0; b.set(b.k); });
-
-    /* ---- timeline (lifecycle) ---- */
-    const tl = (() => {
-      const el = frames.timeline;
-      const s1 = s('rect', { class: 'm2-sess', x: 200, y: 486, height: 20, rx: 6, width: 0 });
-      const s2 = s('rect', { class: 'm2-sess', x: 490, y: 486, height: 20, rx: 6, width: 0 });
-      const l1 = s('text', { class: 'm2-sess-lbl', x: 210, y: 496.5 }, t('s1'));
-      const l2 = s('text', { class: 'm2-sess-lbl', x: 500, y: 496.5 }, t('s2'));
-      const save = s('g', { class: 'role-state' }, s('circle', { class: 'm2-dot', cx: 410, cy: 496, r: 6 }), s('text', { class: 'm2-tl-note', x: 410, y: 525 }, t('saved')));
-      const cut = s('g', { class: 'role-bad' }, s('text', { class: 'm2-cut', x: 462, y: 497 }, '✕'), s('text', { class: 'm2-tl-note', x: 462, y: 525 }, t('lost')));
-      const arc = s('g', { class: 'role-state' }, s('path', { class: 'm2-arc', d: 'M410 488 C 420 456, 480 456, 494 484' }), s('text', { class: 'm2-tl-note', x: 452, y: 458 }, t('carried')));
-      el.append(
-        s('rect', { class: 'm2-hit', x: 180, y: 452, width: 780, height: 82 }),
-        s('text', { class: 'vz-tag', x: 192, y: 470 }, t('tag_time')),
-        s('line', { class: 'm2-axis', x1: 190, y1: 512, x2: 950, y2: 512 }),
-        s('g', { class: 'role-code' }, s1, s2), l1, l2, save, cut, arc);
-      const parts = { save, cut, arc, l1, l2 };
-      const show = (k, on) => parts[k].classList.toggle('m2-gone', !on);
-      return {
-        set(a, b, on) { s1.setAttribute('width', a); s2.setAttribute('width', b); ['save', 'cut', 'arc'].forEach((k) => show(k, on.includes(k))); show('l1', a > 70); show('l2', b > 70); },
-        async grow(r, which, from, to, ms) { const el2 = which === 1 ? s1 : s2; await r.tween(ms, (e) => { const w = from + (to - from) * e; el2.setAttribute('width', w); show(which === 1 ? 'l1' : 'l2', w > 70); }); },
-        show,
-      };
-    })();
-
-    /* ---- chart (economics) ---- */
-    const chart = (() => {
-      const el = frames.chart;
-      el.append(
-        s('rect', { class: 'm2-hit', x: 180, y: 440, width: 440, height: 96 }),
-        s('text', { class: 'vz-tag', x: 192, y: 456 }, t('tag_chart')),
-        s('line', { class: 'm2-axis', x1: 190, y1: 528, x2: 560, y2: 528 }));
-      const bars = [0, 1, 2, 3].map((i) => {
-        const x = 214 + i * 84;
-        const r = s('rect', { class: 'm2-bar', x, width: 44, y: 528, height: 0, rx: 3 });
-        const v = s('text', { class: 'm2-bar-v', x: x + 22, y: 524 });
-        el.append(s('g', { class: 'role-orch' }, r), v);
-        return { r, v };
-      });
-      const set = (i, k) => { const hh = (k / 19) * 52; bars[i].r.setAttribute('y', 528 - hh); bars[i].r.setAttribute('height', hh); bars[i].v.setAttribute('y', 524 - hh); bars[i].v.textContent = k ? `${kmt(k)}k` : ''; };
-      return { set, reset(ks) { bars.forEach((b, i) => set(i, ks ? ks[i] : 0)); }, async grow(r, i, k) { await r.tween(600, (e) => set(i, k * e)); set(i, k); } };
-    })();
-
-    /* ---- element lookup, spotlight, info ---- */
-    const elOf = (id) => frames[id] || (g.nodes.get(id) || {}).el;
-    const infoKey = (id) => { const n = NODES.find((x) => x.id === id); return (n && n.info) || id; };
-    function lit(ids) {
-      svg.classList.toggle('m2-spot', !!ids);
-      svg.querySelectorAll('.m2-lit').forEach((x) => x.classList.remove('m2-lit'));
-      (ids || []).forEach((id) => { const e = elOf(id); if (e) e.classList.add('m2-lit'); });
-    }
+    /* ---- hover: the component and its immediate relationships; click: explanation ---- */
+    const infoKey = (id) => INFO[id] || id;
     let pinned = null;
     function linkEl([kind, id, focus]) {
       if (kind === 'lab') { const l = A.labs[id]; return l ? h('a', { href: `#/lab/${id}` }, t('labLink', { title: l.title })) : null; }
       const c = A.chapterById(id);
       return c ? h('a', { href: `#/ch/${id}${focus ? `/${focus}` : ''}` }, t('chLink', { num: A.pad2(c.num), title: c.title })) : null;
     }
-    function showInfo(id) {
-      info.innerHTML = '';
-      svg.querySelectorAll('.m2-hl').forEach((x) => x.classList.remove('m2-hl'));
-      svg.classList.toggle('m2-hover', !!id);
-      if (!id) { info.appendChild(h('span', { class: 'muted' }, t('hint'))); return; }
-      const e = elOf(id); if (e) e.classList.add('m2-hl');
-      const key = infoKey(id);
-      const role = ROLE_OF[key] || (NODES.find((x) => x.id === id) || {}).role || 'state';
-      info.append(
-        h('b', { class: `m2-info-name role-${role}` }, h('i'), t(`n_${key}`)),
-        h('span', { class: 'm2-info-text' }, t(`i_${key}`)),
-        h('span', { class: 'm2-info-links' }, (LINKS[key] || []).map(linkEl)),
-        pinned ? h('button', { type: 'button', class: 'm2-info-x', 'aria-label': t('close'), title: t('close'), onclick: () => { pinned = null; showInfo(null); } }, '✕') : null);
+    function highlight(id) {
+      svg.querySelectorAll('.m2-hl,.m2-nb,.m2-whl').forEach((x) => x.classList.remove('m2-hl', 'm2-nb', 'm2-whl'));
+      svg.classList.toggle('m2-hov', !!id);
+      if (!id) return;
+      S.c.get(id).el.classList.add('m2-hl');
+      const nb = new Set();
+      S.w.forEach((w) => {
+        if (w.el.classList.contains('hid')) return;
+        if (w.a === id || w.b === id) { w.el.classList.add('m2-whl'); nb.add(w.a === id ? w.b : w.a); }
+      });
+      Object.keys(PARENT).forEach((k) => { if (PARENT[k] === id) nb.add(k); if (k === id) nb.add(PARENT[k]); });
+      if (PARENT[PARENT[id]]) nb.add(PARENT[PARENT[id]]);
+      nb.forEach((n) => { const c = S.c.get(n); if (c) c.el.classList.add('m2-nb'); });
     }
-    const bindInfo = (el, id) => {
-      el.addEventListener('pointerenter', () => { if (!pinned) showInfo(id); });
-      el.addEventListener('pointerleave', () => { if (!pinned) showInfo(null); });
-      el.addEventListener('focus', () => showInfo(id));
-      el.addEventListener('blur', () => { if (!pinned) showInfo(null); });
-      A.clickable(el, () => { pinned = pinned === id ? null : id; showInfo(pinned || id); });
-      el.setAttribute('aria-label', t(`n_${infoKey(id)}`));
-    };
-    g.nodes.forEach((n, id) => bindInfo(n.el, id));
-    Object.keys(frames).forEach((id) => bindInfo(frames[id], id));
+    function showInfo(id) {
+      pinned = id;
+      info.innerHTML = '';
+      info.hidden = !id;
+      if (!id) return;
+      const key = infoKey(id), c = S.c.get(id);
+      info.append(
+        h('div', { class: 'm2-info-top' },
+          h('b', { class: `m2-info-name role-${c.role}` }, h('i'), tx(`n_${key}`)),
+          h('button', { type: 'button', class: 'm2-info-x', 'aria-label': t('close'), title: t('close'), onclick: () => showInfo(null) }, '✕')),
+        h('p', { class: 'm2-info-text' }, tx(`i_${key}`)),
+        h('div', { class: 'm2-info-links' }, (LINKS[key] || []).map(linkEl)));
+    }
+    S.c.forEach((c, id) => {
+      const el = c.el;
+      el.addEventListener('pointerenter', () => highlight(id));
+      el.addEventListener('pointerleave', () => highlight(null));
+      el.addEventListener('focus', () => highlight(id));
+      el.addEventListener('blur', () => highlight(null));
+      A.clickable(el, (e) => { e.stopPropagation(); showInfo(pinned === id ? null : id); });
+      el.setAttribute('aria-label', tx(`n_${infoKey(id)}`));
+    });
+    // Frames sit behind everything: only their border and label take the pointer.
+    svg.addEventListener('click', (e) => { if (e.target === svg) showInfo(null); });
 
-    /* ---- perspective visibility ---- */
-    function applyPersp() {
+    /* ---- perspectives ---- */
+    function applyPersp(instant) {
       const p = PERSP[cur];
-      g.nodes.forEach((n, id) => n.el.classList.toggle('m2-off', !p.nodes.includes(id)));
-      g.edges.forEach((e, id) => e.el.classList.toggle('hid', !p.edges.includes(id)));
-      Object.keys(frames).forEach((id) => frames[id].classList.toggle('m2-off', !p.frames.includes(id)));
+      S.apply(p, instant);
       qEl.textContent = t(`q_${p.id}`);
       svg.setAttribute('aria-label', t('svgLabel', { p: t(`p_${p.id}`) }));
       tabs.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i === cur); b.setAttribute('aria-selected', i === cur ? 'true' : 'false'); b.tabIndex = i === cur ? 0 : -1; });
-      pinned = null; showInfo(null);
+      showInfo(null); highlight(null);
     }
     function choose(i, focus) {
       if (i === cur) return;
       cur = i;
       A.store.set('mapv2', PERSP[i].id);
-      applyPersp();
-      player.setScenario(scenario(PERSP[i].id), !A.reducedMotion);
+      player.setScenario(scenario(PERSP[i].id), false);
+      applyPersp(false);
       if (focus) tabs.children[i].focus();
     }
     PERSP.forEach((p, i) => tabs.appendChild(h('button', { type: 'button', role: 'tab', onclick: () => choose(i) },
@@ -584,141 +1066,199 @@
       if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName || '') || document.querySelector('.palette-back')) return;
       const k = Number(e.key);
       if (k >= 1 && k <= PERSP.length) choose(k - 1);
-      else if (e.key === 'Escape' && pinned) { pinned = null; showInfo(null); }
+      else if (e.key === 'Escape' && pinned) showInfo(null);
     };
     document.addEventListener('keydown', onKey);
 
     /* ------------------------------------------------------------------ */
-    /* Scenarios: reset() draws a still picture, run() animates it          */
+    /* Scenarios: still() draws the paused picture, run() animates it       */
     /* ------------------------------------------------------------------ */
+    const ROWS = {
+      system: { role: 'system', text: tx('instr_text'), body: wrap(tx('instr_text'), 46) },
+      user: { role: 'user', text: tx('q_text') },
+      call: { role: 'assistant', text: 'tool_use read_file(path="report.txt")', tag: tx('t_proposed'), tagKind: 'proposed', body: ['{ "type": "tool_use", "name": "read_file",', '  "input": { "path": "report.txt" } }'] },
+      result: { role: 'tool', text: 'Sales: 120 ⏎ Costs: 80 ⏎ Profit: 40', tag: tx('t_executed'), tagKind: 'executed', body: ['{ "type": "tool_result", "content":', '  "Sales: 120\\nCosts: 80\\nProfit: 40" }'] },
+      answer: { role: 'assistant', text: tx('a_text') },
+    };
+    const IN1 = [{ text: tx('in_sys'), cls: 'sys' }, { text: tx('in_tools'), cls: 'tools' }, { text: tx('in_user'), cls: 'user' }];
+    const IN2 = [...IN1, { text: tx('in_call'), cls: 'call' }, { text: tx('in_res'), cls: 'res' }];
+    const OUT1 = [{ text: 'tool_use', cls: 'call' }, { text: 'read_file', cls: 'call' }, { text: '{ "path": "report.txt" }', cls: 'call' }];
+    const OUT2 = [{ text: 'text', cls: 'ans' }, ...wrap(`"${tx('a_text')}"`, 28).map((x) => ({ text: x, cls: 'ans' }))];
+    const TERM0 = ['$ agent'];
+    const STAGE = { x: 600, y: 218 }; // where the runtime gathers a model input, just under the LLM
+    const TERM_Q = ['$ agent', ...wrap(tx('q_text'), 24).map((l, i) => (i ? '  ' : '> ') + l)];
+    const TERM_QA = [...TERM_Q, ...wrap(tx('a_text'), 24).map((l) => ({ text: l, cls: 'ans' }))];
+
     function clean() {
-      lit(null);
-      g.clearFx();
-      g.nodes.forEach((n, id) => { g.state(id, null); g.badge(id, null); });
-      frames.sandbox.classList.remove('m2-pulse');
+      S.clearFx();
+      S.c.forEach((c, id) => { S.state(id, null); S.badge(id, null); });
+      S.c.get('sandbox').el.classList.remove('m2-pulse');
+      loop.reset(); tools.reset(); env.reset(); llm.busy(false); hist.flash(false);
     }
     function scenario(id) {
-      const S = SCN[id];
+      const X = SCN[id];
       return {
-        steps: S.steps,
-        counters: S.counters ? S.counters() : null,
-        done: S.done ? t(S.done) : null,
+        steps: X.steps,
+        counters: X.counters ? X.counters() : null,
+        done: X.done ? tx(X.done) : null,
         idle: `<b>${t(`p_${id}`)}</b> · ${A.t('player.idle')}`,
-        reset() { clean(); S.still(); },
-        async run(r) { clean(); S.clear(); await S.run(r); },
+        reset() { clean(); X.still(); },
+        async run(r) { clean(); (X.clear || X.still)(); await X.run(r); },
       };
     }
-    const go = (a, b, o) => g.send(a, b, Object.assign({ dur: 850 }, o));
+    /** One step: caption, then earlier payloads and hot wires make way. */
+    // A short hold before each later step lets the previous state register.
+    const step = async (r, key) => { if (!/\.1$/.test(key)) await r.wait(D(400)); await r.step(tx(key)); S.cool(); };
+    const send = (a, b, o) => S.send(a, b, o);
     const P = (k) => t(`pk_${k}`);
+
+    const full = () => {
+      user.reset(TERM_QA);
+      hist.reset([ROWS.system, ROWS.user, ROWS.call, ROWS.result, ROWS.answer]);
+      llm.setIn([{ text: tx('in_any') }], null); llm.setOut([{ text: tx('out_any') }]);
+    };
 
     const SCN = {
       anatomy: {
         steps: 6,
-        still() { ctx.reset([['instr', 2], ['task', 0.5]]); },
-        clear() { ctx.reset(); },
+        still() { full(); },
         async run(r) {
-          await r.step(t('anatomy.1')); lit(['llm', 'loop']); g.state('llm', 'active');
-          await go('loop', 'llm', { label: P('text'), role: 'code' }); await go('llm', 'loop', { label: P('text') }); await r.wait(500);
-          await r.step(t('anatomy.2')); g.state('llm', null); lit(['runtime', 'loop', 'llm']); g.state('loop', 'busy'); await r.wait(1600);
-          await r.step(t('anatomy.3')); g.state('loop', null); lit(['instr', 'ctx']); await go('instr', 'ctx', { role: 'state' }); await ctx.add(r, 'instr', 2); await r.wait(500);
-          await r.step(t('anatomy.4')); lit(['ctx', 'user', 'loop']); await go('user', 'loop', { label: P('task') }); await go('loop', 'ctx', { role: 'human' }); await ctx.add(r, 'task', 0.5); await r.wait(600);
-          await r.step(t('anatomy.5')); lit(['tools', 'loop']); g.state('tools', 'active'); await go('loop', 'tools', { role: 'code' }); await r.wait(600);
-          await r.step(t('anatomy.6')); g.state('tools', null); lit(['env', 'tools']); g.state('env', 'active'); await go('tools', 'env', { role: 'tool' }); await r.wait(900);
-          g.state('env', null); lit(null);
+          await step(r, 'anatomy.1'); S.state('agent', 'active'); await r.wait(D(1800));
+          await step(r, 'anatomy.2'); S.state('agent', null); S.state('llm', 'active'); llm.busy(true); await r.wait(D(1800)); llm.busy(false);
+          await step(r, 'anatomy.3'); S.state('llm', null); S.state('runtime', 'active'); S.state('loop', 'active');
+          for (const k of ['build', 'call', 'decide', 'run', 'record', 'build']) await loop.go(r, k);
+          await step(r, 'anatomy.4'); S.state('runtime', null); S.state('loop', null); loop.reset(); S.state('hist', 'active'); hist.flash(true); await r.wait(D(1800)); hist.flash(false);
+          await step(r, 'anatomy.5'); S.state('hist', null); S.state('tools', 'active'); S.state('env', 'active'); await r.wait(D(1800));
+          await step(r, 'anatomy.6'); S.state('tools', null); S.state('env', null); S.state('storage', 'active'); await r.wait(D(1500)); S.state('storage', null);
         },
       },
       execution: {
-        steps: 7,
-        still() { ctx.reset([['instr', 2], ['task', 0.5], ['call', 0.2], ['obs', 4]]); },
-        clear() { ctx.reset(); },
+        steps: 10,
+        still() { user.reset(TERM0); hist.reset([ROWS.system]); llm.setIn([], null); llm.setOut([]); loop.reset(); },
         async run(r) {
-          const toolTrip = async (lbl) => {
-            await go('loop', 'tools', { role: 'code', label: lbl }); await go('tools', 'env', { role: 'tool' });
-            g.state('env', 'busy'); await r.wait(500); g.state('env', null);
-          };
-          const back = async () => { await go('env', 'tools', { role: 'tool', label: P('result') }); await go('tools', 'loop', { role: 'tool' }); await go('loop', 'ctx', { role: 'tool', dur: 600 }); };
-          await r.step(t('execution.1')); g.state('user', 'active'); await go('user', 'loop', { label: P('task') }); g.state('user', null);
-          await ctx.add(r, 'instr', 2); await go('loop', 'ctx', { role: 'human', dur: 600 }); await ctx.add(r, 'task', 0.5);
-          await r.step(t('execution.2')); g.badge('loop', t('turn', { n: 1 })); await go('loop', 'llm', { role: 'state', label: P('context') }); g.state('llm', 'busy'); await r.wait(700);
-          await r.step(t('execution.3')); g.state('llm', null); await go('llm', 'loop', { label: 'tool_call' }); await ctx.add(r, 'call', 0.2);
-          await r.step(t('execution.4')); await toolTrip('read');
-          await r.step(t('execution.5')); await back(); await ctx.add(r, 'obs', 4);
-          await r.step(t('execution.6')); g.badge('loop', t('turn', { n: 2 })); await go('loop', 'llm', { role: 'state', label: P('context') });
-          g.state('llm', 'busy'); await r.wait(500); g.state('llm', null); await go('llm', 'loop', { label: 'tool_call' }); await ctx.add(r, 'call', 0.2);
-          await toolTrip('edit'); await back(); await ctx.add(r, 'obs', 1);
-          await r.step(t('execution.7')); g.badge('loop', t('turn', { n: 3 })); await go('loop', 'llm', { role: 'state', label: P('context') });
-          g.state('llm', 'busy'); await r.wait(500); g.state('llm', null); await go('llm', 'loop', { label: P('answer') }); await ctx.add(r, 'ans', 0.3);
-          await go('loop', 'user', { role: 'orch', label: P('answer') }); g.state('user', 'active'); g.badge('loop', '✓', 'ok');
+          // 1. The question.
+          await step(r, 'execution.1'); await loop.go(r, 'recv');
+          await user.type(r, '> ', tx('q_text'));
+          await send('user', 'loop', { role: 'human', card: { head: tx('k_request'), lines: wrap(tx('q_text'), 22) }, dur: 1000, keep: true });
+          await send('loop', 'hist', { role: 'human', dur: 350 }); await hist.add(r, ROWS.user);
+          // 2. Assembling the model input: it gathers on the runtime side, nothing reaches the LLM yet.
+          await step(r, 'execution.2'); await loop.go(r, 'build'); hist.flash(true); tools.offer(true);
+          await r.all([
+            send('instr', null, { to: STAGE, role: 'state', card: { lines: [tx('k_system')] }, dur: 800 }),
+            send('hist', null, { to: STAGE, role: 'human', card: { lines: [tx('k_msgs', { n: 1 })] }, dur: 800 }),
+            send('tools', null, { to: STAGE, role: 'tool', card: { lines: [tx('k_tools')] }, dur: 800 }),
+          ]);
+          hist.flash(false); tools.offer(false);
+          await send('hist', null, { to: STAGE, role: 'state', card: { head: tx('k_input'), lines: [`${tx('k_system')} + ${tx('k_tools')} + ${tx('k_msgs', { n: 1 })}`] }, dur: 1, keep: true });
+          // 3. First call: the assembled input travels into the model.
+          await step(r, 'execution.3'); await loop.go(r, 'call');
+          await send('hist', 'llm', { role: 'state', card: { head: tx('k_input'), lines: [tx('call_n', { n: 1 })] }, dur: 700 });
+          llm.setIn(IN1, 1); llm.busy(true); S.state('llm', 'active'); await r.wait(D(900)); llm.busy(false);
+          // 4. A proposed tool call.
+          await step(r, 'execution.4'); llm.setOut(OUT1, 'call');
+          await send('llm', 'hist', { role: 'orch', card: { head: tx('k_call'), lines: ['read_file(', '  path="report.txt")'], dashed: true }, dur: 1000, keep: true });
+          S.state('llm', null); await hist.add(r, ROWS.call); await loop.go(r, 'decide'); S.badge('loop', tx('yes'), 'orch');
+          // 5. The runtime executes it.
+          await step(r, 'execution.5'); S.badge('loop', null); await loop.go(r, 'run'); tools.set('read', 'running'); S.state('tools', 'active');
+          await send('loop', 'tools', { role: 'code', card: { head: tx('k_exec'), lines: ['read_file("report.txt")'] }, dur: 900 });
+          // 6. The function reads the file.
+          await step(r, 'execution.6'); tools.set('read', 'reading');
+          await send('tools', 'env', { role: 'code', card: { lines: ['open report.txt'] }, dur: 800 });
+          for (let i = 0; i < 3; i++) { env.hl(i); tools.prog('read', (i + 1) / 3); await r.wait(D(320)); }
+          env.hl(-1); env.all(true);
+          // 7. Result recorded.
+          await step(r, 'execution.7'); await loop.go(r, 'record');
+          await send('env', 'tools', { role: 'tool', card: { head: tx('k_result'), lines: FILE }, dur: 900 });
+          tools.set('read', 'done'); S.state('tools', null);
+          await send('tools', 'hist', { role: 'tool', dur: 350 }); await hist.add(r, ROWS.result);
+          // 8. Second call with the grown history.
+          await step(r, 'execution.8'); env.all(false); await loop.go(r, 'build'); hist.flash(true);
+          await r.all([
+            send('instr', null, { to: STAGE, role: 'state', card: { lines: [tx('k_system')] }, dur: 600 }),
+            send('hist', null, { to: STAGE, role: 'human', card: { lines: [tx('k_msgs', { n: 3 })] }, dur: 600 }),
+            send('tools', null, { to: STAGE, role: 'tool', card: { lines: [tx('k_tools')] }, dur: 600 }),
+          ]);
+          hist.flash(false); llm.setOut([]); await loop.go(r, 'call');
+          await send('hist', 'llm', { role: 'state', card: { head: tx('k_input'), lines: [tx('call_n', { n: 2 })] }, dur: 700 });
+          llm.setIn(IN2, 2); llm.busy(true); S.state('llm', 'active'); await r.wait(D(900)); llm.busy(false);
+          // 9. Final answer.
+          await step(r, 'execution.9'); llm.setOut(OUT2, 'text');
+          await send('llm', 'hist', { role: 'orch', card: { head: tx('k_answer'), lines: wrap(tx('a_text'), 22) }, dur: 900, keep: true });
+          S.state('llm', null); await hist.add(r, ROWS.answer); await loop.go(r, 'decide'); S.badge('loop', tx('no'), 'orch');
+          // 10. Delivered.
+          await step(r, 'execution.10'); S.badge('loop', null); await loop.go(r, 'deliver');
+          await send('loop', 'user', { role: 'orch', card: { head: tx('k_answer'), lines: wrap(tx('a_text'), 22) }, dur: 900 });
+          await user.type(r, '', tx('a_text'), 'ans'); S.state('user', 'active');
         },
       },
       context: {
         steps: 6,
-        still() { ctx.reset([['instr', 2], ['task', 0.5], ['mem', 1.5], ['obs', 6], ['obs', 9]]); },
-        clear() { ctx.reset(); },
+        still() { user.reset(TERM_Q); hist.reset([{ role: 'system', text: 'instructions', k: 2 }, { role: 'user', text: tx('q_text'), k: 0.5 }, { role: 'memory', text: 'memory notes', k: 1.5 }, { role: 'tool', text: 'observation', k: 6 }, { role: 'tool', text: 'observation', k: 9 }]); },
+        clear() { user.reset(TERM_Q); hist.reset([]); },
         async run(r) {
-          await r.step(t('context.1')); lit(['ctx', 'instr', 'user', 'loop']);
-          await go('instr', 'ctx', { role: 'state' }); await ctx.add(r, 'instr', 2);
-          await go('user', 'loop', { label: P('task') }); await go('loop', 'ctx', { role: 'human', dur: 600 }); await ctx.add(r, 'task', 0.5);
-          await r.step(t('context.2')); lit(['ctx', 'storage']); await go('storage', 'ctx', { role: 'state', label: P('memory') }); await ctx.add(r, 'mem', 1.5);
-          await r.step(t('context.3')); lit(['ctx', 'loop', 'tools', 'env']);
+          await step(r, 'context.1'); S.state('hist', 'active');
+          await send('instr', 'hist', { role: 'state', dur: 600 }); await hist.add(r, { role: 'system', text: 'instructions', k: 2 });
+          await send('user', 'loop', { label: P('task'), role: 'human' }); await send('loop', 'hist', { role: 'human', dur: 350 }); await hist.add(r, { role: 'user', text: tx('q_text'), k: 0.5 });
+          await step(r, 'context.2'); await send('storage', 'hist', { role: 'state', label: P('memory') }); await hist.add(r, { role: 'memory', text: 'memory notes', k: 1.5 });
+          await step(r, 'context.3');
           for (const k of [6, 9]) {
-            await go('loop', 'tools', { role: 'code', dur: 600 }); await go('tools', 'env', { role: 'tool', dur: 600 });
-            await go('env', 'tools', { role: 'tool', dur: 600 }); await go('tools', 'loop', { role: 'tool', dur: 600 });
-            await go('loop', 'ctx', { role: 'tool', dur: 500 }); await ctx.add(r, 'obs', k);
+            await send('loop', 'tools', { role: 'code', dur: 450 }); await send('tools', 'env', { role: 'code', dur: 600 });
+            await send('env', 'tools', { role: 'tool', dur: 600 }); await send('tools', 'hist', { role: 'tool', dur: 350 });
+            await hist.add(r, { role: 'tool', text: 'observation', k });
           }
-          await r.step(t('context.4')); lit(['ctx', 'loop', 'llm']); await go('loop', 'llm', { role: 'state', label: `${kmt(ctx.total)}k` }); g.state('llm', 'busy'); await r.wait(600); g.state('llm', null);
-          await r.step(t('context.5')); lit(['ctx', 'runtime', 'loop']); await ctx.compact(r, 2); await r.wait(400);
-          await r.step(t('context.6')); lit(['ctx', 'storage']); await go('ctx', 'storage', { role: 'state', label: P('notes') }); await g.ping('storage'); lit(null);
+          await step(r, 'context.4'); await send('hist', 'llm', { role: 'state', label: `${kmt(hist.total)}k`, dur: 800 }); llm.busy(true); await r.wait(D(800)); llm.busy(false);
+          await step(r, 'context.5'); await hist.compact(r, { role: 'summary', text: 'summary of observations', k: 2 });
+          await step(r, 'context.6'); await send('hist', 'storage', { role: 'state', label: P('notes') }); await S.ping('storage'); S.state('hist', null);
         },
       },
       coordination: {
         steps: 5,
-        still() { ctx.reset([['instr', 2], ['task', 0.5], ['sum', 1], ['sum', 1], ['sum', 1]]); wReset([31, 24, 36]); },
-        clear() { ctx.reset(); wReset(); },
+        still() { user.reset(TERM_QA); hist.reset([{ role: 'system', text: 'instructions', k: 2 }, { role: 'user', text: 'task', k: 0.5 }, { role: 'summary', text: 'summary from worker 1', k: 1 }, { role: 'summary', text: 'summary from worker 2', k: 1 }, { role: 'summary', text: 'summary from worker 3', k: 1 }]); [31, 24, 36].forEach((k, i) => workers[i].set(k)); },
+        clear() { user.reset(TERM0); hist.reset([]); workers.forEach((w) => w.set(0)); },
         async run(r) {
-          const ws = [0, 1, 2];
-          await r.step(t('coordination.1')); await go('user', 'loop', { label: P('task') }); await ctx.add(r, 'instr', 2); await ctx.add(r, 'task', 0.5);
-          await go('loop', 'llm', { role: 'state' }); g.state('llm', 'busy'); await r.wait(500); g.state('llm', null); await go('llm', 'loop', {});
-          await r.step(t('coordination.2')); await r.all(ws.map(async (i) => { await r.wait(i * 150); await go('loop', `w${i}`, { role: 'orch', label: i === 0 ? P('brief') : null }); g.state(`w${i}`, 'busy'); await wbars[i].to(r, 2, 400); }));
-          await r.step(t('coordination.3')); lit(['w0', 'w1', 'w2', 'wc0', 'wc1', 'wc2']); await r.all([31, 24, 36].map((k, i) => wbars[i].to(r, k, 1600 + i * 300)));
-          await r.step(t('coordination.4')); lit(null); await r.all(ws.map(async (i) => { await r.wait(i * 200); g.state(`w${i}`, 'done'); await go(`w${i}`, 'loop', { role: 'work', label: i === 0 ? P('summary') : null }); }));
-          for (let i = 0; i < ws.length; i++) await ctx.add(r, 'sum', 1);
-          await r.step(t('coordination.5')); lit(['ctx', 'loop', 'llm', 'user']); await go('loop', 'llm', { role: 'state' }); g.state('llm', 'busy'); await r.wait(500); g.state('llm', null);
-          await go('llm', 'loop', { label: P('answer') }); await go('loop', 'user', { role: 'orch', label: P('answer') }); g.state('user', 'active'); lit(null);
+          await step(r, 'coordination.1'); await send('user', 'loop', { label: P('task'), role: 'human' });
+          await hist.add(r, { role: 'system', text: 'instructions', k: 2 }); await hist.add(r, { role: 'user', text: 'task', k: 0.5 });
+          await send('hist', 'llm', { role: 'state', dur: 600 }); llm.busy(true); await r.wait(D(500)); llm.busy(false); await send('llm', 'hist', { role: 'orch', dur: 600 });
+          await step(r, 'coordination.2'); await r.all([0, 1, 2].map(async (i) => { await r.wait(D(i * 150)); await send('hist', `w${i}`, { role: 'orch', label: P('brief') }); S.state(`w${i}`, 'busy'); await workers[i].to(r, 2, 400); }));
+          await step(r, 'coordination.3'); await r.all([31, 24, 36].map((k, i) => workers[i].to(r, k, 1400 + i * 250)));
+          await step(r, 'coordination.4'); await r.all([0, 1, 2].map(async (i) => { await r.wait(D(i * 200)); S.state(`w${i}`, 'done'); await send(`w${i}`, 'hist', { role: 'work', label: P('summary') }); }));
+          for (let i = 0; i < 3; i++) await hist.add(r, { role: 'summary', text: `summary from worker ${i + 1}`, k: 1 });
+          await step(r, 'coordination.5'); await send('hist', 'llm', { role: 'state', dur: 600 }); llm.busy(true); await r.wait(D(500)); llm.busy(false);
+          await send('llm', 'hist', { role: 'orch', label: P('answer'), dur: 600 }); await send('loop', 'user', { role: 'orch', label: P('answer') }); S.state('user', 'active');
         },
       },
       lifecycle: {
         steps: 5,
-        still() { ctx.reset([['instr', 2], ['mem', 1], ['obs', 5]]); tl.set(240, 300, ['save', 'cut', 'arc']); },
-        clear() { ctx.reset(); tl.set(0, 0, []); },
+        still() { user.reset(TERM_Q); hist.reset([{ role: 'system', text: 'instructions', k: 2 }, { role: 'memory', text: 'progress notes', k: 1 }, { role: 'tool', text: 'observation', k: 5 }]); tl.set(260, 260, ['save', 'cut', 'arc']); },
+        clear() { user.reset(TERM_Q); hist.reset([]); tl.set(0, 0, []); },
         async run(r) {
-          await r.step(t('lifecycle.1')); lit(['timeline', 'ctx', 'loop']); g.state('loop', 'busy'); await ctx.add(r, 'instr', 2);
-          await r.all([tl.grow(r, 1, 0, 200, 2400), (async () => { await ctx.add(r, 'task', 0.5); await go('loop', 'ctx', { role: 'tool' }); await ctx.add(r, 'obs', 6); await go('loop', 'ctx', { role: 'tool' }); await ctx.add(r, 'obs', 8); })()]);
-          await r.step(t('lifecycle.2')); lit(['ctx', 'storage', 'timeline']); await go('ctx', 'storage', { role: 'state', label: P('progress') }); tl.show('save', true); await g.ping('storage'); await tl.grow(r, 1, 200, 240, 500);
-          await r.step(t('lifecycle.3')); lit(['timeline', 'ctx', 'loop']); tl.show('cut', true); g.state('loop', 'fail'); await ctx.clear(r); await r.wait(500);
-          await r.step(t('lifecycle.4')); g.state('loop', null); await r.all([tl.grow(r, 2, 0, 90, 900), (async () => { await go('instr', 'ctx', { role: 'state' }); await ctx.add(r, 'instr', 2); })()]);
-          await r.step(t('lifecycle.5')); lit(['storage', 'ctx', 'timeline']); tl.show('arc', true); await go('storage', 'ctx', { role: 'state', label: P('progress') }); await ctx.add(r, 'mem', 1);
-          lit(null); g.state('loop', 'busy'); await r.all([tl.grow(r, 2, 90, 300, 1800), (async () => { await go('loop', 'ctx', { role: 'tool' }); await ctx.add(r, 'obs', 5); })()]); g.state('loop', null);
+          await step(r, 'lifecycle.1'); S.state('runtime', 'active'); await hist.add(r, { role: 'system', text: 'instructions', k: 2 });
+          await r.all([tl.grow(r, 1, 0, 220, 2200), (async () => { await hist.add(r, { role: 'user', text: 'task', k: 0.5 }); await hist.add(r, { role: 'tool', text: 'observation', k: 6 }); await hist.add(r, { role: 'tool', text: 'observation', k: 8 }); })()]);
+          await step(r, 'lifecycle.2'); await send('hist', 'storage', { role: 'state', label: P('progress') }); tl.show('save', true); await S.ping('storage'); await tl.grow(r, 1, 220, 260, 400);
+          await step(r, 'lifecycle.3'); tl.show('cut', true); S.state('runtime', 'fail'); await hist.clear(r); await r.wait(D(400));
+          await step(r, 'lifecycle.4'); S.state('runtime', 'active'); await r.all([tl.grow(r, 2, 0, 70, 800), (async () => { await send('instr', 'hist', { role: 'state', dur: 600 }); await hist.add(r, { role: 'system', text: 'instructions', k: 2 }); })()]);
+          await step(r, 'lifecycle.5'); tl.show('arc', true); await send('storage', 'hist', { role: 'state', label: P('progress') }); await hist.add(r, { role: 'memory', text: 'progress notes', k: 1 });
+          await r.all([tl.grow(r, 2, 70, 260, 1600), hist.add(r, { role: 'tool', text: 'observation', k: 5 })]); S.state('runtime', null);
         },
       },
       control: {
         steps: 6,
-        still() { ctx.reset([['instr', 2], ['task', 0.5]]); },
-        clear() { ctx.reset([['instr', 2], ['task', 0.5]]); },
+        still() { user.reset(TERM_Q); hist.reset([ROWS.system, ROWS.user]); },
         async run(r) {
-          await r.step(t('control.1')); lit(['llm', 'loop', 'gate', 'tools', 'env']); await go('llm', 'loop', { label: 'read' }); await go('loop', 'gate', { role: 'code' });
-          g.badge('gate', '✓', 'ok'); await r.wait(400); await go('gate', 'tools', { role: 'code' }); await go('tools', 'env', { role: 'tool' }); g.badge('gate', null);
-          await r.step(t('control.2')); lit(['llm', 'loop', 'gate', 'approve']); await go('llm', 'loop', { label: 'deploy' }); await go('loop', 'gate', { role: 'code' });
-          g.badge('gate', '?', 'eval'); await go('gate', 'approve', { role: 'code', label: '?' }); g.state('approve', 'busy'); await r.wait(900);
-          await r.step(t('control.3')); g.state('approve', null); await go('approve', 'gate', { role: 'human', label: '✕' }); g.state('gate', 'fail'); g.badge('gate', '✕', 'bad');
-          await go('gate', 'loop', { role: 'bad', label: P('denied') }); await r.wait(500); g.state('gate', null); g.badge('gate', null);
-          await r.step(t('control.4')); lit(['sandbox', 'tools', 'env']); frames.sandbox.classList.add('m2-pulse'); await go('tools', 'env', { role: 'tool' }); await go('env', 'tools', { role: 'tool' }); await r.wait(700); frames.sandbox.classList.remove('m2-pulse');
-          await r.step(t('control.5')); lit(['env', 'verify', 'ctx', 'loop', 'gate', 'tools']); await go('env', 'verify', { role: 'eval', label: P('tests') }); g.badge('verify', '✕', 'bad');
-          await go('verify', 'ctx', { role: 'bad', label: P('fail') }); await ctx.add(r, 'obs', 0.6); g.badge('verify', null);
-          await go('loop', 'gate', { role: 'code', dur: 600 }); await go('gate', 'tools', { role: 'code', dur: 600 }); await go('tools', 'env', { role: 'tool', dur: 600 });
-          await go('env', 'verify', { role: 'eval', label: P('tests') }); g.badge('verify', '✓', 'ok'); await r.wait(500);
-          await r.step(t('control.6')); lit(['stop', 'loop', 'user']); g.state('stop', 'active'); await go('stop', 'loop', { role: 'bad', label: P('stop') });
-          await go('loop', 'user', { role: 'orch', label: P('answer') }); g.state('user', 'active'); lit(null);
+          await step(r, 'control.1'); await send('llm', 'hist', { role: 'orch', card: { head: tx('k_call'), lines: ['read_file("report.txt")'], dashed: true } });
+          await send('loop', 'gate', { role: 'code', dur: 500 }); S.badge('gate', '✓', 'ok'); await r.wait(D(300));
+          await send('gate', 'tools', { role: 'code', dur: 500 }); await send('tools', 'env', { role: 'code', dur: 700 }); S.badge('gate', null);
+          await step(r, 'control.2'); await send('llm', 'hist', { role: 'orch', card: { head: tx('k_call'), lines: ['run_command("deploy")'], dashed: true } });
+          await send('loop', 'gate', { role: 'code', dur: 500 }); S.badge('gate', '?', 'eval'); await send('gate', 'approve', { role: 'code', label: '?' }); S.state('approve', 'busy'); await r.wait(D(700));
+          await step(r, 'control.3'); S.state('approve', null); await send('approve', 'gate', { role: 'human', label: '✕' }); S.state('gate', 'fail'); S.badge('gate', '✕', 'bad');
+          await send('gate', 'loop', { role: 'bad', label: P('denied'), keep: true }); await r.wait(D(400));
+          await step(r, 'control.4'); S.state('gate', null); S.badge('gate', null); S.c.get('sandbox').el.classList.add('m2-pulse');
+          await send('tools', 'env', { role: 'code', dur: 700 }); await send('env', 'tools', { role: 'tool', dur: 700 }); await r.wait(D(400));
+          await step(r, 'control.5'); S.c.get('sandbox').el.classList.remove('m2-pulse'); await send('env', 'verify', { role: 'eval', label: P('tests') }); S.badge('verify', '✕', 'bad');
+          await send('verify', 'hist', { role: 'bad', label: P('fail') }); await hist.add(r, { role: 'tool', text: 'tests: 2 failed', tag: P('fail') }); S.badge('verify', null);
+          await send('loop', 'gate', { role: 'code', dur: 450 }); await send('gate', 'tools', { role: 'code', dur: 450 }); await send('tools', 'env', { role: 'code', dur: 600 });
+          await send('env', 'verify', { role: 'eval', label: P('tests') }); S.badge('verify', '✓', 'ok'); await r.wait(D(400));
+          await step(r, 'control.6'); S.state('stop', 'active'); await r.wait(D(500)); await send('loop', 'user', { role: 'orch', label: P('answer') }); S.state('user', 'active');
         },
       },
       economics: {
@@ -731,34 +1271,35 @@
           { id: 'tools', label: t('c_tools'), role: 'tool', hint: t('c_hint') },
           { id: 'time', label: t('c_time'), role: 'code', hint: t('c_hint') },
         ],
-        still() { ctx.reset([['instr', 2], ['task', 1], ['obs', 4], ['obs', 5], ['obs', 6]]); chart.reset([3, 7.3, 12.6, 18.9]); },
-        clear() { ctx.reset(); chart.reset(); },
+        still() { user.reset(TERM_Q); hist.reset([{ role: 'system', text: 'instructions', k: 2 }, { role: 'user', text: tx('q_text'), k: 1 }, { role: 'tool', text: 'observation', k: 4 }, { role: 'tool', text: 'observation', k: 5 }, { role: 'tool', text: 'observation', k: 6 }]); chart.reset([3, 7.3, 12.6, 18.9]); },
+        clear() { user.reset(TERM_Q); hist.reset([]); chart.reset(); },
         async run(r) {
           const tot = { calls: 0, in: 0, out: 0, tools: 0, time: 0 };
           const put = () => { r.setCount('calls', tot.calls); r.setCount('in', `${kmt(tot.in)}k`); r.setCount('out', `${kmt(tot.out)}k`); r.setCount('tools', tot.tools); r.setCount('time', tot.time); };
           const call = async (i, inK, outK, sec, last) => {
-            await go('loop', 'llm', { role: 'state', label: `${kmt(inK)}k` }); g.state('llm', 'busy'); await chart.grow(r, i, inK); g.state('llm', null);
-            await go('llm', 'loop', { label: last ? P('answer') : 'tool_call' });
+            await send('hist', 'llm', { role: 'state', label: `${kmt(inK)}k in`, dur: 700 }); llm.busy(true); await chart.grow(r, i, inK); llm.busy(false);
+            await send('llm', 'hist', { role: 'orch', label: last ? P('answer') : 'tool_call', dur: 600 });
             tot.calls++; tot.in += inK; tot.out += outK; tot.time += sec; put();
           };
           const tool = async (k) => {
-            await go('loop', 'tools', { role: 'code', dur: 600 }); await go('tools', 'env', { role: 'tool', dur: 600 });
-            await go('env', 'tools', { role: 'tool', dur: 600 }); await go('tools', 'loop', { role: 'tool', dur: 600 });
-            await ctx.add(r, 'obs', k); tot.tools++; tot.time += 1; put();
+            await send('loop', 'tools', { role: 'code', dur: 400 }); await send('tools', 'env', { role: 'code', dur: 500 });
+            await send('env', 'tools', { role: 'tool', dur: 500 }); await send('tools', 'hist', { role: 'tool', dur: 300 });
+            await hist.add(r, { role: 'tool', text: 'observation', k }); tot.tools++; tot.time += 1; put();
           };
           put();
-          await r.step(t('economics.1')); await ctx.add(r, 'instr', 2); await ctx.add(r, 'task', 1); await call(0, 3, 0.3, 3);
-          await r.step(t('economics.2')); await tool(4);
-          await r.step(t('economics.3')); await call(1, 7.3, 0.3, 4); await tool(5);
-          await r.step(t('economics.4')); await call(2, 12.6, 0.3, 5); await tool(6);
-          await r.step(t('economics.5')); await call(3, 18.9, 0.5, 6, true); await go('loop', 'user', { role: 'orch', label: P('answer') });
+          await step(r, 'economics.1'); await hist.add(r, { role: 'system', text: 'instructions', k: 2 }); await hist.add(r, { role: 'user', text: tx('q_text'), k: 1 }); await call(0, 3, 0.3, 3);
+          await step(r, 'economics.2'); await tool(4);
+          await step(r, 'economics.3'); await call(1, 7.3, 0.3, 4); await tool(5);
+          await step(r, 'economics.4'); await call(2, 12.6, 0.3, 5); await tool(6);
+          await step(r, 'economics.5'); await call(3, 18.9, 0.5, 6, true); await send('loop', 'user', { role: 'orch', label: P('answer') });
         },
       },
     };
 
-    applyPersp();
+    applyPersp(true);
     player.setScenario(scenario(PERSP[cur].id), false);
-    A._cleanups.push(() => { player.destroy(); document.removeEventListener('keydown', onKey); });
+    A._mounts.push(() => S.routeAll());
+    A._cleanups.push(() => { cancelAnimationFrame(S.raf); player.destroy(); document.removeEventListener('keydown', onKey); });
     return page;
   };
 })();
