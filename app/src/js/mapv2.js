@@ -271,6 +271,7 @@
       tag_agent: 'Agent · logical boundary',
       tag_runtime: 'Runtime · harness code',
       tag_model: 'Model · inference',
+      btn_more: 'details', btn_less: 'collapse', tip_expand: 'Expand message details', tip_collapse: 'Collapse message details',
       tag_llm_in: 'Input · this call',
       tag_llm_out: 'Output',
       tag_hist: 'Context · message history kept by the runtime',
@@ -876,6 +877,27 @@
     return el;
   }
 
+  /** A visible expand/collapse button: icon + word, a tooltip, keyboard access. Width BTN_W, anchored at its top-left. */
+  const BTN_W = 86;
+  function expandBtn(onToggle) {
+    const tip = s('title');
+    const word = T_(BTN_W / 2 + 8, 11.5, '', 'm2-tog-w');
+    const icon = T_(15, 11.5, '', 'm2-tog-t');
+    const g = s('g', { class: 'm2-tog', role: 'button', tabindex: '0' }, tip, s('rect', { x: 0, y: 0, width: BTN_W, height: 23, rx: 11.5 }), icon, word);
+    g.addEventListener('click', (e) => { e.stopPropagation(); onToggle(); });
+    g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onToggle(); } });
+    return {
+      g,
+      set(open) {
+        icon.textContent = open ? '⤡' : '⤢';
+        word.textContent = tx(open ? 'btn_less' : 'btn_more');
+        tip.textContent = tx(open ? 'tip_collapse' : 'tip_expand');
+        g.setAttribute('aria-label', tip.textContent);
+        g.setAttribute('aria-expanded', open ? 'true' : 'false');
+      },
+    };
+  }
+
   const HIST = {
     id: 'hist', role: 'state', size: [466, 232], resizable: true,
     ports: {
@@ -889,9 +911,9 @@
       const bg = box(W, H, 'm2-hist', 12);
       const ttl = tag(12, 21, title);
       const total = T_(W - 40, 21, '', 'm2-total');
-      const tog = s('g', { class: 'm2-tog' }, s('rect', { x: -11, y: -11, width: 22, height: 22, rx: 6 }), T_(0, 0.5, '⤢', 'm2-tog-t'));
+      const btn = expandBtn(() => toggle());
       const rowsG = s('g');
-      g.append(bg, ttl, total, tog, rowsG);
+      g.append(bg, ttl, total, btn.g, rowsG);
       const ROWH = 32;
       const ext = (r) => (open && r.body ? r.body.length * 15 + 6 : 0);
       const hOf = (r) => ROWH + ext(r);
@@ -908,12 +930,11 @@
         bg.setAttribute('width', W);
         bg.setAttribute('height', open ? Math.max(H, y + 6) : H);
         const sum = data.reduce((a, r) => a + (r.k || 0), 0);
-        total.setAttribute('x', W - 40);
+        total.setAttribute('x', W - BTN_W - 18);
         total.textContent = sum ? tx('stored_k', { n: fmtK(sum) }) : '';
-        ttl.textContent = clip(title, Math.floor((W - (sum ? 150 : 60)) / (11 * 0.68)));
-        tog.setAttribute('transform', `translate(${W - 20},16)`);
-        tog.querySelector('text').textContent = open ? '⤡' : '⤢';
-        tog.setAttribute('aria-label', open ? tx('collapse') : tx('expand'));
+        ttl.textContent = clip(title, Math.floor((W - BTN_W - (sum ? 120 : 30)) / (11 * 0.68)));
+        btn.g.setAttribute('transform', `translate(${W - BTN_W - 8},5)`);
+        btn.set(open);
         g.classList.toggle('open', open);
       }
       const api = {
@@ -921,6 +942,8 @@
         title(t2) { title = t2; draw(); },
         reset(list) { data = (list || []).map((x) => Object.assign({}, x)); draw(); },
         relayout() { draw(); if (open) g.parentNode.appendChild(g); },
+        /** Back to one line per message (each perspective starts collapsed). */
+        collapse() { if (open) { open = false; draw(); } },
         async add(r, row) {
           data.push(Object.assign({}, row)); draw();
           const el = data[data.length - 1].el;
@@ -949,9 +972,6 @@
         get count() { return data.length; },
       };
       const toggle = () => { open = !open; api.relayout(); };
-      tog.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
-      tog.setAttribute('role', 'button'); tog.setAttribute('tabindex', '0');
-      tog.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle(); } });
       draw();
       return api;
     },
@@ -972,7 +992,7 @@
       const track = s('rect', { class: 'm2-cap-track', x: 12, y: 49, height: 14, rx: 4 });
       const segs = s('g');
       const rowsG = s('g');
-      const tog = s('g', { class: 'm2-tog' }, s('rect', { x: -11, y: -11, width: 22, height: 22, rx: 6 }), T_(0, 0.5, '⤢', 'm2-tog-t'));
+      const btn = expandBtn(() => toggle());
       g.append(bg, ttl, st, capL, used, track, segs, rowsG);
       const ROWH = 22;
       function draw() {
@@ -1014,13 +1034,12 @@
           y += 48;
         }
         bg.setAttribute('height', open ? Math.max(H, y + 8) : H);
-        tog.setAttribute('transform', `translate(${W - 20},${H - 14})`);
-        tog.querySelector('text').textContent = open ? '⤡' : '⤢';
-        tog.setAttribute('aria-label', open ? tx('collapse') : tx('expand'));
+        btn.g.setAttribute('transform', `translate(${W - BTN_W - 8},${H - 30})`);
+        btn.set(open);
       }
       const api = {
         resize(w, h) { W = w; H = h; draw(); },
-        reset(o) { o = o || {}; data = (o.rows || []).map((x) => Object.assign({}, x)); call = o.call || 1; status = o.status || ''; missing = o.missing || null; draw(); },
+        reset(o) { o = o || {}; open = false; data = (o.rows || []).map((x) => Object.assign({}, x)); call = o.call || 1; status = o.status || ''; missing = o.missing || null; draw(); },
         async add(r, row) {
           data.push(Object.assign({}, row)); draw();
           const el = data[data.length - 1].el;
@@ -1033,11 +1052,8 @@
         get rows() { return data; },
         get total() { return data.reduce((a, x) => a + (x.k || 0), 0); },
       };
-      g.appendChild(tog);
+      g.appendChild(btn.g);
       const toggle = () => { open = !open; draw(); if (open) g.parentNode.appendChild(g); };
-      tog.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
-      tog.setAttribute('role', 'button'); tog.setAttribute('tabindex', '0');
-      tog.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggle(); } });
       draw();
       return api;
     },
@@ -1811,7 +1827,7 @@
       S.c.forEach((c, id) => { S.state(id, null); S.badge(id, null); });
       S.c.get('sandbox').el.classList.remove('m2-pulse');
       loop.reset(); tools.reset(); env.reset(); llm.busy(false); hist.flash(false);
-      FAST = false; storage.reset(); hist.title(tx('tag_hist')); minput.reset(); result.set(null); llm.setRequest(null, null);
+      FAST = false; storage.reset(); hist.collapse(); hist.title(tx('tag_hist')); minput.reset(); result.set(null); llm.setRequest(null, null);
       // Every perspective draws its own state: nothing from the previous one stays visible.
       llm.setIn([], null); llm.setOut([]); user.reset([]); hist.reset([]); chart.reset(); tl.set(0, 0, []);
       workers.forEach((w2) => w2.set(0)); Object.values(AG).forEach((a) => a.reset()); frep.reset(); fpol.reset(); shared.set(null); cres.set(null);
