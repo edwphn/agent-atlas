@@ -1,0 +1,12 @@
+node_modules/
+app/dist/
+.DS_Store
+*.log
+
+# Local working notes (not published)
+CLAUDE.md
+app/HANDOFF.md
+app/PLAN*.md
+backlog.md
+standup.txt
+temp/

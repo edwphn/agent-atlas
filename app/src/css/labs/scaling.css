@@ -1,0 +1,80 @@
+/* ---------- lab: scaling (one agent or a team) ---------- */
+.sc { container-type: inline-size; }
+.sc-knobs { margin-bottom: 8px; }
+.sc-knobs .seg button { display: inline-flex; align-items: center; gap: 6px; }
+.sc-bench { font: 500 10.5px var(--mono); color: var(--faint); }
+.seg button.on .sc-bench { color: var(--muted); }
+.sc-ico { flex: none; overflow: visible; }
+.sc-ico circle, .sc-ico rect { fill: color-mix(in srgb, var(--rc) 35%, transparent); stroke: var(--rc); stroke-width: 1.2; }
+.sc-ico line { stroke: var(--muted); stroke-width: 1; }
+.sc-ico line.dash { stroke-dasharray: 2 2; }
+.sc-tnote { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+.sc-tnote b { color: var(--text2); font-weight: 600; }
+
+.sc-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.sc-stage { padding: 10px 6px 2px; }
+.sc-anote { padding: 0 10px; font-size: 12.5px; color: var(--muted); }
+.sc-anote b { color: var(--text2); font-weight: 600; }
+.sc-olbl { font-size: 12px; font-weight: 550; fill: var(--text2); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+:root[data-theme="light"] .sc-olbl { stroke: #f8f9fd; }
+.sc-left .vz-legend { margin-top: 8px; }
+
+/* chart: every architecture on the chosen task */
+.sc-right .block-title { margin-bottom: 8px; }
+.sc-chart { display: grid; gap: 4px; }
+.sc-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) 118px; gap: 10px; align-items: center; padding: 5px 8px; border-radius: 9px; border: 1px solid transparent; background: none; color: inherit; cursor: pointer; text-align: left; font: inherit; }
+.sc-row:hover { background: var(--card); }
+.sc-row.on { background: color-mix(in srgb, var(--c-orch) 9%, transparent); border-color: color-mix(in srgb, var(--c-orch) 35%, transparent); }
+.sc-name { font-size: 13px; font-weight: 600; color: var(--text2); }
+.sc-row.on .sc-name { color: var(--text); }
+.sc-track { position: relative; height: 14px; border-radius: 7px; background: var(--card2); border: 1px solid var(--line); }
+.sc-zero { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 1.5px solid var(--muted); }
+.sc-dot { position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--c-orch); box-shadow: 0 0 8px color-mix(in srgb, var(--c-orch) 60%, transparent); }
+.sc-bar { position: absolute; top: 1px; bottom: 1px; border-radius: 5px; transition: width 0.4s, left 0.4s; }
+.sc-bar.up { background: color-mix(in srgb, var(--c-ok) 70%, transparent); }
+.sc-bar.down { background: color-mix(in srgb, var(--c-bad) 70%, transparent); }
+.sc-bar.range { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--c-ok) 65%, transparent) 0 4px, color-mix(in srgb, var(--c-ok) 22%, transparent) 4px 8px); }
+.sc-row:not(.on) .sc-bar { opacity: 0.6; }
+.sc-val { display: flex; flex-direction: column; line-height: 1.2; }
+.sc-val b { font: 700 13px var(--mono); }
+.sc-val b.up { color: var(--c-ok); }
+.sc-val b.down { color: var(--c-bad); }
+.sc-val small { font-size: 11px; color: var(--muted); }
+.sc-val.base { font-size: 12px; color: var(--muted); }
+
+/* single-agent baseline against the ~45% threshold */
+.sc-gauge { margin-top: 14px; padding: 12px 14px 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+.sc-g-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--text2); }
+.sc-g-head b { font: 700 14px var(--mono); color: var(--text); }
+.sc-g-track { position: relative; height: 10px; margin: 8px 0 22px; border-radius: 6px; background: var(--card2); border: 1px solid var(--line); }
+.sc-g-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: color-mix(in srgb, var(--c-orch) 70%, transparent); transition: width 0.4s; }
+.sc-g-thr { position: absolute; top: -5px; bottom: -5px; border-left: 2px dashed var(--c-eval); }
+.sc-g-thr em { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 600 10.5px var(--mono); font-style: normal; color: var(--c-eval); }
+.sc-g-note { font-size: 12.5px; }
+.sc-g-note.up { color: var(--c-ok); }
+.sc-g-note.down { color: var(--c-bad); }
+
+/* result tiles */
+.sc-tiles { margin-top: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sc-tile { transition: opacity 0.3s, border-color 0.3s; }
+.sc-tile.dim { opacity: 0.5; }
+.sc-tile .num-val { font-size: 30px; font-variant-numeric: tabular-nums; }
+.sc-tile.up .num-val { background: none; color: var(--c-ok); }
+.sc-tile.down .num-val { background: none; color: var(--c-bad); }
+.sc-tile.up { border-color: color-mix(in srgb, var(--c-ok) 40%, var(--line)); }
+.sc-tile.down { border-color: color-mix(in srgb, var(--c-bad) 40%, var(--line)); }
+.sc-tile .num-note { line-height: 1.35; position: relative; z-index: 1; }
+.sc-fn { font-size: 12px; color: var(--faint); margin-top: 8px; }
+.sc-fn:empty { display: none; }
+.sc-rule { margin-top: 14px; }
+.sc-rule ul { margin: 4px 0 8px; padding-left: 18px; display: grid; gap: 3px; }
+.sc-src { font-size: 12.5px; color: var(--muted); }
+
+@container (max-width: 860px) {
+  .sc-grid { grid-template-columns: minmax(0, 1fr); }
+  .sc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 460px) {
+  .sc-row { grid-template-columns: 86px minmax(0, 1fr) 78px; gap: 6px; }
+  .sc-tiles { grid-template-columns: minmax(0, 1fr); }
+}

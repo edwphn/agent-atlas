@@ -1,0 +1,35 @@
+/* Lab: what a long context costs (ctxcost). */
+.cc-stage { padding: 16px 18px; margin-bottom: 10px; }
+.cc-bars { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 10px 12px; align-items: center; font-size: 13px; color: var(--muted); }
+.cc-bar { display: flex; height: 28px; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--line) 60%, transparent); }
+.cc-bar i { display: block; height: 100%; transition: width 0.5s ease; }
+.cc-k-r { background: var(--c-state); }
+.cc-k-w { background: var(--c-eval); }
+.cc-k-o { background: var(--c-orch); }
+.cc-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 4px; font-size: 13px; color: var(--muted); }
+.cc-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.cc-prices { display: flex; flex-wrap: wrap; gap: 10px 40px; margin-top: 14px; }
+.cc-prices small { display: block; color: var(--muted); font-size: 12.5px; }
+.cc-big { font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-big.muted { color: var(--muted); }
+.cc-ctxv { min-width: 4ch; font-variant-numeric: tabular-nums; }
+.cc-note { font-size: 14px; color: var(--text); margin: 6px 0 18px; max-width: 72ch; }
+.cc-note.muted { color: var(--muted); font-size: 13px; }
+.cc-split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.cc-fig { position: relative; min-height: 300px; }
+.cc-fig svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cc-meter { display: grid; gap: 9px; }
+.cc-row { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) 5.6rem; gap: 10px; align-items: center; font-size: 14px; }
+.cc-track { height: 18px; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--line) 60%, transparent); }
+.cc-track i { display: block; height: 100%; background: var(--c-state); opacity: 0.6; }
+.cc-row.on b, .cc-row.on .cc-v { color: var(--c-work); }
+.cc-row.on .cc-track i { background: var(--c-work); opacity: 1; }
+.cc-v { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-table { overflow-x: auto; margin-bottom: 8px; }
+.cc-tbl { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+.cc-tbl th, .cc-tbl td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cc-tbl th:first-child, .cc-tbl td:first-child { text-align: left; }
+.cc-tbl th { color: var(--muted); font-weight: 550; }
+.cc-tbl tr.on td { color: var(--c-work); font-weight: 600; }
+@media (max-width: 900px) { .cc-split { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .cc-bar i { transition: none; } }

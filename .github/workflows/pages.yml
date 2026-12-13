@@ -1,0 +1,53 @@
+name: Build, test, deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Validate content
+        run: node tools/validate.mjs
+      - name: Build
+        run: node build.mjs
+      - name: Install puppeteer-core
+        run: npm install --no-save --prefix "$RUNNER_TEMP/pp" puppeteer-core
+      - name: Smoke test (all pages, languages, themes)
+        run: NODE_PATH="$RUNNER_TEMP/pp/node_modules" node tools/smoke.cjs
+      - name: Prepare site
+        run: mkdir -p ../_site && cp dist/atlas.html ../_site/index.html && touch ../_site/.nojekyll
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
