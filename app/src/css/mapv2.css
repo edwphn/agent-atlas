@@ -428,3 +428,6 @@ body.m2-fullscreen #side, body.m2-fullscreen .topbar { display: none; }
 .m2.m2-tall .m2-player { position: sticky; bottom: 0; z-index: 6; background: var(--bg); padding-bottom: 4px; }
 .m2.m2-full.m2-tall .m2-stage { overflow: auto; }
 .m2.m2-full.m2-tall .m2-svg { height: auto; }
+/* tall agent loop (Anatomy, Execution) */
+.m2-st-l .m2-st-t { font-size: 12px; }
+.m2-yn2 { font: 650 11px var(--mono); fill: var(--c-code); }

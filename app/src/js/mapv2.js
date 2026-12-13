@@ -270,7 +270,7 @@
 
       tag_agent: 'Agent · logical boundary',
       tag_runtime: 'Runtime · harness code',
-      tag_model: 'Model · inference',
+      tag_model: 'Model · inference', lp_result: 'result', lp_next: 'next call',
       cx_orig: 'Originals kept', cx_notsent: 'NOT SENT', cx_hist_sub: '{n} messages kept · ~{k}', cx_window: 'Context window', cx_illus: 'Illustrative token count',
       cx_sent: 'sent', cl_build: 'build input', cl_call: 'call LLM', cl_answer: 'answer', cl_run: 'run tool', cl_record: 'record result', cl_toolcall: 'tool call', cl_next: 'next call',
       ct_off: 'No tools for this call', ct_on: 'Offered to the model:', s_offered: 'offered',
@@ -712,7 +712,7 @@
       out: (W) => [W, 112, 'r'], in: (W) => [W, 176, 'r'],
       // wide layout: the request leaves on the left, the answer comes back left of it (both run down the margin)
       bReq: (W, H) => [86, H, 'b'], bAns: (W, H) => [37, H, 'b'],
-      bCx: (W, H) => [142, H, 'b'], bDel: (W, H) => [342, H, 'b'],
+      bCx: (W, H) => [142, H, 'b'], bDel: (W, H) => [342, H, 'b'], bAns2: (W, H) => [75, H, 'b'],
     },
     render(g, w0, h0) {
       let W = w0, H = h0, lines = [];
@@ -779,7 +779,7 @@
     ports: {
       in: (W) => [10 + (W - 136) / 4, 156, 'b'], out: (W) => [W - 10 - (W - 136) / 4, 156, 'b'], inL: () => [0, 92, 'l'],
       // wide layout, Runtime above: instructions and history enter the input tray, the output goes up to the history
-      iT: () => [240, 0, 't'], oT: () => [536, 0, 't'], iT2: () => [226, 0, 't'], oT2: () => [750, 0, 't'],
+      iT: () => [240, 0, 't'], oT: () => [536, 0, 't'], iT2: () => [226, 0, 't'], oT2: () => [750, 0, 't'], iT3: () => [320, 0, 't'], oT3: () => [650, 0, 't'],
     },
     render(g, w0, h0) {
       let W = w0, H = h0, lastIn = [], lastOut = [], req = null, res = null, outKind = null, callN = null, isBusy = false;
@@ -915,6 +915,7 @@
       r: (W) => [W, 64, 'r'], r2: (W) => [W, 150, 'r'], l: () => [0, 110, 'l'], l2: () => [0, 170, 'l'],
       // wide layout: loop and tools above, the model below, storage to the right
       tRec: () => [59, 0, 't'], lM: () => [0, 96, 'l'], bIn: (W, H) => [39, H, 'b'], bOut: (W, H) => [335, H, 'b'], rS: (W) => [W, 145, 'r'],
+      tRec2: () => [52, 0, 't'], bIn2: (W, H) => [42, H, 'b'], bOut2: (W, H) => [372, H, 'b'],
     },
     render(g, w0, h0) {
       let W = w0, H = h0, data = [], open = false, title = tx('tag_hist');
@@ -1538,12 +1539,12 @@
   };
 
   /** Function cards; they stretch to the width and spread over the height. */
-  const toolsGeo = (H) => { const step = (H - 32) / 3, ch = Math.min(39, step - 5); return { step, ch }; };
+  const toolsGeo = (H) => { const step = (H - 32) / 3, ch = H >= 300 ? Math.min(66, step - 18) : Math.min(39, step - 5); return { step, ch }; };
   const TOOLS = {
     id: 'tools', role: 'tool', size: [250, 164], resizable: true,
     ports: {
       readL: (W, H) => [0, 30 + toolsGeo(H).ch / 2, 'l'], readR: (W, H) => [W, 30 + toolsGeo(H).ch / 2, 'r'], t: (W) => [W / 2, 0, 't'],
-      exL: () => [0, 56, 'l'], resL: () => [0, 43, 'l'],
+      exL: () => [0, 56, 'l'], resL: () => [0, 43, 'l'], exA: () => [0, 62, 'l'], resA: () => [0, 84, 'l'], readR2: (W) => [W, 75, 'r'],
     },
     render(g, w0, h0) {
       let W = w0, H = h0, allowed = null, offered = false;
@@ -1558,8 +1559,9 @@
           const cg = s('g', { class: 'm2-fn', transform: `translate(8,${30 + i * step})` });
           const st = T_(W - 24, 15, '', 'm2-fn-st');
           const prog = s('rect', { class: 'm2-fn-prog', x: 0, y: ch - 3, height: 3, width: 0, rx: 1.5 });
+          const ty = ch > 50 ? ch / 2 - 6 : 16;
           cg.append(s('rect', { class: 'm2-fn-r', x: 0, y: 0, width: W - 16, height: ch, rx: 8 }),
-            T_(10, 16, sig, 'm2-fn-sig'), T_(10, 31, tx(d), 'm2-fn-d'), st, prog);
+            T_(12, ty, sig, 'm2-fn-sig'), T_(12, ty + 17, tx(d), 'm2-fn-d'), st, prog);
           g.appendChild(cg);
           cards[k] = { cg, st, prog };
         });
@@ -1594,7 +1596,7 @@
   const FILE = ['Sales: 120', 'Costs: 80', 'Profit: 40'];
   const ENV = {
     id: 'env', role: 'tool', size: [274, 280], resizable: true,
-    ports: { file: () => [0, 92, 'l'], fileH: () => [0, 81, 'l'], fileX: () => [0, 119, 'l'], t: () => [137, 0, 't'] },
+    ports: { file: () => [0, 92, 'l'], fileH: () => [0, 81, 'l'], fileX: () => [0, 119, 'l'], fileA: () => [0, 75, 'l'], t: () => [137, 0, 't'] },
     render(g, w, h0) {
       let lines = [], state = { hl: -1, all: false, fact: false }, note = null;
       const api = {
@@ -1636,7 +1638,7 @@
 
   const STORAGE = {
     id: 'storage', role: 'state', size: [274, 164],
-    ports: { l: [0, 90, 'l'], lM: [0, 65, 'l'] },
+    ports: { l: [0, 90, 'l'], lM: [0, 65, 'l'], lC: [0, 82, 'l'] },
     render(g, w, h) {
       g.append(box(w, h, 'm2-box', 12), tag(12, 20, tx('tag_storage')));
       const cx = 46, top = 44, ch = 90, rx = 28, ry = 9;
@@ -1670,38 +1672,61 @@
 
   // Loop stations in local coordinates at the natural size 240×172: [x, y, w]. Larger boxes spread them proportionally.
   const ST = { recv: [10, 34, 108], build: [10, 62, 108], call: [10, 90, 108], decide: [10, 118, 108], deliver: [10, 146, 108], run: [134, 118, 96], record: [134, 62, 96] };
+  /** Station boxes [x, y, w] and height. Small boxes scale the original drawing; tall boxes get generous rows and columns. */
+  function loopGeo(W, H) {
+    if (W >= 300 && H >= 300) {
+      const top = 50, sh = 28, step = (H - top - 18 - sh) / 4, mw = 124, rw = 118, rx = W - 18 - rw;
+      const row = (i) => top + i * step;
+      return { sh, wide: true, P: { recv: [18, row(0), mw], build: [18, row(1), mw], call: [18, row(2), mw], decide: [18, row(3), mw], deliver: [18, row(4), mw], record: [rx, row(1), rw], run: [rx, row(3), rw] } };
+    }
+    const sx = W / 240, sy = H / 172, P = {};
+    Object.keys(ST).forEach((k) => { const [x, y, ww] = ST[k]; P[k] = [x * sx, y * sy, ww * sx]; });
+    return { sh: 20, wide: false, P };
+  }
+  const loopMid = (G, k) => G.P[k][1] + G.sh / 2;
   const LOOP = {
     id: 'loop', role: 'code', size: [240, 172], resizable: true,
     ports: {
-      recv: (W, H) => [0, 44 * H / 172, 'l'], deliver: (W, H) => [0, 156 * H / 172, 'l'], exec: (W, H) => [W, 128 * H / 172, 'r'], t: (W) => [W * 0.9, 0, 't'],
+      recv: (W, H) => [0, loopMid(loopGeo(W, H), 'recv'), 'l'], deliver: (W, H) => [0, loopMid(loopGeo(W, H), 'deliver'), 'l'],
+      exec: (W, H) => [W, loopMid(loopGeo(W, H), 'run'), 'r'], t: (W) => [W * 0.9, 0, 't'],
       // wide layout: the user terminal is above, the history below
-      recR: (W, H) => [230 * W / 240, 72 * H / 172, 'r'], bRec: (W, H) => [244, H, 'b'],
+      recR: (W, H) => [W, loopMid(loopGeo(W, H), 'record'), 'r'], bRec: (W, H) => [244, H, 'b'], bRec2: (W, H) => [302, H, 'b'],
     },
     render(g, w0, h0) {
-      let W = w0, H = h0, at = null, els = {}, tok, shown = false, P = {};
-      const geo = () => {
-        const sx = W / 240, sy = H / 172, o = {};
-        Object.keys(ST).forEach((k) => { const [x, y, ww] = ST[k]; o[k] = [x * sx, y * sy, ww * sx]; });
-        return o;
-      };
-      const mid = (k) => { const [x, y, ww] = P[k]; return [x + ww / 2, y + 10]; };
+      let W = w0, H = h0, at = null, els = {}, tok, shown = false, P = {}, SH = 20;
+      const mid = (k) => { const [x, y, ww] = P[k]; return [x + ww / 2, y + SH / 2]; };
       const pos = (k) => { const [, y] = mid(k); return [P[k][0] - 6, y]; };
       function draw() {
         g.innerHTML = '';
-        P = geo();
+        const G = loopGeo(W, H);
+        P = G.P; SH = G.sh;
         g.append(box(W, H, 'm2-box', 12), tag(12, 20, tx('tag_loop')));
-        const ar = (d) => s('path', { class: 'm2-ctl', d });
+        const ar = (d, cls) => s('path', { class: cls || 'm2-ctl', d });
         const [bx, by] = mid('build'), [cx2, cy2] = mid('call'), [dx, dy] = mid('decide'), [rx, ry] = mid('run'), [qx, qy] = mid('record'), [ex, ey] = mid('deliver'), [ax, ay] = mid('recv');
-        g.append(
-          ar(`M${ax},${ay + 10} V${by - 10}`), ar(`M${bx},${by + 10} V${cy2 - 10}`), ar(`M${cx2},${cy2 + 10} V${dy - 10}`),
-          ar(`M${dx},${dy + 10} V${ey - 10}`), ar(`M${P.decide[0] + P.decide[2]},${dy} H${P.run[0]}`),
-          ar(`M${rx},${ry - 10} V${qy + 10}`), ar(`M${P.record[0]},${qy} H${P.build[0] + P.build[2]}`),
-          T_(P.run[0] - 8, dy - 4, tx('yes'), 'm2-yn', { 'text-anchor': 'end' }), T_(dx + 6, dy + (ey - dy) / 2 + 4, tx('no'), 'm2-yn'));
+        const h2 = SH / 2;
+        if (G.wide) {
+          // Spacious flowchart: every arrow has room for its head, every branch label its own space.
+          const A2 = (d) => ar(d, 'm2-ctl2');
+          const L2 = (x, y, t2, anchor) => T_(x, y, t2, 'm2-yn2', { 'text-anchor': anchor || 'middle' });
+          const decR = P.decide[0] + P.decide[2], recL = P.record[0], runL = P.run[0];
+          g.append(
+            A2(`M${ax},${ay + h2} V${by - h2 - 3}`), A2(`M${bx},${by + h2} V${cy2 - h2 - 3}`), A2(`M${cx2},${cy2 + h2} V${dy - h2 - 3}`),
+            A2(`M${dx},${dy + h2} V${ey - h2 - 3}`), L2(dx + 10, (dy + ey) / 2 + 4, tx('no'), 'start'),
+            A2(`M${decR},${dy} H${runL - 3}`), L2((decR + runL) / 2, dy - 8, tx('yes')),
+            A2(`M${rx},${ry - h2} V${qy + h2 + 3}`), L2(rx + 8, (ry + qy) / 2 + 4, tx('lp_result'), 'start'),
+            A2(`M${recL},${qy} H${P.build[0] + P.build[2] + 3}`), L2((recL + P.build[0] + P.build[2]) / 2, qy - 8, tx('lp_next')));
+        } else {
+          g.append(
+            ar(`M${ax},${ay + 10} V${by - 10}`), ar(`M${bx},${by + 10} V${cy2 - 10}`), ar(`M${cx2},${cy2 + 10} V${dy - 10}`),
+            ar(`M${dx},${dy + 10} V${ey - 10}`), ar(`M${P.decide[0] + P.decide[2]},${dy} H${P.run[0]}`),
+            ar(`M${rx},${ry - 10} V${qy + 10}`), ar(`M${P.record[0]},${qy} H${P.build[0] + P.build[2]}`),
+            T_(P.run[0] - 8, dy - 4, tx('yes'), 'm2-yn', { 'text-anchor': 'end' }), T_(dx + 6, dy + (ey - dy) / 2 + 4, tx('no'), 'm2-yn'));
+        }
         els = {};
         Object.keys(P).forEach((k) => {
           const [x, y, ww] = P[k];
-          const e = s('g', { class: `m2-st${k === 'decide' ? ' dec' : ''}` },
-            s('rect', { x, y, width: ww, height: 20, rx: k === 'decide' ? 3 : 10 }), T_(x + ww / 2, y + 10.5, tx(`st_${k}`), 'm2-st-t'));
+          const e = s('g', { class: `m2-st${k === 'decide' ? ' dec' : ''}${G.wide ? ' m2-st-l' : ''}` },
+            s('rect', { x, y, width: ww, height: SH, rx: k === 'decide' ? 4 : SH / 2 }), T_(x + ww / 2, y + SH / 2 + 0.5, tx(`st_${k}`), 'm2-st-t'));
           els[k] = e; g.appendChild(e);
         });
         tok = s('circle', { class: 'm2-tok', r: 4.5 });
@@ -1831,15 +1856,17 @@
   /* Anatomy and Execution (approved reference Anatomy-wide.svg, our components at natural size):
      user on top; inside the agent, Runtime (two rows) above the Model group; resources on the right.
      Agent x 24–733; groups x 40–718; content x 56–706; headings start at x 65, leaving the left margin for the user wires. */
-  const VW_WIDE = 1057, VH_WIDE = 804;
+  // TASK 05.4: the Context grid (1280 wide) with generous gaps; a tall agent loop; the canvas scrolls.
+  const AW = (() => { const LH = 340, R1 = 253, R2 = R1 + LH + 72, RH = 290, RB = R2 + RH + 44, MT = RB + 45, MB = MT + 199, AB = MB + 25; return { LH, R1, R2, RH, RB, MT, MB, AB }; })();
+  const VW_WIDE = 1280, VH_WIDE = AW.AB + 30;
   const LAY_WIDE = over({
-    user: { x: 24, y: 13, w: 709, h: 64 },
-    agent: { x: 24, y: 99, w: 709, h: 692 },
-    runtime: { x: 40, y: 127, w: 678, h: 460 },
-    loop: { x: 56, y: 159, w: 317, h: 172 }, tools: { x: 388, y: 159, w: 317, h: 172 },
-    instr: { x: 56, y: 344, w: 170, h: 232 }, hist: { x: 241, y: 344, w: 465, h: 232 },
-    llm: { x: 40, y: 595, w: 678, h: 184 },
-    env: { x: 759, y: 127, w: 274, h: 280 }, storage: { x: 759, y: 424 },
+    user: { x: 25, y: 19, w: 858, h: 79 },
+    agent: { x: 25, y: 144, w: 858, h: AW.AB - 144 },
+    runtime: { x: 50, y: 193, w: 808, h: AW.RB - 193 },
+    loop: { x: 78, y: AW.R1, w: 338, h: AW.LH }, tools: { x: 493, y: AW.R1, w: 338, h: AW.LH },
+    instr: { x: 78, y: AW.R2, w: 210, h: AW.RH }, hist: { x: 328, y: AW.R2, w: 503, h: AW.RH },
+    llm: { x: 50, y: AW.MT, w: 808, h: 199 },
+    env: { x: 968, y: AW.R1, w: 288, h: 280 }, storage: { x: 968, y: AW.R2 + AW.RH / 2 - 82, w: 288, h: 164 },
   });
   /* Context (approved reference Context-*-spaced.svg, ×1.25): same frame as Anatomy, generous gaps.
      The canvas grows downward; the panels are tall enough for the longest input (A, F). */
@@ -1860,8 +1887,8 @@
   const WIRES_WIDE = ['req2', 'ans2', 'rec2', 'in2', 'sys2', 'out2', 'exec2', 'read2', 'res2', 'mem2'];
   const CORE = ['agent', 'runtime', 'user', 'llm', 'instr', 'hist'];
   const PERSP = [
-    { id: 'anatomy', show: [...CORE, 'loop', 'tools', 'env', 'storage'], wires: WIRES_WIDE, lay: LAY_WIDE, vw: VW_WIDE, vh: VH_WIDE },
-    { id: 'execution', show: [...CORE, 'loop', 'tools', 'env', 'storage'], wires: WIRES_WIDE, lay: LAY_WIDE, vw: VW_WIDE, vh: VH_WIDE },
+    { id: 'anatomy', show: [...CORE, 'loop', 'tools', 'env', 'storage'], wires: WIRES_WIDE, lay: LAY_WIDE, vw: VW_WIDE, vh: VH_WIDE, vy: 46, tall: true },
+    { id: 'execution', show: [...CORE, 'loop', 'tools', 'env', 'storage'], wires: WIRES_WIDE, lay: LAY_WIDE, vw: VW_WIDE, vh: VH_WIDE, vy: 46, tall: true },
     { id: 'context', show: ['agent', 'runtime', 'user', 'cxsel', 'cloop', 'ctools', 'chist', 'cxgap', 'minput', 'llm', 'env', 'cstore', 'cxres'],
       wires: ['cxreq', 'cxdel', 'cxrec', 'cxexec', 'cxread', 'cxmem', 'cxin', 'cxout'],
       lay: LAY_CX, vw: CXL.VW, vh: CXL.VH, vy: 46, tall: true },
@@ -1926,8 +1953,8 @@
   const LBL_CO = { user: [311, 200, 'c'], coord: [624, 298, 'c'], reader: [369, 672, 'c'], checker: [863, 672, 'c'], shared: [620, 612, 'c'], frep: [104, 504, 'c'], fpol: [1128, 504, 'c'] };
   // Anatomy / Execution (wide layout): labels sit on a free edge of each component.
   const LBL_AN = {
-    user: [745, 45, 'l'], loop: [214, 337, 'c'], tools: [546, 337, 'c'], instr: [140, 578, 'c'], hist: [440, 578, 'c'],
-    llm: [706, 609, 'r'], env: [1033, 127, 'r'], storage: [1033, 424, 'r'], agent: [733, 99, 'r'], runtime: [718, 127, 'r'],
+    user: [883, 121, 'r'], loop: [200, AW.R2 - 54, 'c'], tools: [662, AW.R2 - 54, 'c'], instr: [183, AW.R2 - 18, 'c'], hist: [580, AW.R2 - 18, 'c'],
+    llm: [450, AW.MB + 12, 'c'], env: [1256, AW.R1, 'r'], storage: [1256, AW.R2 + AW.RH / 2 - 82, 'r'], agent: [883, 144, 'r'], runtime: [858, 193, 'r'],
   };
   const LBL_CX = {
     user: [883, 121, 'r'], cloop: [200, 253 + CXL.LH + 18, 'c'], ctools: [662, 253 + CXL.LH + 18, 'c'],
@@ -1983,12 +2010,12 @@
       ['exec', 'loop.exec', 'tools.readL', 'exec'], ['read', 'tools.readR', 'env.file', 'exec'], ['res', 'tools.t', 'hist.b2'],
       ['mem', 'hist.r', 'storage.l', 'store'],
       // wide layout: the user wires run down the left margin; tools return results to "record result"
-      ['req2', 'user.bReq', 'loop.recv', 'data', (a, b) => [[a.x, 86], [49, 86], [49, b.y]]],
-      ['ans2', 'loop.deliver', 'user.bAns', 'data', (a, b) => [[32, a.y], [32, 82], [b.x, 82]]],
-      ['exec2', 'loop.exec', 'tools.exL', 'exec', (a, b) => [[383, a.y], [383, b.y]]],
-      ['res2', 'tools.resL', 'loop.recR', 'data', (a, b) => [[378, a.y], [378, b.y]]],
-      ['rec2', 'loop.bRec', 'hist.tRec'], ['read2', 'tools.readR', 'env.fileH', 'exec'], ['sys2', 'instr.rM', 'hist.lM'],
-      ['in2', 'hist.bIn', 'llm.iT'], ['out2', 'llm.oT', 'hist.bOut'], ['mem2', 'hist.rS', 'storage.lM', 'store'],
+      ['req2', 'user.bCx', 'loop.recv', 'data', (a, b) => [[a.x, 121], [62, 121], [62, b.y]]],
+      ['ans2', 'loop.deliver', 'user.bAns2', 'data', (a, b) => [[37, a.y], [37, 112], [b.x, 112]]],
+      ['exec2', 'loop.exec', 'tools.exA', 'exec', (a, b) => [[454, a.y], [454, b.y]]],
+      ['res2', 'tools.resA', 'loop.recR', 'data', (a, b) => [[440, a.y], [440, b.y]]],
+      ['rec2', 'loop.bRec2', 'hist.tRec2'], ['read2', 'tools.readR2', 'env.fileA', 'exec'], ['sys2', 'instr.rM', 'hist.lM'],
+      ['in2', 'hist.bIn2', 'llm.iT3'], ['out2', 'llm.oT3', 'hist.bOut2'], ['mem2', 'hist.rS', 'storage.lC', 'store'],
       ['g1', 'loop.exec', 'gate.l', 'exec'], ['g2', 'gate.r', 'tools.readL', 'exec'], ['g3', 'gate.b', 'approve.r', 'data', (a, b) => [[a.x, 674], [b.x + 34, 674], [b.x + 34, b.y]]],
       ['v1', 'env.t', 'verify.b'], ['v2', 'verify.l', 'hist.r2'],
       ['q', 'user.out', 'hist.l'], ['a', 'hist.l2', 'user.in'], ['sel', 'hist.r', 'minput.l'], ['send', 'minput.t', 'llm.in'],
@@ -2139,7 +2166,7 @@
       svg.style.aspectRatio = `${vw} / ${vh + vy}`;
       // In the wide layout the group headings line up at x 65, clear of the user wires in the margin.
       const cx = p.lay === LAY_CX;
-      S.c.get('agent').api.tagX(cx ? 69 : wide ? 41 : 14); S.c.get('runtime').api.tagX(cx ? 44 : wide ? 25 : 14);
+      S.c.get('agent').api.tagX(wide ? 69 : 14); S.c.get('runtime').api.tagX(wide ? 44 : 14);
       S.apply(p, instant);
       qEl.textContent = t(`q_${p.id}`);
       svg.setAttribute('aria-label', t('svgLabel', { p: t(`p_${p.id}`) }));
@@ -2203,7 +2230,7 @@
     const OUT1 = [{ text: 'tool_use', cls: 'call' }, { text: 'read_file', cls: 'call' }, { text: '{ "path": "report.txt" }', cls: 'call' }];
     const OUT2 = [{ text: 'text', cls: 'ans' }, ...wrap(`"${tx('a_text')}"`, 28).map((x) => ({ text: x, cls: 'ans' }))];
     const TERM0 = ['$ agent'];
-    const STAGE = { x: 420, y: 609 }; // where the runtime gathers a model input: the heading row of the Model group
+    const STAGE = { x: 560, y: AW.RB + 22 }; // where the runtime gathers a model input: between Runtime and Model
     // Whole lines: the terminal wraps them to its own width.
     const TERM_Q = ['$ agent', `> ${tx('q_text')}`];
     const TERM_QA = [...TERM_Q, { text: tx('a_text'), cls: 'ans' }];
