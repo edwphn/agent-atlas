@@ -366,3 +366,5 @@ body.m2-fullscreen #side, body.m2-fullscreen .topbar { display: none; }
 .m2-gap-s { font: 600 11.5px var(--font); fill: var(--text2); text-anchor: middle; dominant-baseline: central; }
 .m2-w-gap { stroke: var(--c-bad); stroke-width: 2; stroke-dasharray: 3 5; opacity: 0.8; }
 .m2-info-note { font: 500 12px var(--font); color: var(--c-eval); margin: 2px 0 6px; }
+/* An expanded history overlays its neighbours: never dimmed, so nothing shows through it. */
+.m2-svg.m2-focus .m2-c.open, .m2-svg.m2-hov .m2-c.open { opacity: 1 !important; filter: none !important; }

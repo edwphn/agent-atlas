@@ -270,6 +270,7 @@
 
       tag_agent: 'Agent · logical boundary',
       tag_runtime: 'Runtime · harness code',
+      tag_model: 'Model · inference',
       tag_llm_in: 'Input · this call',
       tag_llm_out: 'Output',
       tag_hist: 'Context · message history kept by the runtime',
@@ -496,23 +497,28 @@
       this.c.set(def.id, c);
       return c;
     }
+    /** A layout entry is either fitted (frames and resizable components redraw at w×h) or scaled by k. */
+    norm(c, L) {
+      if (c.frame || (c.resizable && !L.k)) return { x: L.x, y: L.y, w: L.w == null ? c.size[0] : L.w, h: L.h == null ? c.size[1] : L.h, fit: true };
+      return { x: L.x, y: L.y, k: L.k || (L.w ? L.w / c.size[0] : 1), fit: false };
+    }
     place(c, L) {
       c.lay = Object.assign({}, L);
-      if (c.frame || c.resizable) {
+      const draw = (w, h) => { if (c.api.resize && (c.drawnW !== w || c.drawnH !== h)) { c.drawnW = w; c.drawnH = h; c.api.resize(w, h); } };
+      if (L.fit) {
         c.el.setAttribute('transform', `translate(${L.x},${L.y})`);
-        if (c.api.resize && (c.drawnW !== L.w || c.drawnH !== L.h)) { c.drawnW = L.w; c.drawnH = L.h; c.api.resize(L.w, L.h); }
+        draw(L.w, L.h);
         return;
       }
-      const k = L.w ? L.w / c.size[0] : 1;
-      c.lay.k = k;
-      c.el.setAttribute('transform', `translate(${L.x},${L.y}) scale(${k})`);
+      if (c.resizable) draw(c.size[0], c.size[1]); // a scaled resizable component is drawn at its natural size
+      c.el.setAttribute('transform', `translate(${L.x},${L.y}) scale(${L.k})`);
     }
     port(ref) {
       const [id, p] = ref.split('.');
       const c = this.c.get(id), L = c.lay;
       let d = c.ports[p];
-      if (typeof d === 'function') d = d(L.w || c.size[0], L.h || c.size[1], c);
-      const k = c.frame || c.resizable ? 1 : (L.k || 1);
+      if (typeof d === 'function') d = L.fit ? d(L.w, L.h, c) : d(c.size[0], c.size[1], c);
+      const k = L.fit ? 1 : (L.k || 1);
       return { x: L.x + d[0] * k, y: L.y + d[1] * k, d: d[2] };
     }
     wire(id, from, to, kind, via) {
@@ -544,7 +550,7 @@
         const on = P.show.includes(id);
         c.el.classList.toggle('m2-off', !on);
         const L = P.lay[id];
-        if (L) targets.set(c, L);
+        if (L) targets.set(c, this.norm(c, L));
       });
       this.w.forEach((w, id) => w.el.classList.toggle('hid', !P.wires.includes(id)));
       const from = new Map();
@@ -553,7 +559,9 @@
         targets.forEach((L, c) => {
           const F = from.get(c), e = ease(p);
           const mix = (a, b) => (a == null || b == null ? b : a + (b - a) * e);
-          this.place(c, { x: mix(F.x, L.x), y: mix(F.y, L.y), w: mix(F.w, L.w), h: mix(F.h, L.h) });
+          // Same kind of layout: everything glides. Fitted ↔ scaled: the position glides, the size switches.
+          if (F.fit === L.fit) this.place(c, { x: mix(F.x, L.x), y: mix(F.y, L.y), w: mix(F.w, L.w), h: mix(F.h, L.h), k: mix(F.k, L.k), fit: L.fit });
+          else this.place(c, Object.assign({}, L, { x: mix(F.x, L.x), y: mix(F.y, L.y) }));
         });
         this.routeAll();
       };
@@ -567,7 +575,11 @@
       for (const w of this.w.values()) if (!w.el.classList.contains('hid') && w.a === b && w.b === a) return { w, rev: true };
       return null;
     }
-    center(id) { const c = this.c.get(id), L = c.lay, k = c.frame || c.resizable ? 1 : L.k || 1; return { x: L.x + ((L.w || c.size[0] * k) / 2), y: L.y + ((L.h || c.size[1] * k) / 2) }; }
+    center(id) {
+      const c = this.c.get(id), L = c.lay;
+      const w = L.fit ? L.w : c.size[0] * (L.k || 1), h = L.fit ? L.h : c.size[1] * (L.k || 1);
+      return { x: L.x + w / 2, y: L.y + h / 2 };
+    }
     /** A payload card: what travels between components. */
     card(o) {
       const fs = 12, hs = 9.5;
@@ -656,7 +668,7 @@
     }
     ping(id, role) {
       const c = this.c.get(id); if (!c || this.instant) return Promise.resolve();
-      const p = this.center(id), R = Math.max(c.size[0], c.size[1]) * (c.lay.k || 1) * 0.42;
+      const p = this.center(id), R = (c.lay.fit ? Math.max(c.lay.w, c.lay.h) : Math.max(c.size[0], c.size[1]) * (c.lay.k || 1)) * 0.42;
       const ring = s('circle', { class: `role-${role || c.role} m2-ping`, cx: p.x, cy: p.y, r: R });
       this.lFx.appendChild(ring);
       return this.clock.tween(350, (e) => { ring.setAttribute('r', R + e * 24); ring.setAttribute('opacity', 1 - e); })
@@ -682,105 +694,134 @@
     };
   }
 
+  /** The user's terminal. Narrow: person above a tall terminal. Wide (above the agent): person on the left, a shallow terminal. */
   const USER = {
-    id: 'user', role: 'human', size: [196, 214],
-    ports: { out: [196, 112, 'r'], in: [196, 176, 'r'] },
-    render(g, w, h) {
-      const head = s('g', { class: 'm2-person', transform: 'translate(20,14)' },
-        s('circle', { cx: 0, cy: 0, r: 7 }), s('path', { d: 'M-12,20 C-12,8 12,8 12,20 Z' }));
-      g.append(head, T_(42, 26, tx('tag_user'), 'm2-name'));
-      g.append(box(w, h - 44, 'm2-term', 10));
-      g.lastChild.setAttribute('y', 44);
-      const bar = s('g', { transform: 'translate(0,44)' },
-        s('path', { class: 'm2-term-bar', d: `M0,10 Q0,0 10,0 H${w - 10} Q${w},0 ${w},10 V20 H0 Z` }),
-        ...[12, 24, 36].map((x) => s('circle', { class: 'm2-term-dot', cx: x, cy: 10, r: 3.2 })),
-        T_(w / 2, 14, 'terminal', 'm2-term-title'));
-      const body = s('g');
-      g.append(bar, body);
-      let lines = [];
-      const draw = () => {
-        body.innerHTML = '';
-        lines.forEach((l, i) => body.appendChild(T_(10, 86 + i * 17, l.text, `m2-term-t${l.cls ? ` ${l.cls}` : ''}`)));
-      };
+    id: 'user', role: 'human', size: [196, 214], resizable: true,
+    ports: {
+      out: (W) => [W, 112, 'r'], in: (W) => [W, 176, 'r'],
+      // wide layout: request goes down to the loop, the answer comes up from it
+      bReq: (W, H) => [302, H, 'b'], bAns: (W, H) => [342, H, 'b'],
+    },
+    render(g, w0, h0) {
+      let W = w0, H = h0, lines = [];
+      const LH = 17;
+      function draw() {
+        g.innerHTML = '';
+        const wide = W > 400;
+        const tx0 = wide ? 112 : 0, ty0 = wide ? 0 : 44, tw0 = W - tx0, th0 = H - ty0;
+        const head = s('g', { class: 'm2-person', transform: wide ? 'translate(22,22)' : 'translate(20,14)' },
+          s('circle', { cx: 0, cy: 0, r: 7 }), s('path', { d: 'M-12,20 C-12,8 12,8 12,20 Z' }));
+        g.append(head, T_(wide ? 44 : 42, wide ? 34 : 26, tx('tag_user'), 'm2-name'));
+        const term = box(tw0, th0, 'm2-term', 10);
+        term.setAttribute('x', tx0); term.setAttribute('y', ty0);
+        const bar = s('g', { transform: `translate(${tx0},${ty0})` },
+          s('path', { class: 'm2-term-bar', d: `M0,10 Q0,0 10,0 H${tw0 - 10} Q${tw0},0 ${tw0},10 V20 H0 Z` }),
+          ...[12, 24, 36].map((x) => s('circle', { class: 'm2-term-dot', cx: x, cy: 10, r: 3.2 })),
+          T_(tw0 / 2, 14, wide ? 'terminal · $ agent' : 'terminal', 'm2-term-title'));
+        g.append(term, bar);
+        // Lines are wrapped to the current width; a shallow terminal shows the most recent ones.
+        const max = Math.max(12, Math.floor((tw0 - 20) / 7.3));
+        const rows = [];
+        lines.forEach((l) => {
+          if (wide && l.text === '$ agent') return;
+          const parts = wrap(l.text, max);
+          parts.forEach((t2, k) => rows.push({ text: (k ? '  ' : '') + t2, cls: l.cls }));
+        });
+        const fit = Math.max(1, Math.floor((th0 - 28) / LH));
+        rows.slice(-fit).forEach((l, k) => g.appendChild(T_(tx0 + 10, ty0 + 20 + 15 + k * LH, l.text, `m2-term-t${l.cls ? ` ${l.cls}` : ''}`)));
+      }
       const api = {
-        reset(list) { lines = (list || []).map((x) => (typeof x === 'string' ? { text: x } : x)); draw(); },
+        resize(w, h) { W = w; H = h; draw(); },
+        /** Logical lines; wrapping happens at draw time. */
+        reset(list) { lines = (list || []).map((x) => (typeof x === 'string' ? { text: x } : Object.assign({}, x))); draw(); },
         /** Typed text: appears character by character on the clock. */
         async type(r, prefix, text, cls) {
-          const rows = wrap(text, 24);
-          const base = lines.length;
-          rows.forEach((row, i) => lines.push({ text: (i ? '  ' : prefix) + '', cls }));
-          const full = rows.map((row, i) => (i ? '  ' : prefix) + row);
-          const total = full.reduce((a, x) => a + x.length, 0);
-          await r.tween(Math.min(1400, 40 * total) * SP(), (e) => {
-            let n = Math.round(total * e);
-            full.forEach((row, i) => { const take = Math.max(0, Math.min(row.length, n)); lines[base + i].text = row.slice(0, take); n -= row.length; });
-            draw();
-          });
+          const full = prefix + text, line = { text: '', cls };
+          lines.push(line);
+          await r.tween(Math.min(1400, 40 * full.length) * SP(), (e) => { line.text = full.slice(0, Math.round(full.length * e)); draw(); });
         },
       };
+      draw();
       return api;
     },
   };
 
+  /** The model: input tray, the LLM chip (fixed size), output tray. Extra width goes to the trays. */
   const LLM = {
-    id: 'llm', role: 'orch', size: [560, 156],
-    ports: { in: [116, 156, 'b'], out: [446, 156, 'b'], inL: [0, 92, 'l'] },
-    render(g, w, h) {
-      g.append(box(w, h, 'm2-llm', 16));
-      const tray = (x, label) => {
+    id: 'llm', role: 'orch', size: [560, 156], resizable: true,
+    ports: {
+      in: (W) => [10 + (W - 136) / 4, 156, 'b'], out: (W) => [W - 10 - (W - 136) / 4, 156, 'b'], inL: () => [0, 92, 'l'],
+      // wide layout, Runtime above: instructions and history enter the input tray, the output goes up to the history
+      sT: () => [180, 0, 't'], iT: () => [286, 0, 't'], oT: (W) => [W - 132, 0, 't'],
+    },
+    render(g, w0, h0) {
+      let W = w0, H = h0, lastIn = [], lastOut = [], req = null, res = null, outKind = null, callN = null, isBusy = false;
+      let ti, to, core, call;
+      const tray = (x, tw2, label) => {
         const tg = s('g', { class: 'm2-tray', transform: `translate(${x},12)` });
-        const r = box(212, h - 24, 'm2-tray-r', 10);
-        tg.append(r, tag(10, 17, label));
+        tg.append(box(tw2, H - 24, 'm2-tray-r', 10), tag(10, 17, label));
         const lines = s('g');
         tg.appendChild(lines);
         g.appendChild(tg);
-        return { tg, r, lines };
+        return { tg, lines, chars: Math.max(12, Math.floor((tw2 - 20) / 7.25)) };
       };
-      const ti = tray(10, tx('tag_llm_in')), to = tray(338, tx('tag_llm_out'));
-      const core = s('g', { class: 'm2-core', transform: `translate(${w / 2},${h / 2})` });
-      const pins = s('g', { class: 'm2-pins' });
-      for (let i = -3; i <= 3; i++) {
-        pins.append(s('line', { x1: i * 9, y1: -52, x2: i * 9, y2: -44 }), s('line', { x1: i * 9, y1: 44, x2: i * 9, y2: 52 }));
-      }
-      core.append(pins, s('rect', { class: 'm2-core-r', x: -50, y: -44, width: 100, height: 88, rx: 10 }),
-        T_(0, -8, 'LLM', 'm2-core-t'), T_(0, 12, tx('core_sub'), 'm2-core-s'), T_(0, 28, tx('core_note'), 'm2-core-n'));
-      const call = T_(w / 2, h - 2, '', 'm2-callno');
-      // Direction arrows: input → core → output.
-      const arr = (x) => s('path', { class: 'm2-flow', d: `M${x},${h / 2} l10,0 m-4,-4 l4,4 l-4,4` });
-      g.append(core, arr(224), arr(326), call);
       const fill = (t2, list) => {
         t2.lines.innerHTML = '';
         const all = list || [], max = 6;
         const shown = all.length > max ? all.slice(0, max - 1) : all;
-        shown.forEach((l, i) => t2.lines.appendChild(T_(10, 38 + i * 16, clip(l.text || l, 29), `m2-tray-t${l.cls ? ` ${l.cls}` : ''}`)));
+        shown.forEach((l, i) => t2.lines.appendChild(T_(10, 38 + i * 16, clip(l.text || l, t2.chars), `m2-tray-t${l.cls ? ` ${l.cls}` : ''}`)));
         if (all.length > max) t2.lines.appendChild(T_(10, 38 + (max - 1) * 16, tx('more_n', { n: all.length - max + 1 }), 'm2-tray-t more'));
       };
-      let lastIn = [], lastOut = [], req = null, res = null;
-      return {
-        setIn(list, n) { lastIn = list || []; fill(ti, list); ti.tg.classList.toggle('full', !!(list && list.length)); call.textContent = n ? tx('call_n', { n }) : ''; },
-        setOut(list, kind) { lastOut = list || []; fill(to, list); to.tg.classList.toggle('full', !!(list && list.length)); to.tg.classList.toggle('dashed', kind === 'call'); },
+      function draw() {
+        g.innerHTML = '';
+        g.append(box(W, H, 'm2-llm', 16));
+        const trW = (W - 136) / 2;
+        ti = tray(10, trW, tx('tag_llm_in')); to = tray(W - 10 - trW, trW, tx('tag_llm_out'));
+        core = s('g', { class: 'm2-core', transform: `translate(${W / 2},${H / 2})` });
+        const pins = s('g', { class: 'm2-pins' });
+        for (let i = -3; i <= 3; i++) pins.append(s('line', { x1: i * 9, y1: -52, x2: i * 9, y2: -44 }), s('line', { x1: i * 9, y1: 44, x2: i * 9, y2: 52 }));
+        core.append(pins, s('rect', { class: 'm2-core-r', x: -50, y: -44, width: 100, height: 88, rx: 10 }),
+          T_(0, -6, 'LLM', 'm2-core-t'), T_(0, 18, tx('core_note'), 'm2-core-n'));
+        call = T_(W / 2, H - 2, '', 'm2-callno');
+        // Direction arrows: input → core → output.
+        const arr = (x) => s('path', { class: 'm2-flow', d: `M${x},${H / 2} l10,0 m-4,-4 l4,4 l-4,4` });
+        g.append(core, arr(12 + trW), arr(W - 22 - trW), call);
+        api.setIn(lastIn, callN); api.setOut(lastOut, outKind); api.busy(isBusy);
+      }
+      const api = {
+        resize(w, h) { W = w; H = h; draw(); },
+        setIn(list, n) { lastIn = list || []; callN = n; fill(ti, list); ti.tg.classList.toggle('full', !!(list && list.length)); call.textContent = n ? tx('call_n', { n }) : ''; },
+        setOut(list, kind) { lastOut = list || []; outKind = kind; fill(to, list); to.tg.classList.toggle('full', !!(list && list.length)); to.tg.classList.toggle('dashed', kind === 'call'); },
         /** Everything in both trays, untruncated (shown in the explanation card). */
         get full() { return { in: lastIn.map((l) => l.text || l), out: lastOut.map((l) => l.text || l), req, res }; },
         /** The complete simulated request and response (Context). */
         setRequest(q, a) { req = q; res = a; },
-        busy(on) { core.classList.toggle('busy', !!on); },
+        busy(on) { isBusy = !!on; core.classList.toggle('busy', isBusy); },
       };
+      draw();
+      return api;
     },
   };
 
+  /** Instructions document; text wraps to the width. */
   const INSTR = {
-    id: 'instr', role: 'state', size: [170, 232],
-    ports: { t: [85, 0, 't'], r: [170, 116, 'r'] },
-    render(g, w, h) {
-      const f = 16;
-      g.append(s('path', { class: 'm2-doc', d: `M0,10 Q0,0 10,0 H${w - f} L${w},${f} V${h - 10} Q${w},${h} ${w - 10},${h} H10 Q0,${h} 0,${h - 10} Z` }),
-        s('path', { class: 'm2-doc-fold', d: `M${w - f},0 V${f} H${w}` }),
-        tag(12, 22, tx('tag_instr')), T_(12, 42, 'CLAUDE.md', 'm2-file'));
-      wrap(tx('instr_text'), 21).forEach((l, i) => g.appendChild(T_(12, 66 + i * 17, l, 'm2-doc-t')));
-      return {};
+    id: 'instr', role: 'state', size: [170, 232], resizable: true,
+    ports: { t: () => [85, 0, 't'], r: (W) => [W, 116, 'r'], bS: (W, H) => [180, H, 'b'] },
+    render(g, w0, h0) {
+      let W = w0, H = h0;
+      function draw() {
+        g.innerHTML = '';
+        const f = 16;
+        g.append(s('path', { class: 'm2-doc', d: `M0,10 Q0,0 10,0 H${W - f} L${W},${f} V${H - 10} Q${W},${H} ${W - 10},${H} H10 Q0,${H} 0,${H - 10} Z` }),
+          s('path', { class: 'm2-doc-fold', d: `M${W - f},0 V${f} H${W}` }),
+          tag(12, 22, tx('tag_instr')), T_(12, 42, 'CLAUDE.md', 'm2-file'));
+        const fit = Math.floor((H - 66) / 17) + 1;
+        wrap(tx('instr_text'), Math.max(14, Math.floor((W - 24) / 7.1))).slice(0, fit).forEach((l, i) => g.appendChild(T_(12, 66 + i * 17, l, 'm2-doc-t')));
+      }
+      draw();
+      return { resize(w, h) { W = w; H = h; draw(); } };
     },
   };
-
   const ROW_ROLE = { system: 'state', user: 'human', assistant: 'orch', tool: 'tool', memory: 'state', summary: 'work', earlier: 'state', instructions: 'state', tools: 'tool', missing: 'bad', task: 'orch', message: 'human', result: 'work', verdict: 'ok' };
   // Row availability: stored only (none), selected for the input, not sent, discarded, not loaded.
   const STATE_TAG = { sent: 't_sent', unsent: 't_unsent', lost: 't_lost', absent: 't_absent' };
@@ -817,6 +858,8 @@
     ports: {
       t: () => [120, 0, 't'], t2: (W) => [W < 400 ? W - 40 : W - 136, 0, 't'], b: (W, H) => [30, H, 'b'], b2: (W, H) => [195, H, 'b'], b3: (W, H) => [W / 2, H, 'b'],
       r: (W) => [W, 64, 'r'], r2: (W) => [W, 150, 'r'], l: () => [0, 110, 'l'], l2: () => [0, 170, 'l'],
+      // wide layout: loop and tools above, the model below, storage to the right
+      tRec: () => [139, 0, 't'], tRes: () => [391, 0, 't'], bIn: (W, H) => [45, H, 'b'], bOut: (W, H) => [W - 132, H, 'b'], rS: (W) => [W, 126, 'r'],
     },
     render(g, w0, h0) {
       let W = w0, H = h0, data = [], open = false, title = tx('tag_hist');
@@ -1136,58 +1179,83 @@
     },
   };
 
+  /** Function cards; they stretch to the width and spread over the height. */
+  const toolsGeo = (H) => { const step = (H - 32) / 3, ch = Math.min(39, step - 5); return { step, ch }; };
   const TOOLS = {
-    id: 'tools', role: 'tool', size: [250, 164],
-    ports: { readL: [0, 49, 'l'], readR: [250, 49, 'r'], t: [125, 0, 't'] },
-    render(g, w) {
-      g.append(box(w, 164, 'm2-box', 12), tag(12, 20, tx('tag_tools')));
+    id: 'tools', role: 'tool', size: [250, 164], resizable: true,
+    ports: {
+      readL: (W, H) => [0, 30 + toolsGeo(H).ch / 2, 'l'], readR: (W, H) => [W, 30 + toolsGeo(H).ch / 2, 'r'], t: (W) => [W / 2, 0, 't'],
+      bRes: (W, H) => [200, H, 'b'],
+    },
+    render(g, w0, h0) {
+      let W = w0, H = h0, allowed = null, offered = false;
       const FN = [['read', 'read_file(path)', 'fn_read'], ['write', 'write_file(path, text)', 'fn_write'], ['run', 'run_command(cmd)', 'fn_run']];
+      const st8 = { read: null, write: null, run: null }, pr = { read: 0, write: 0, run: 0 };
       const cards = {};
-      FN.forEach(([k, sig, d], i) => {
-        const cg = s('g', { class: 'm2-fn', transform: `translate(8,${30 + i * 44})` });
-        const st = T_(w - 24, 15, '', 'm2-fn-st');
-        const prog = s('rect', { class: 'm2-fn-prog', x: 0, y: 36, height: 3, width: 0, rx: 1.5 });
-        cg.append(s('rect', { class: 'm2-fn-r', x: 0, y: 0, width: w - 16, height: 39, rx: 8 }),
-          T_(10, 16, sig, 'm2-fn-sig'), T_(10, 31, tx(d), 'm2-fn-d'), st, prog);
-        g.appendChild(cg);
-        cards[k] = { cg, st, prog };
-      });
-      return {
-        set(k, state) {
-          const c = cards[k];
-          ['offered', 'running', 'done', 'reading'].forEach((x) => c.cg.classList.toggle(x, x === state));
-          c.st.textContent = state ? tx(`s_${state}`) : '';
-          c.prog.setAttribute('width', state === 'done' ? w - 16 : 0);
-        },
-        prog(k, p) { cards[k].prog.setAttribute('width', (w - 16) * p); },
-        offer(on) { Object.keys(cards).forEach((k) => cards[k].cg.classList.toggle('offered', !!on)); },
+      function draw() {
+        g.innerHTML = '';
+        g.append(box(W, H, 'm2-box', 12), tag(12, 20, tx('tag_tools')));
+        const { step, ch } = toolsGeo(H);
+        FN.forEach(([k, sig, d], i) => {
+          const cg = s('g', { class: 'm2-fn', transform: `translate(8,${30 + i * step})` });
+          const st = T_(W - 24, 15, '', 'm2-fn-st');
+          const prog = s('rect', { class: 'm2-fn-prog', x: 0, y: ch - 3, height: 3, width: 0, rx: 1.5 });
+          cg.append(s('rect', { class: 'm2-fn-r', x: 0, y: 0, width: W - 16, height: ch, rx: 8 }),
+            T_(10, 16, sig, 'm2-fn-sig'), T_(10, 31, tx(d), 'm2-fn-d'), st, prog);
+          g.appendChild(cg);
+          cards[k] = { cg, st, prog };
+        });
+        paint();
+      }
+      function paint() {
+        g.classList.toggle('m2-disabled', !!allowed && !allowed.length);
+        Object.keys(cards).forEach((k) => {
+          const c = cards[k], off = !!allowed && !allowed.includes(k), state = st8[k];
+          ['offered', 'running', 'done', 'reading'].forEach((x) => c.cg.classList.toggle(x, x === state || (x === 'offered' && offered && !state)));
+          c.cg.classList.toggle('off', off);
+          c.st.textContent = off ? tx('s_off') : state ? tx(`s_${state}`) : '';
+          c.prog.setAttribute('width', state === 'done' ? W - 16 : (W - 16) * pr[k]);
+        });
+      }
+      const api = {
+        resize(w, h) { W = w; H = h; draw(); },
+        set(k, state) { st8[k] = state; pr[k] = 0; paint(); },
+        prog(k, p) { pr[k] = p; paint(); },
+        offer(on) { offered = !!on; paint(); },
         /** File access switched off for an experiment: the functions are not offered to the model. */
-        disable(on) { this.allow(on ? [] : null); },
+        disable(on) { api.allow(on ? [] : null); },
         /** Which functions this experiment offers: null = all, [] = none, ['read'] = read_file only. */
-        allow(keys) {
-          g.classList.toggle('m2-disabled', !!keys && !keys.length);
-          Object.keys(cards).forEach((k) => {
-            const off = !!keys && !keys.includes(k);
-            cards[k].cg.classList.toggle('off', off);
-            cards[k].st.textContent = off ? tx('s_off') : '';
-          });
-        },
-        reset() { Object.keys(cards).forEach((k) => this.set(k, null)); this.disable(false); },
+        allow(keys) { allowed = keys; paint(); },
+        reset() { Object.keys(st8).forEach((k) => { st8[k] = null; pr[k] = 0; }); offered = false; allowed = null; paint(); },
       };
+      draw();
+      return api;
     },
   };
 
   const FILE = ['Sales: 120', 'Costs: 80', 'Profit: 40'];
   const ENV = {
-    id: 'env', role: 'tool', size: [274, 280],
-    ports: { file: [0, 92, 'l'], t: [137, 0, 't'] },
-    render(g, w, h) {
+    id: 'env', role: 'tool', size: [274, 280], resizable: true,
+    ports: { file: () => [0, 92, 'l'], t: () => [137, 0, 't'] },
+    render(g, w, h0) {
+      let lines = [], state = { hl: -1, all: false, fact: false };
+      const api = {
+        resize(w2, h2) { h0 = h2; draw(); },
+        hl(i) { state.hl = i; lines.forEach((l, j) => l.classList.toggle('on', j === i)); },
+        all(on) { state.all = !!on; lines.forEach((l) => l.classList.toggle('read', !!on)); },
+        /** Mark the line that holds the fact (Costs: 80). */
+        fact(on) { state.fact = !!on; lines[1].classList.toggle('m2-hasfact', !!on); },
+        reset() { api.hl(-1); api.all(false); api.fact(false); },
+      };
+      function draw() {
+      g.innerHTML = '';
+      const h = h0;
       g.append(box(w, h, 'm2-box', 12), tag(12, 20, tx('tag_env')));
       const f = s('g', { class: 'm2-file', transform: 'translate(12,34)' });
       f.append(s('rect', { class: 'm2-file-r', x: 0, y: 0, width: w - 24, height: 118, rx: 8 }),
         s('path', { class: 'm2-file-bar', d: `M0,8 Q0,0 8,0 H${w - 32} Q${w - 24},0 ${w - 24},8 V24 H0 Z` }),
         T_(10, 16.5, '▤ workspace/report.txt', 'm2-file-n'));
-      const lines = FILE.map((l, i) => {
+      lines = FILE.map((l, i) => {
         const lg = s('g', { class: 'm2-line', transform: `translate(0,${36 + i * 26})` },
           s('rect', { class: 'm2-line-hl', x: 4, y: 0, width: w - 32, height: 22, rx: 4 }),
           T_(16, 15, String(i + 1), 'm2-ln'), T_(38, 15, l, 'm2-line-t'),
@@ -1195,17 +1263,13 @@
         f.appendChild(lg);
         return lg;
       });
-      g.append(f,
-        T_(16, 184, `▤ ${tx('env_src')}`, 'm2-res'),
-        T_(16, 212, `$ ${tx('env_shell')}`, 'm2-res'),
-        T_(16, 240, `◍ ${tx('env_api')}`, 'm2-res'));
-      return {
-        hl(i) { lines.forEach((l, j) => l.classList.toggle('on', j === i)); },
-        all(on) { lines.forEach((l) => l.classList.toggle('read', !!on)); },
-        /** Mark the line that holds the fact (Costs: 80). */
-        fact(on) { lines[1].classList.toggle('m2-hasfact', !!on); },
-        reset() { this.hl(-1); this.all(false); this.fact(false); },
-      };
+      // Other resources: a column when there is height, two short rows when the box is shallow.
+      if (h >= 240) g.append(f, T_(16, 184, `▤ ${tx('env_src')}`, 'm2-res'), T_(16, 212, `$ ${tx('env_shell')}`, 'm2-res'), T_(16, 240, `◍ ${tx('env_api')}`, 'm2-res'));
+      else g.append(f, T_(16, 174, `▤ ${tx('env_src')}`, 'm2-res'), T_(170, 174, `$ ${tx('env_shell')}`, 'm2-res'), T_(16, 196, `◍ ${tx('env_api')}`, 'm2-res'));
+      api.hl(state.hl); api.all(state.all); api.fact(state.fact);
+      }
+      draw();
+      return api;
     },
   };
 
@@ -1243,44 +1307,63 @@
     },
   };
 
-  // Loop stations in local coordinates: [x, y, w].
+  // Loop stations in local coordinates at the natural size 240×172: [x, y, w]. Larger boxes spread them proportionally.
   const ST = { recv: [10, 34, 108], build: [10, 62, 108], call: [10, 90, 108], decide: [10, 118, 108], deliver: [10, 146, 108], run: [134, 118, 96], record: [134, 62, 96] };
   const LOOP = {
-    id: 'loop', role: 'code', size: [240, 172],
-    ports: { recv: [0, 44, 'l'], deliver: [0, 156, 'l'], exec: [240, 128, 'r'], t: [216, 0, 't'] },
-    render(g, w, h) {
-      g.append(box(w, h, 'm2-box', 12), tag(12, 20, tx('tag_loop')));
-      const mid = (k) => { const [x, y, ww] = ST[k]; return [x + ww / 2, y + 10]; };
-      const ar = (d) => s('path', { class: 'm2-ctl', d });
-      const [bx, by] = mid('build'), [cx2, cy2] = mid('call'), [dx, dy] = mid('decide'), [rx, ry] = mid('run'), [qx, qy] = mid('record'), [ex, ey] = mid('deliver'), [ax, ay] = mid('recv');
-      g.append(
-        ar(`M${ax},${ay + 10} V${by - 10}`), ar(`M${bx},${by + 10} V${cy2 - 10}`), ar(`M${cx2},${cy2 + 10} V${dy - 10}`),
-        ar(`M${dx},${dy + 10} V${ey - 10}`), ar(`M${ST.decide[0] + ST.decide[2]},${dy} H${ST.run[0]}`),
-        ar(`M${rx},${ry - 10} V${qy + 10}`), ar(`M${ST.record[0]},${qy} H${ST.build[0] + ST.build[2]}`),
-        T_(ST.run[0] - 8, dy - 4, tx('yes'), 'm2-yn', { 'text-anchor': 'end' }), T_(dx + 6, dy + 22, tx('no'), 'm2-yn'));
-      const els = {};
-      Object.keys(ST).forEach((k) => {
-        const [x, y, ww] = ST[k];
-        const e = s('g', { class: `m2-st${k === 'decide' ? ' dec' : ''}` },
-          s('rect', { x, y, width: ww, height: 20, rx: k === 'decide' ? 3 : 10 }), T_(x + ww / 2, y + 10.5, tx(`st_${k}`), 'm2-st-t'));
-        els[k] = e; g.appendChild(e);
-      });
-      const tok = s('circle', { class: 'm2-tok', r: 4.5, cx: ax - 46, cy: ay });
-      g.appendChild(tok);
-      let at = null;
+    id: 'loop', role: 'code', size: [240, 172], resizable: true,
+    ports: {
+      recv: (W, H) => [0, 44 * H / 172, 'l'], deliver: (W, H) => [0, 156 * H / 172, 'l'], exec: (W, H) => [W, 128 * H / 172, 'r'], t: (W) => [W * 0.9, 0, 't'],
+      // wide layout: the user terminal is above, the history below
+      inT: () => [270, 0, 't'], outT: () => [310, 0, 't'], bRec: (W, H) => [380, H, 'b'],
+    },
+    render(g, w0, h0) {
+      let W = w0, H = h0, at = null, els = {}, tok, shown = false, P = {};
+      const geo = () => {
+        const sx = W / 240, sy = H / 172, o = {};
+        Object.keys(ST).forEach((k) => { const [x, y, ww] = ST[k]; o[k] = [x * sx, y * sy, ww * sx]; });
+        return o;
+      };
+      const mid = (k) => { const [x, y, ww] = P[k]; return [x + ww / 2, y + 10]; };
+      const pos = (k) => { const [, y] = mid(k); return [P[k][0] - 6, y]; };
+      function draw() {
+        g.innerHTML = '';
+        P = geo();
+        g.append(box(W, H, 'm2-box', 12), tag(12, 20, tx('tag_loop')));
+        const ar = (d) => s('path', { class: 'm2-ctl', d });
+        const [bx, by] = mid('build'), [cx2, cy2] = mid('call'), [dx, dy] = mid('decide'), [rx, ry] = mid('run'), [qx, qy] = mid('record'), [ex, ey] = mid('deliver'), [ax, ay] = mid('recv');
+        g.append(
+          ar(`M${ax},${ay + 10} V${by - 10}`), ar(`M${bx},${by + 10} V${cy2 - 10}`), ar(`M${cx2},${cy2 + 10} V${dy - 10}`),
+          ar(`M${dx},${dy + 10} V${ey - 10}`), ar(`M${P.decide[0] + P.decide[2]},${dy} H${P.run[0]}`),
+          ar(`M${rx},${ry - 10} V${qy + 10}`), ar(`M${P.record[0]},${qy} H${P.build[0] + P.build[2]}`),
+          T_(P.run[0] - 8, dy - 4, tx('yes'), 'm2-yn', { 'text-anchor': 'end' }), T_(dx + 6, dy + (ey - dy) / 2 + 4, tx('no'), 'm2-yn'));
+        els = {};
+        Object.keys(P).forEach((k) => {
+          const [x, y, ww] = P[k];
+          const e = s('g', { class: `m2-st${k === 'decide' ? ' dec' : ''}` },
+            s('rect', { x, y, width: ww, height: 20, rx: k === 'decide' ? 3 : 10 }), T_(x + ww / 2, y + 10.5, tx(`st_${k}`), 'm2-st-t'));
+          els[k] = e; g.appendChild(e);
+        });
+        tok = s('circle', { class: 'm2-tok', r: 4.5 });
+        g.appendChild(tok);
+        put(at);
+        if (at) { const [x, y] = pos(at); tok.setAttribute('cx', x); tok.setAttribute('cy', y); }
+        tok.style.opacity = shown && at ? 1 : 0;
+      }
       const put = (k) => { Object.keys(els).forEach((x) => els[x].classList.toggle('on', x === k)); at = k; };
-      const pos = (k) => { const [x, y] = mid(k); return [ST[k][0] - 6, y]; };
-      return {
-        reset() { put(null); tok.style.opacity = 0; },
-        set(k) { put(k); const [x, y] = pos(k); tok.setAttribute('cx', x); tok.setAttribute('cy', y); tok.style.opacity = k ? 1 : 0; },
+      const api = {
+        resize(w, h) { W = w; H = h; draw(); },
+        reset() { put(null); shown = false; tok.style.opacity = 0; },
+        set(k) { put(k); shown = !!k; if (k) { const [x, y] = pos(k); tok.setAttribute('cx', x); tok.setAttribute('cy', y); } tok.style.opacity = k ? 1 : 0; },
         /** Control token moves to a station. */
         async go(r, k) {
           const from = at ? pos(at) : pos(k), to = pos(k);
-          tok.style.opacity = 1;
+          shown = true; tok.style.opacity = 1;
           await r.tween(260 * SP(), (e) => { tok.setAttribute('cx', from[0] + (to[0] - from[0]) * e); tok.setAttribute('cy', from[1] + (to[1] - from[1]) * e); });
           put(k);
         },
       };
+      draw();
+      return api;
     },
   };
 
@@ -1384,16 +1467,30 @@
     shared: { x: 564, y: 476 }, gap: { x: 541, y: 440 }, frep: { x: 6, y: 340 }, fpol: { x: 1030, y: 340 },
   };
   const over = (o) => Object.assign({}, LAY, o);
+  /* Anatomy and Execution: user on top; inside the agent, Runtime (two rows) above Model; resources on the right.
+     Grid: agent x 12–924; groups x 28–908; content x 44–892 (848 wide, 16 gaps). */
+  const VH_WIDE = 788;
+  const LAY_WIDE = over({
+    user: { x: 12, y: 8, w: 912, h: 70 },
+    agent: { x: 12, y: 90, w: 912, h: 686 },
+    runtime: { x: 28, y: 120, w: 880, h: 440 },
+    loop: { x: 44, y: 150, w: 416, h: 172 }, tools: { x: 476, y: 150, w: 416, h: 172 },
+    instr: { x: 44, y: 334, w: 225, h: 212 }, hist: { x: 285, y: 334, w: 607, h: 212 },
+    modelf: { x: 28, y: 572, w: 880, h: 192 },
+    llm: { x: 44, y: 602, w: 848, h: 148 },
+    env: { x: 950, y: 150, w: 274, h: 206 }, storage: { x: 950, y: 370 },
+  });
+  const WIRES_WIDE = ['req2', 'ans2', 'rec2', 'in2', 'sys2', 'out2', 'exec2', 'read2', 'res2', 'mem2'];
   const CORE = ['agent', 'runtime', 'user', 'llm', 'instr', 'hist'];
   const PERSP = [
-    { id: 'anatomy', show: [...CORE, 'loop', 'tools', 'env', 'storage'], wires: ['req', 'ans', 'rec', 'in', 'sys', 'out', 'exec', 'read', 'res', 'mem'], lay: LAY },
-    { id: 'execution', show: [...CORE, 'loop', 'tools', 'env', 'storage'], wires: ['req', 'ans', 'rec', 'in', 'sys', 'out', 'exec', 'read', 'res', 'mem'], lay: LAY },
+    { id: 'anatomy', show: [...CORE, 'modelf', 'loop', 'tools', 'env', 'storage'], wires: WIRES_WIDE, lay: LAY_WIDE, vh: VH_WIDE },
+    { id: 'execution', show: [...CORE, 'modelf', 'loop', 'tools', 'env', 'storage'], wires: WIRES_WIDE, lay: LAY_WIDE, vh: VH_WIDE },
     { id: 'context', show: ['agent', 'runtime', 'user', 'llm', 'hist', 'minput', 'tools', 'env', 'storage', 'result'],
       wires: ['q', 'a', 'sel', 'send', 'out', 'mret', 'x1', 'read'],
-      lay: over({ hist: { x: 254, y: 236, w: 320, h: 414 }, minput: { x: 590, y: 236, w: 316, h: 290 }, tools: { x: 590, y: 540, w: 175 } }) },
+      lay: over({ hist: { x: 254, y: 236, w: 320, h: 414 }, minput: { x: 590, y: 236, w: 316, h: 290 }, tools: { x: 590, y: 540, k: 0.7 } }) },
     { id: 'coordination', show: ['user', 'coord', 'reader', 'checker', 'frep', 'fpol', 'shared', 'gap', 'cres'],
       wires: ['u2c', 'c2u', 'c2r', 'r2c', 'c2k', 'k2c', 'rf', 'kf', 'r2k', 'r2s', 's2k', 'gapL', 'gapR'],
-      lay: over({ user: { x: 236, y: 20, w: 150 } }) },
+      lay: over({ user: { x: 236, y: 20, k: 150 / 196 } }) },
     { id: 'lifecycle', show: [...CORE, 'storage', 'timeline'], wires: ['in', 'sys', 'out', 'mem'],
       lay: over({ agent: { x: 222, y: 8, w: 712, h: 496 }, runtime: { x: 238, y: 200, w: 680, h: 288 } }) },
     { id: 'control', show: [...CORE, 'loop', 'tools', 'env', 'gate', 'approve', 'verify', 'stop', 'sandbox'],
@@ -1429,7 +1526,7 @@
     minput: [['ch', 'ctxcost'], ['lab', 'ctxcost']],
     result: [['ch', 'memory', 'memory']],
   };
-  const INFO = { hist: 'ctx', w0: 'w', w1: 'w', w2: 'w' };
+  const INFO = { hist: 'ctx', w0: 'w', w1: 'w', w2: 'w', modelf: 'llm' };
   /**
    * Context experiments: four variables, and related scenarios differ in exactly one.
    * B→C: memory, D→E: compaction, B→F: tools. Read by the checks in the smoke tooling.
@@ -1450,6 +1547,11 @@
   };
   // Context perspective: the history sits on the left, the model input on the right.
   const LBL_CO = { user: [311, 200, 'c'], coord: [624, 298, 'c'], reader: [369, 672, 'c'], checker: [863, 672, 'c'], shared: [620, 612, 'c'], frep: [104, 504, 'c'], fpol: [1128, 504, 'c'] };
+  // Anatomy / Execution (wide layout): labels sit on a free edge of each component.
+  const LBL_AN = {
+    user: [936, 43, 'l'], loop: [452, 309, 'r'], tools: [884, 150, 'r'], instr: [261, 334, 'r'], hist: [588, 546, 'c'],
+    llm: [884, 587, 'r'], env: [1224, 150, 'r'], storage: [1224, 370, 'r'], agent: [916, 90, 'r'], runtime: [900, 120, 'r'], modelf: [900, 572, 'r'],
+  };
   const LBL_CX = { hist: [574, 222, 'r'], minput: [906, 540, 'r'], tools: [906, 600, 'r'] };
 
   /* ------------------------------------------------------------------ */
@@ -1485,7 +1587,7 @@
     // The real scenario is set at the end, once everything it uses exists.
     const player = V.player(playerHost, { observe: stage, autoplay: false, queueSteps: true, steps: 0, run: async () => {} });
     const S = new Scene(svg, player.clock);
-    [frameComp('agent', 'orch', tx('tag_agent'), true), frameComp('runtime', 'code', tx('tag_runtime')), frameComp('sandbox', 'code', t('tag_sandbox'), true),
+    [frameComp('agent', 'orch', tx('tag_agent'), true), frameComp('runtime', 'code', tx('tag_runtime')), frameComp('modelf', 'orch', tx('tag_model')), frameComp('sandbox', 'code', t('tag_sandbox'), true),
       USER, LLM, INSTR, HIST, MINPUT, RESULT, LOOP, TOOLS, ENV, STORAGE, GATE, STOP,
       roundComp('approve', 'human', '?', 56, 'n_approve'), roundComp('verify', 'eval', '✓', 64, 'n_verify'),
       worker(0), worker(1), worker(2), TIMELINE, CHART,
@@ -1499,6 +1601,9 @@
       ['in', 'hist.t', 'llm.in'], ['sys', 'instr.t', 'llm.inL'], ['out', 'llm.out', 'hist.t2'],
       ['exec', 'loop.exec', 'tools.readL', 'exec'], ['read', 'tools.readR', 'env.file', 'exec'], ['res', 'tools.t', 'hist.b2'],
       ['mem', 'hist.r', 'storage.l', 'store'],
+      ['req2', 'user.bReq', 'loop.inT'], ['ans2', 'loop.outT', 'user.bAns'], ['rec2', 'loop.bRec', 'hist.tRec'],
+      ['exec2', 'loop.exec', 'tools.readL', 'exec', (a, b) => [[a.x + 8, a.y], [a.x + 8, b.y]]], ['read2', 'tools.readR', 'env.file', 'exec'], ['res2', 'tools.bRes', 'hist.tRes'],
+      ['sys2', 'instr.bS', 'llm.sT'], ['in2', 'hist.bIn', 'llm.iT'], ['out2', 'llm.oT', 'hist.bOut'], ['mem2', 'hist.rS', 'storage.l', 'store'],
       ['g1', 'loop.exec', 'gate.l', 'exec'], ['g2', 'gate.r', 'tools.readL', 'exec'], ['g3', 'gate.b', 'approve.r', 'data', (a, b) => [[a.x, 674], [b.x + 34, 674], [b.x + 34, b.y]]],
       ['v1', 'env.t', 'verify.b'], ['v2', 'verify.l', 'hist.r2'],
       ['q', 'user.out', 'hist.l'], ['a', 'hist.l2', 'user.in'], ['sel', 'hist.r', 'minput.l'], ['send', 'minput.t', 'llm.in'],
@@ -1600,6 +1705,9 @@
     function applyPersp(instant) {
       const p = PERSP[cur];
       syncSel();
+      const vh = p.vh || H;
+      svg.setAttribute('viewBox', `0 0 ${W} ${vh}`);
+      svg.style.aspectRatio = `${W} / ${vh}`;
       S.apply(p, instant);
       qEl.textContent = t(`q_${p.id}`);
       svg.setAttribute('aria-label', t('svgLabel', { p: t(`p_${p.id}`) }));
@@ -1663,9 +1771,10 @@
     const OUT1 = [{ text: 'tool_use', cls: 'call' }, { text: 'read_file', cls: 'call' }, { text: '{ "path": "report.txt" }', cls: 'call' }];
     const OUT2 = [{ text: 'text', cls: 'ans' }, ...wrap(`"${tx('a_text')}"`, 28).map((x) => ({ text: x, cls: 'ans' }))];
     const TERM0 = ['$ agent'];
-    const STAGE = { x: 600, y: 218 }; // where the runtime gathers a model input, just under the LLM
-    const TERM_Q = ['$ agent', ...wrap(tx('q_text'), 24).map((l, i) => (i ? '  ' : '> ') + l)];
-    const TERM_QA = [...TERM_Q, ...wrap(tx('a_text'), 24).map((l) => ({ text: l, cls: 'ans' }))];
+    const STAGE = { x: 560, y: 584 }; // where the runtime gathers a model input, at the top of the Model group
+    // Whole lines: the terminal wraps them to its own width.
+    const TERM_Q = ['$ agent', `> ${tx('q_text')}`];
+    const TERM_QA = [...TERM_Q, { text: tx('a_text'), cls: 'ans' }];
 
     function clean() {
       S.clearFx();
@@ -1697,7 +1806,9 @@
     /** Anticipation: show where to look and name the operation, a moment before it happens. */
     const look = async (r, primary, secondary, lbl) => {
       S.focus(primary, secondary);
-      const at = (PERSP[cur].id === 'context' && LBL_CX[primary]) || (PERSP[cur].id === 'coordination' && LBL_CO[primary]) || LBL[primary] || LBL.loop;
+      const pid = PERSP[cur].id;
+      const own = { context: LBL_CX, coordination: LBL_CO, anatomy: LBL_AN, execution: LBL_AN }[pid] || {};
+      const at = own[primary] || LBL[primary] || LBL.loop;
       S.label(lbl ? tx(lbl) : null, at, S.c.get(primary).role);
       await r.wait(D(500));
     };
@@ -2112,8 +2223,8 @@
         steps: 6,
         still() { full(); },
         async run(r) {
-          await beat(r, 'anatomy.1'); await look(r, 'agent', ['llm', 'runtime'], 'l_agent'); await hold(r, 2200);
-          await beat(r, 'anatomy.2'); await look(r, 'llm', [], 'l_llm'); llm.busy(true); await hold(r, 2200); llm.busy(false);
+          await beat(r, 'anatomy.1'); await look(r, 'agent', ['llm', 'runtime', 'modelf'], 'l_agent'); await hold(r, 2200);
+          await beat(r, 'anatomy.2'); await look(r, 'llm', ['modelf'], 'l_llm'); llm.busy(true); await hold(r, 2200); llm.busy(false);
           await beat(r, 'anatomy.3'); await look(r, 'runtime', ['loop', 'instr', 'hist', 'tools'], 'l_runtime');
           for (const k of ['build', 'call', 'decide', 'run', 'record', 'build']) { await loop.go(r, k); await r.wait(D(200)); }
           await hold(r, 1000); loop.reset();
