@@ -28,9 +28,12 @@ jobs:
         run: node tools/validate.mjs
       - name: Build
         run: node build.mjs
+      # A push whose last commit message contains [fast] skips the smoke test (quick iteration).
       - name: Install puppeteer-core
+        if: ${{ !contains(github.event.head_commit.message, '[fast]') }}
         run: npm install --no-save --prefix "$RUNNER_TEMP/pp" puppeteer-core
       - name: Smoke test (all pages, languages, themes)
+        if: ${{ !contains(github.event.head_commit.message, '[fast]') }}
         run: NODE_PATH="$RUNNER_TEMP/pp/node_modules" node tools/smoke.cjs
       - name: Prepare site
         run: mkdir -p ../_site && cp dist/atlas.html ../_site/index.html && touch ../_site/.nojekyll

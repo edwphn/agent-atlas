@@ -28,5 +28,5 @@ NODE_PATH=<dir>/node_modules node tools/stress.cjs <url> <out> <lang> <theme>   
   - `content/{ru,en,cs}/` — chapters (format in `content/SCHEMA.md`, translation rules in `content/GLOSSARY.md`).
   - `js/labs/`, `css/labs/` — interactive labs.
 - `app/tools/` — validator and headless browser tests.
-- `.github/workflows/pages.yml` — on every push: validate, build, smoke test; on `main` also deploy to GitHub Pages.
+- `.github/workflows/pages.yml` — on every push: validate, build, smoke test; on `main` also deploy to GitHub Pages. Put `[fast]` in the commit message to skip the smoke test while iterating; push the final commit without it.
 - `*.md` in the root — source notes (Russian) the chapters are based on.
