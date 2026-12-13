@@ -45,6 +45,7 @@
     const nav = h('nav', { class: 'nav' },
       h('div', { class: 'nav-top' },
         h('a', { href: '#/', dataset: { route: 'home' } }, h('span', { class: 'nav-ico' }, '◎'), A.t('nav.map')),
+        h('a', { href: '#/map-v2', dataset: { route: 'mapv2' } }, h('span', { class: 'nav-ico' }, '◇'), A.t('nav.mapV2'), h('span', { class: 'nav-count', style: { color: 'var(--c-orch)', background: 'color-mix(in srgb, var(--c-orch) 15%, transparent)' } }, 'β')),
         h('a', { href: '#/labs', dataset: { route: 'labs' } }, h('span', { class: 'nav-ico' }, '◈'), A.t('nav.labs'), h('span', { class: 'nav-count', style: { color: 'var(--c-work)', background: 'color-mix(in srgb, var(--c-work) 15%, transparent)' } }, t.labs)),
         (() => { const e = A.examStats(); return h('a', { href: '#/exam', dataset: { route: 'exam' } }, h('span', { class: 'nav-ico' }, '✎'), A.t('nav.exam'), h('span', { class: 'nav-count', style: { color: 'var(--c-eval)', background: 'color-mix(in srgb, var(--c-eval) 15%, transparent)' } }, String(e.total))); })()));
     A.PARTS.forEach((p) => {
@@ -89,6 +90,7 @@
     if (parts[0] === 'lab') return { name: 'lab', id: parts[1], sub: parts[2] };
     if (parts[0] === 'labs') return { name: 'labs' };
     if (parts[0] === 'exam') return { name: 'exam' };
+    if (parts[0] === 'map-v2') return { name: 'mapv2' };
     return { name: 'home' };
   }
 
@@ -121,6 +123,7 @@
       if (page) title = `${A.labs[r.id].title} · Agent Atlas`;
     } else if (r.name === 'labs') { page = A.renderLabs(); title = `${A.t('nav.labs')} · Agent Atlas`; }
     else if (r.name === 'exam') { page = A.renderExam(); title = `${A.t('nav.exam')} · Agent Atlas`; }
+    else if (r.name === 'mapv2') { page = A.renderMapV2(); title = `${A.t('nav.mapV2')} · Agent Atlas`; }
     if (!page) page = A.renderHome();
     document.title = docTitle || title;
     main.innerHTML = '';

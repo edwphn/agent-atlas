@@ -344,6 +344,14 @@ if (!args.length) {
       console.log(`  ${l.id}: ${Object.keys(l.T.ru || {}).length} keys × ${Object.keys(l.T).join('/')}`);
     });
   }
+
+  /* Map v2 dictionary (experimental page). */
+  {
+    const f = path.join(root, 'src', 'js', 'mapv2.js');
+    const A = { makeT: () => () => '' };
+    try { vm.runInNewContext(fs.readFileSync(f, 'utf8'), { window: { ATLAS: A }, ATLAS: A }, { filename: f }); } catch (e) { err('mapv2.js', `does not run: ${e.message}`); }
+    if (A.mapV2T) { console.log('\nmap v2 dictionary'); checkDict('map-v2', A.mapV2T); console.log(`  ${Object.keys(A.mapV2T.ru || {}).length} keys`); }
+  }
 }
 
 console.log(`\n${errors} error(s), ${warnings} warning(s)`);

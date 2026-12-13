@@ -3,6 +3,7 @@ ATLAS.addStrings('ru', {
   'brand.sub': 'агенты · субагенты · рои',
   'nav.map': 'Карта',
   'nav.labs': 'Лаборатория',
+  'nav.mapV2': 'Карта v2',
   'theme.title': 'Светлая / тёмная тема',
   'lang.title': 'Язык',
   'top.menu': 'Меню',

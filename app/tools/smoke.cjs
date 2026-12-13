@@ -32,7 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await page.goto(`${url}#/`, { waitUntil: 'load' });
       const routes = await page.evaluate(() => {
         const A = window.ATLAS;
-        const out = ['#/', '#/labs', '#/exam'];
+        const out = ['#/', '#/labs', '#/exam', '#/map-v2'];
         A.sortedChapters().forEach((c) => {
           out.push(`#/ch/${c.id}`);
           (A.sectionsOf(c) || []).forEach((s) => out.push(A.sectionHref(c, s)));

@@ -3,6 +3,7 @@ ATLAS.addStrings('cs', {
   'brand.sub': 'agenti · subagenti · roje',
   'nav.map': 'Mapa',
   'nav.labs': 'Laboratoř',
+  'nav.mapV2': 'Mapa v2',
   'theme.title': 'Světlý / tmavý motiv',
   'lang.title': 'Jazyk',
   'top.menu': 'Menu',
