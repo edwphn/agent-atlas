@@ -34,7 +34,7 @@ jobs:
         run: NODE_PATH="$RUNNER_TEMP/pp/node_modules" node tools/smoke.cjs
       - name: Prepare site
         run: mkdir -p ../_site && cp dist/atlas.html ../_site/index.html && touch ../_site/.nojekyll
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
