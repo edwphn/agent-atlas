@@ -375,3 +375,56 @@ body.m2-fullscreen #side, body.m2-fullscreen .topbar { display: none; }
 .m2-term-t.m2-prompt { fill: var(--c-human); font-weight: 700; }
 .m2-term-t.m2-term-w { font-size: 13.5px; }
 .m2-name.m2-term-name { fill: #e7ecf6; }
+
+/* ---------- Context (03): spaced layout ---------- */
+.m2-cx-sub { font: 500 11.5px var(--font); fill: var(--muted); }
+.m2-cx-cap { font: 650 13px var(--font); fill: var(--text); }
+.m2-cxrow .m2-row-t { font-size: 12.5px; }
+.m2-orig-h { font: 650 13px var(--font); fill: var(--text); dominant-baseline: central; }
+.m2-orig-n { font: 650 10.5px var(--mono); fill: var(--muted); text-anchor: end; dominant-baseline: central; letter-spacing: 0.06em; }
+.m2-orig-r { fill: none; stroke: var(--line2); stroke-dasharray: 4 3; stroke-width: 1.2; }
+.m2-orig-role { font: 700 10.5px var(--mono); fill: var(--rc); dominant-baseline: central; letter-spacing: 0.03em; }
+.m2-orig-t { font: 500 11.5px var(--mono); fill: var(--text2); dominant-baseline: central; }
+.m2-orig-l.m2-hasfact .m2-orig-t { fill: var(--c-eval); font-weight: 650; }
+.m2-orig-ar { fill: none; stroke: var(--muted); stroke-width: 1.6; }
+.m2-sent-l { stroke: var(--rc); stroke-width: 2; fill: none; }
+.m2-sent-h { fill: var(--rc); }
+.m2-sent-t { font: 700 11px var(--mono); fill: var(--rc); text-anchor: middle; }
+.m2-cx-cnt { font: 600 11px var(--mono); fill: var(--muted); text-anchor: end; }
+.m2-cx-name { font: 650 14px var(--font); fill: var(--text); }
+.m2-cx-b { cursor: pointer; }
+.m2-cx-b rect { fill: var(--card2); stroke: var(--line2); stroke-width: 1.2; }
+.m2-cx-b:hover rect, .m2-cx-b:focus-visible rect { stroke: var(--text2); }
+.m2-cx-b:focus-visible { outline: none; }
+.m2-cx-b.on rect { fill: color-mix(in srgb, var(--c-orch) 26%, var(--card2)); stroke: var(--c-orch); stroke-width: 2; }
+.m2-cx-bt { font: 700 14px var(--mono); fill: var(--text2); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.m2-cx-b.on .m2-cx-bt { fill: var(--text); }
+.m2-ctl2 { fill: none; stroke: var(--c-code); stroke-width: 1.8; marker-end: url(#m2-ar-code); }
+.m2-cl-off .m2-cl-tools, .m2-cl-off .m2-cl-t { opacity: 0.28; }
+.m2-cl-off .m2-cl-t rect { stroke-dasharray: 3 3; }
+.m2-ct-line { font: 500 13px var(--mono); fill: var(--text2); dominant-baseline: central; }
+.m2-ct-pill { fill: var(--card2); stroke: var(--line2); }
+.m2-ct-pt { font: 700 12px var(--mono); fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+.m2-ct-p.on .m2-ct-pill { fill: color-mix(in srgb, var(--c-tool) 20%, var(--card2)); stroke: var(--c-tool); }
+.m2-ct-p.on .m2-ct-pt { fill: var(--c-tool); }
+.m2-cs-r { fill: none; stroke: var(--line2); stroke-dasharray: 4 3; stroke-width: 1.2; }
+.m2-cs-n { font: 650 13px var(--mono); fill: var(--text); }
+.m2-cs-f { font: 650 12.5px var(--mono); fill: var(--c-eval); }
+.m2-cs-p { fill: var(--card2); stroke: var(--line2); }
+.m2-cs-p.cur { stroke: var(--c-human); fill: color-mix(in srgb, var(--c-human) 14%, var(--card2)); }
+.m2-cs-p.prev { stroke: var(--muted); }
+.m2-cs-p.loaded { stroke: var(--c-orch); fill: color-mix(in srgb, var(--c-orch) 20%, var(--card2)); }
+.m2-cs-pt { font: 650 10.5px var(--mono); fill: var(--text2); text-anchor: middle; dominant-baseline: central; }
+.m2-cs-pt.cur { fill: var(--c-human); } .m2-cs-pt.loaded { fill: var(--c-orch); } .m2-cs-pt.idle { fill: var(--muted); }
+.m2-cxres { stroke-width: 1.6; }
+.m2-cx-rh { font: 700 19px var(--font); fill: var(--rc); }
+.m2-cx-div { stroke: var(--line2); stroke-width: 1; }
+.m2-cx-rs { font: 500 12.5px var(--font); fill: var(--text); }
+.m2-cx-rs2 { font: 500 11.5px var(--font); fill: var(--text2); }
+.m2-env-note { font: 500 12.5px var(--font); fill: var(--text2); }
+.m2-callno-h { text-anchor: end; font-weight: 700; letter-spacing: 0.06em; }
+/* tall perspectives: no fitting to the viewport height; the page (or the fullscreen stage) scrolls */
+.m2.m2-tall .m2-svg { max-height: none; }
+.m2.m2-tall .m2-player { position: sticky; bottom: 0; z-index: 6; background: var(--bg); padding-bottom: 4px; }
+.m2.m2-full.m2-tall .m2-stage { overflow: auto; }
+.m2.m2-full.m2-tall .m2-svg { height: auto; }
