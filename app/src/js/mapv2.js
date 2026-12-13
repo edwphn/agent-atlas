@@ -321,58 +321,62 @@
       l_agent: 'The agent', l_llm: 'The model', l_runtime: 'The runtime', l_ctx: 'The context', l_tools: 'Tools and environment', l_storage: 'Persistent storage',
       fs_open: 'Fullscreen', fs_close: 'Exit fullscreen',
       more_n: '+{n} more · click the LLM to inspect',
-      stored_k: 'stored {n}',
-      t_sent: '→ in input', t_unsent: 'not sent', t_lost: '✕ discarded', t_absent: 'not loaded',
-      r_earlier: 'earlier', r_instructions: 'instructions', r_tools: 'tools', r_missing: 'missing',
+      stored_k: 'stored ≈{n}',
+      t_sent: '→ in input', t_unsent: 'stored · not sent', t_lost: '✕ discarded', t_absent: 'not loaded',
+      t_insum: 'in summary', t_omitted: '✕ not in summary', t_retrieved: 'retrieved', s_off: '⊘ off',
+      miss_note: 'annotation · not part of the input',
+      req_note: 'Illustrative request in a simplified Messages-API shape. Token counts in the diagram are estimates for a realistic conversation, not the length of this sample text.',
+      req_h: 'Request', res_h: 'Response',
+      r_earlier: 'earlier', r_instructions: 'system', r_tools: 'tools', r_missing: 'missing',
       s_disabled: '⊘ disabled',
-      win_label: 'Context window · {n}k tokens · illustrative',
-      win_used: '{n} of {m}k',
+      win_label: 'Context window · illustrative',
+      win_used: '≈{n} / {m}k tokens',
       mi_title: 'Model input · call {n}', mi_building: 'selecting…', mi_sent: '✓ sent to model',
-      tag_hist_stored: 'Stored history · in the runtime',
-      tag_result: 'Result', res_ok: 'Answered', res_no: 'Not enough information',
+      tag_hist_stored: 'Stored history',
+      tag_result: 'Result', res_ok: 'Answered', res_no: 'Missing information',
       n_minput: 'Model input', i_minput: 'What the runtime selects and sends for one call: instructions, tool definitions and the chosen messages. It must fit the context window. This is all the model can see.',
       n_result: 'Result', i_result: 'The answer and where the information came from, or what was missing from the model input.',
       sc_title: 'Scenario',
       sc_A: 'A · Full history', sc_B: 'B · New session', sc_C: 'C · Persistent memory', sc_D: 'D · Compaction: kept', sc_E: 'E · Compaction: lost', sc_F: 'F · Retrieve from file',
-      q2_text: 'What were the costs in the report we just read?',
+      q2_text: 'What were the costs in report.txt?',
       a2_ok: 'The costs were 80.',
       a2_no: 'I don’t have that information in this conversation.',
-      a2_no_e: 'The summary only says report.txt has 3 lines. It does not include the costs.',
+      a2_no_e: 'The summary says only that report.txt has 3 lines.',
       src_A: 'Source: the tool result in the message history.',
-      src_B: 'Costs: 80 is in the file and in a saved transcript, but not in the model input.',
+      src_B: 'In the file, transcript and memory note, but not in the input.',
       src_C: 'Source: a memory note the runtime retrieved.',
-      src_D: 'Source: the summary that replaced the old messages.',
-      src_E: 'Costs: 80 was dropped by compaction; no retrieval.',
-      src_F: 'Source: read_file on report.txt, run by the runtime.',
-      miss_B: 'Costs: ? not in input',
-      miss_E: 'Costs: ? dropped',
+      src_D: 'Source: the summary, sent instead of the originals.',
+      src_E: 'Originals stored, not sent; the summary omits costs.',
+      src_F: 'From read_file; the filename came from the question.',
+      miss_B: 'Costs: ? not in this input',
+      miss_E: 'Costs: ? not in the summary',
       ghost: 'previous session',
       earlier12: 'earlier work · 12 messages',
       sum_ok: 'Read report.txt (3 lines): Sales 120, Costs 80, Profit 40.',
       sum_lost: 'Read report.txt; it has 3 lines.',
       mem_note: 'report.txt: Sales 120, Costs 80, Profit 40',
       instr_row: 'system prompt',
-      tools_row: 'read_file, write_file, run_command',
+      tools_row: 'read_file(path)',
       tools_none: 'none · file access off',
-      sto_mem: 'memory.md', sto_mem_none: 'no note about the report', sto_mem_note: 'note: report.txt, Costs 80',
+      sto_mem: 'memory.md', sto_mem_none: 'no note about the report', sto_mem_note: 'note: report.txt, Costs 80 · not loaded',
       sto_sess: 'sessions/prev.jsonl', sto_sess_sub: 'saved transcript · not loaded',
-      st_loaded: 'loaded into the input',
+      st_loaded: 'retrieved into the input',
       l_q2: 'Asking a follow-up', l_hist: 'Message history', l_none: 'Nothing loaded', l_mem: 'Retrieving a memory note',
-      l_compact: 'Compacting history', l_compact_lost: 'Compacting: the costs are dropped', l_select: 'Selecting model input',
+      l_compact: 'Compacting: summary keeps the costs', l_compact_lost: 'Compacting: summary omits the costs', l_select: 'Selecting model input',
       l_missing: 'Costs not in the input', l_tools_on: 'read_file is available', l_append2: 'Appending tool result',
       l_select2: 'Selecting input for call 2',
       'cx.1': 'The user asks a follow-up question. The runtime appends it to the stored history.',
-      'cx.2A': 'The previous messages, including the tool result with the costs, are still in the history.',
-      'cx.2B': 'A new session: the old messages are not loaded, no memory is retrieved, and file access is off for this experiment. The file and the saved transcript still exist.',
-      'cx.2C': 'A new session with an empty history. The runtime retrieves a saved memory note; the model would never fetch it by itself.',
-      'cx.2D': 'Compaction, one common strategy: the old messages stay stored but are replaced in the input by a short summary. This summary keeps the costs.',
-      'cx.2E': 'Compaction with loss: the summary keeps the subject and the line count but drops the costs, and the originals are discarded.',
-      'cx.2F': 'A new session: no old messages, no memory. But read_file is offered to the model.',
+      'cx.2A': 'Same session. The earlier messages, including the tool result with Costs: 80, are in the stored history. No memory is loaded, no tools are offered.',
+      'cx.2B': 'New session. The previous transcript and a memory note both exist in storage, but neither is loaded. No tools are offered. The file still exists.',
+      'cx.2C': 'Same start as B, but the runtime loads the memory note into the input. The model would never fetch it by itself.',
+      'cx.2D': 'Same session, compacted (one common strategy): the original messages stay stored but are left out of the input. A summary that keeps Costs: 80 is sent instead.',
+      'cx.2E': 'Same as D, but the summary omits Costs: 80. The originals are still stored, just not sent.',
+      'cx.2F': 'Same start as B, but read_file is offered as the only tool. The question names the file.',
       'cx.3': 'The runtime selects what goes into this call. Everything must fit the context window; stored history can be larger than what is sent.',
       'cx.4': 'The runtime calls the model. The model sees only this input.',
       'cx.5ok': 'Costs: 80 is in the input, so the model answers 80.',
       'cx.5no': 'Costs: 80 exists elsewhere, but not in the input. The model cannot know it.',
-      'cx.F5': 'The model asks for the file: a proposed read_file call.',
+      'cx.F5': 'The model asks for report.txt, the file named in the question: a proposed read_file call.',
       'cx.F6': 'The runtime executes read_file. The file has been there all along.',
       'cx.F7': 'The tool result with Costs: 80 is appended to the history.',
       'cx.F8': 'The runtime selects the input for a second call, now with the tool result.',
@@ -692,12 +696,14 @@
         shown.forEach((l, i) => t2.lines.appendChild(T_(10, 38 + i * 16, clip(l.text || l, 29), `m2-tray-t${l.cls ? ` ${l.cls}` : ''}`)));
         if (all.length > max) t2.lines.appendChild(T_(10, 38 + (max - 1) * 16, tx('more_n', { n: all.length - max + 1 }), 'm2-tray-t more'));
       };
-      let lastIn = [], lastOut = [];
+      let lastIn = [], lastOut = [], req = null, res = null;
       return {
         setIn(list, n) { lastIn = list || []; fill(ti, list); ti.tg.classList.toggle('full', !!(list && list.length)); call.textContent = n ? tx('call_n', { n }) : ''; },
         setOut(list, kind) { lastOut = list || []; fill(to, list); to.tg.classList.toggle('full', !!(list && list.length)); to.tg.classList.toggle('dashed', kind === 'call'); },
         /** Everything in both trays, untruncated (shown in the explanation card). */
-        get full() { return { in: lastIn.map((l) => l.text || l), out: lastOut.map((l) => l.text || l) }; },
+        get full() { return { in: lastIn.map((l) => l.text || l), out: lastOut.map((l) => l.text || l), req, res }; },
+        /** The complete simulated request and response (Context). */
+        setRequest(q, a) { req = q; res = a; },
         busy(on) { core.classList.toggle('busy', !!on); },
       };
     },
@@ -723,18 +729,19 @@
   /** One message row: role pill, text, a tag on the right; the fact marker ◆ and the state are also drawn as shapes. */
   function messageRow(parent, r, W, ROWH, pillW) {
     const role = ROW_ROLE[r.role] || 'state';
-    const el = s('g', { class: `m2-row role-${role}${r.tagKind ? ` t-${r.tagKind}` : ''}${r.state ? ` st-${r.state}` : ''}${r.fact ? ' fact' : ''}` });
+    const el = s('g', { class: `m2-row role-${role}${r.tagKind ? ` t-${r.tagKind}` : ''}${r.state ? ` st-${r.state}` : ''}${r.fact ? ' m2-hasfact' : ''}` });
     el.append(s('rect', { class: 'm2-row-bg', x: 0, y: 0, width: W, height: ROWH, rx: 7 }),
       s('rect', { class: 'm2-pill', x: 6, y: 5, width: pillW, height: ROWH - 10, rx: 5 }),
       T_(6 + pillW / 2, ROWH / 2 + 0.5, clip(tx(`r_${r.role}`), Math.floor(pillW / 6.2)), 'm2-pill-t'));
-    const right = r.tag || (r.state && STATE_TAG[r.state] ? tx(STATE_TAG[r.state]) : '') || (r.k ? fmtK(r.k) : '');
+    const right = r.tag || (r.sumTag ? tx(r.sumTag) : '') || (r.state && STATE_TAG[r.state] ? tx(STATE_TAG[r.state]) : '') || (r.k ? fmtK(r.k) : '');
+    const small = ROWH < 30 || W < 330;
     let x = pillW + 14;
     if (r.fact) { el.appendChild(s('path', { class: 'm2-fact-d', d: `M${x + 5},${ROWH / 2 - 6} l6,6 l-6,6 l-6,-6 z` })); x += 16; }
-    const maxc = Math.max(6, Math.floor((W - x - 12 - (right ? tw(right, 10.5) + 12 : 0)) / ((ROWH < 30 ? 11.5 : 12.5) * MONO)));
+    const maxc = Math.max(6, Math.floor((W - x - 12 - (right ? tw(right, 10.5) + 12 : 0)) / ((small ? 11.5 : 12.5) * MONO)));
     const text = clip(W < 330 && r.short ? r.short : r.text, maxc);
-    el.appendChild(T_(x, ROWH / 2 + 0.5, text, `m2-row-t${ROWH < 30 ? ' sm' : ''}`));
+    el.appendChild(T_(x, ROWH / 2 + 0.5, text, `m2-row-t${small ? ' sm' : ''}`));
     if (r.state === 'lost') el.appendChild(s('line', { class: 'm2-strike', x1: x - 2, y1: ROWH / 2, x2: x + tw(text, 12.5) + 2, y2: ROWH / 2 }));
-    if (right) el.appendChild(T_(W - 10, ROWH / 2 + 0.5, right, `m2-row-tag${r.tagKind ? ` ${r.tagKind}` : ''}${r.state ? ` ${r.state}` : ''}`));
+    if (right) el.appendChild(T_(W - 10, ROWH / 2 + 0.5, right, `m2-row-tag${r.tagKind ? ` ${r.tagKind}` : ''}${r.sumTag ? ` ${r.sumTag}` : r.state ? ` ${r.state}` : ''}`));
     if (r.body) {
       const b = s('g', { class: 'm2-row-body' });
       r.body.forEach((l, i) => b.appendChild(T_(pillW + 14, ROWH + 8 + i * 15, clip(l, Math.floor((W - pillW - 24) / (10.5 * MONO))), 'm2-row-b')));
@@ -764,7 +771,7 @@
         rowsG.innerHTML = '';
         let y = 32;
         data.forEach((r) => {
-          r.el = messageRow(rowsG, r, W - 20, hOf(r), 76);
+          r.el = messageRow(rowsG, r, W - 20, hOf(r), W < 400 ? 62 : 76);
           r.el.setAttribute('transform', `translate(10,${y})`);
           const b = r.el.querySelector('.m2-row-body'); if (b) b.style.display = open ? '' : 'none';
           r.el.classList.toggle('flash', !!r.flash);
@@ -795,6 +802,8 @@
         },
         /** Change the state of rows matching `fn` (sent, unsent, lost, absent). */
         mark(fn, state) { data.forEach((x, i) => { if (fn(x, i)) x.state = state; }); draw(); },
+        /** Set any fields on rows matching `fn` (state, summary tag). */
+        patch(fn, props) { data.forEach((x, i) => { if (fn(x, i)) Object.assign(x, props); }); draw(); },
         flash(on, fn) { data.forEach((x, i) => { x.flash = !!on && (!fn || fn(x, i)); }); draw(); },
         async compact(r, row) {
           const old = data.filter((x) => x.role === 'tool');
@@ -821,7 +830,7 @@
   };
 
   /** Model input: what the runtime selects for one call, measured against the context window. */
-  const WINDOW_K = 8;
+  const WINDOW_K = 4;
   const MINPUT = {
     id: 'minput', role: 'orch', size: [316, 290], resizable: true,
     ports: { t: (W) => [W * 0.25, 0, 't'], l: () => [0, 64, 'l'], r: (W) => [W, 64, 'r'], b: (W, H) => [W / 2, H, 'b'] },
@@ -853,21 +862,29 @@
         data.forEach((r) => {
           if (!r.k) return;
           const w = (r.k / WINDOW_K) * TW;
-          segs.appendChild(s('rect', { class: `m2-cap-seg role-${ROW_ROLE[r.role] || 'state'}${r.fact ? ' fact' : ''}`, x, y: 49, width: Math.max(1.5, w - 1), height: 14, rx: 2 }));
+          segs.appendChild(s('rect', { class: `m2-cap-seg role-${ROW_ROLE[r.role] || 'state'}${r.fact ? ' m2-hasfact' : ''}`, x, y: 49, width: Math.max(1.5, w - 1), height: 14, rx: 2 }));
           x += w;
         });
         segs.classList.toggle('high', sum / WINDOW_K > 0.8);
         rowsG.innerHTML = '';
         let y = 72;
-        const list = missing ? [...data, { role: 'missing', text: missing }] : data;
-        list.forEach((r) => {
+        data.forEach((r) => {
           const hh = open && r.body ? ROWH + r.body.length * 15 : ROWH;
-          const el = messageRow(rowsG, Object.assign({}, r, { state: null }), W - 20, hh, 84);
+          const el = messageRow(rowsG, Object.assign({}, r, { state: null }), W - 20, hh, 70);
           el.setAttribute('transform', `translate(10,${y})`);
           const b = el.querySelector('.m2-row-body'); if (b) b.style.display = open ? '' : 'none';
           r.el = el;
           y += hh + 2;
         });
+        // A missing fact is an annotation about the input, drawn outside the message list.
+        if (missing) {
+          const a = s('g', { class: 'm2-miss', transform: `translate(10,${y + 8})` },
+            s('rect', { x: 0, y: 0, width: W - 20, height: 38, rx: 8 }),
+            s('path', { class: 'm2-miss-d', d: 'M17,8 l7,7 l-7,7 l-7,-7 z' }),
+            T_(32, 16, missing, 'm2-miss-t'), T_(32, 30, tx('miss_note'), 'm2-miss-n'));
+          rowsG.appendChild(a);
+          y += 48;
+        }
         bg.setAttribute('height', open ? Math.max(H, y + 8) : H);
         tog.setAttribute('transform', `translate(${W - 20},${H - 14})`);
         tog.querySelector('text').textContent = open ? '⤡' : '⤢';
@@ -915,7 +932,7 @@
           const ans = wrap(o.answer, 25).slice(0, 3);
           ans.forEach((l, i) => body.appendChild(T_(14, 76 + i * 15, l, 'm2-res-a')));
           const y0 = 76 + ans.length * 15 + 6;
-          wrap(o.source, 30).slice(0, 2).forEach((l, i) => body.appendChild(T_(14, y0 + i * 13, l, 'm2-res-s')));
+          wrap(o.source, 30).slice(0, 3).forEach((l, i) => body.appendChild(T_(14, y0 + i * 13, l, 'm2-res-s')));
         },
       };
     },
@@ -947,7 +964,16 @@
         prog(k, p) { cards[k].prog.setAttribute('width', (w - 16) * p); },
         offer(on) { Object.keys(cards).forEach((k) => cards[k].cg.classList.toggle('offered', !!on)); },
         /** File access switched off for an experiment: the functions are not offered to the model. */
-        disable(on) { g.classList.toggle('m2-disabled', !!on); Object.keys(cards).forEach((k) => { cards[k].st.textContent = on ? tx('s_disabled') : ''; }); },
+        disable(on) { this.allow(on ? [] : null); },
+        /** Which functions this experiment offers: null = all, [] = none, ['read'] = read_file only. */
+        allow(keys) {
+          g.classList.toggle('m2-disabled', !!keys && !keys.length);
+          Object.keys(cards).forEach((k) => {
+            const off = !!keys && !keys.includes(k);
+            cards[k].cg.classList.toggle('off', off);
+            cards[k].st.textContent = off ? tx('s_off') : '';
+          });
+        },
         reset() { Object.keys(cards).forEach((k) => this.set(k, null)); this.disable(false); },
       };
     },
@@ -979,7 +1005,7 @@
         hl(i) { lines.forEach((l, j) => l.classList.toggle('on', j === i)); },
         all(on) { lines.forEach((l) => l.classList.toggle('read', !!on)); },
         /** Mark the line that holds the fact (Costs: 80). */
-        fact(on) { lines[1].classList.toggle('fact', !!on); },
+        fact(on) { lines[1].classList.toggle('m2-hasfact', !!on); },
         reset() { this.hl(-1); this.all(false); this.fact(false); },
       };
     },
@@ -1004,7 +1030,7 @@
           const two = items.some((x) => x.sub);
           items.forEach((it, i) => {
             const y = two ? 48 + i * 50 : 62 + i * 26;
-            const e = s('g', { class: `m2-sto${it.fact ? ' fact' : ''}${it.state ? ` ${it.state}` : ''}`, transform: `translate(90,${y})` });
+            const e = s('g', { class: `m2-sto${it.fact ? ' m2-hasfact' : ''}${it.state ? ` ${it.state}` : ''}`, transform: `translate(90,${y})` });
             let x = 0;
             if (it.fact) { e.appendChild(s('path', { class: 'm2-fact-d', d: 'M5,-10 l6,6 l-6,6 l-6,-6 z' })); x = 16; }
             e.appendChild(T_(x, 0, clip(it.text, 22), 'm2-res'));
@@ -1200,6 +1226,19 @@
     result: [['ch', 'memory', 'memory']],
   };
   const INFO = { hist: 'ctx', w0: 'w', w1: 'w', w2: 'w' };
+  /**
+   * Context experiments: four variables, and related scenarios differ in exactly one.
+   * B→C: memory, D→E: compaction, B→F: tools. Read by the checks in the smoke tooling.
+   */
+  const CX_CFG = {
+    A: { session: 'same', memory: false, compaction: 'none', tools: 'none' },
+    B: { session: 'new', memory: false, compaction: 'none', tools: 'none' },
+    C: { session: 'new', memory: true, compaction: 'none', tools: 'none' },
+    D: { session: 'same', memory: false, compaction: 'kept', tools: 'none' },
+    E: { session: 'same', memory: false, compaction: 'lost', tools: 'none' },
+    F: { session: 'new', memory: false, compaction: 'none', tools: 'read_file' },
+  };
+  A.mapV2Scenarios = CX_CFG;
   // Where the local label sits for each component: free space next to it, never over its data.
   const LBL = {
     user: [110, 272, 'c'], loop: [374, 668, 'c'], llm: [872, 112, 'l'], hist: [906, 218, 'r'], tools: [635, 668, 'c'],
@@ -1280,6 +1319,7 @@
       pinned = id;
       info.innerHTML = '';
       info.hidden = !id;
+      info.classList.toggle('wide', id === 'llm' && !!llm.full.req);
       if (!id) return;
       const key = infoKey(id), c = S.c.get(id);
       info.append(
@@ -1287,9 +1327,14 @@
           h('b', { class: `m2-info-name role-${c.role}` }, h('i'), tx(`n_${key}`)),
           h('button', { type: 'button', class: 'm2-info-x', 'aria-label': t('close'), title: t('close'), onclick: () => showInfo(null) }, '✕')),
         h('p', { class: 'm2-info-text' }, tx(`i_${key}`)),
-        id === 'llm' && (llm.full.in.length || llm.full.out.length)
-          ? h('pre', { class: 'm2-info-pre' }, [tx('tag_llm_in').toUpperCase(), ...llm.full.in.map((l) => `  ${l}`), '', tx('tag_llm_out').toUpperCase(), ...llm.full.out.map((l) => `  ${l}`)].join('\n'))
-          : null,
+        id === 'llm' && llm.full.req
+          ? h('div', null, h('div', { class: 'm2-info-sub' }, tx('req_h')), h('pre', { class: 'm2-info-pre' }, JSON.stringify(llm.full.req, null, 2)),
+            llm.full.res ? h('div', { class: 'm2-info-sub' }, tx('res_h')) : null,
+            llm.full.res ? h('pre', { class: 'm2-info-pre' }, JSON.stringify(llm.full.res, null, 2)) : null,
+            h('p', { class: 'm2-info-note' }, tx('req_note')))
+          : id === 'llm' && (llm.full.in.length || llm.full.out.length)
+            ? h('pre', { class: 'm2-info-pre' }, [tx('tag_llm_in').toUpperCase(), ...llm.full.in.map((l) => `  ${l}`), '', tx('tag_llm_out').toUpperCase(), ...llm.full.out.map((l) => `  ${l}`)].join('\n'))
+            : null,
         h('div', { class: 'm2-info-links' }, (LINKS[key] || []).map(linkEl)));
     }
     S.c.forEach((c, id) => {
@@ -1388,7 +1433,7 @@
       S.c.forEach((c, id) => { S.state(id, null); S.badge(id, null); });
       S.c.get('sandbox').el.classList.remove('m2-pulse');
       loop.reset(); tools.reset(); env.reset(); llm.busy(false); hist.flash(false);
-      FAST = false; storage.reset(); hist.title(tx('tag_hist')); minput.reset(); result.set(null);
+      FAST = false; storage.reset(); hist.title(tx('tag_hist')); minput.reset(); result.set(null); llm.setRequest(null, null);
     }
     function scenario(id) {
       const X = SCN[id];
@@ -1424,41 +1469,67 @@
       llm.setIn([{ text: tx('in_any') }], null); llm.setOut([{ text: tx('out_any') }]);
     };
 
-    /* ---- Context scenarios: data ---- */
+    /* ---- Context scenarios: rows carry both the display text and the simulated message ---- */
     const RES_TEXT = 'Sales: 120 ⏎ Costs: 80 ⏎ Profit: 40';
-    const Q2 = () => ({ role: 'user', text: tx('q2_text'), short: 'What were the costs…?', k: 0.2 });
+    const FILE_TEXT = FILE.join('\n');
+    const READ_DEF = { name: 'read_file', description: 'Returns the text of a file.', input_schema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } };
+    const mUser = (text) => ({ role: 'user', content: text });
+    const mCall = (id) => ({ role: 'assistant', content: [{ type: 'tool_use', id, name: 'read_file', input: { path: 'report.txt' } }] });
+    const mRes = (id) => ({ role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: FILE_TEXT }] });
+    const mText = (text) => ({ role: 'assistant', content: text });
+    const Q2 = () => ({ role: 'user', text: tx('q2_text'), short: 'costs in report.txt?', k: 0.1, msg: mUser(tx('q2_text')) });
     const PREV = () => [
-      { role: 'earlier', text: tx('earlier12'), k: 5 },
-      { role: 'user', text: tx('q_text'), short: 'How many lines…?', k: 0.2 },
-      { role: 'assistant', text: 'tool_use read_file(path="report.txt")', short: 'tool_use read_file', k: 0.2, body: ROWS.call.body },
-      { role: 'tool', text: RES_TEXT, short: '… Costs: 80 …', k: 0.6, fact: true, body: ROWS.result.body },
-      { role: 'assistant', text: tx('a_text'), short: '3 lines.', k: 0.2 },
+      { role: 'user', text: tx('q_text'), short: 'How many lines…?', k: 0.1, msg: mUser(tx('q_text')) },
+      { role: 'assistant', text: 'tool_use read_file(path="report.txt")', short: 'tool_use read_file', k: 0.15, body: ROWS.call.body, msg: mCall('toolu_01') },
+      { role: 'tool', text: RES_TEXT, short: 'Costs: 80 …', k: 0.3, fact: true, body: ROWS.result.body, msg: mRes('toolu_01') },
+      { role: 'assistant', text: tx('a_text'), short: '3 lines.', k: 0.1, msg: mText(tx('a_text')) },
     ];
     const GHOST = () => ({ role: 'earlier', text: tx('ghost'), state: 'absent' });
     const INR = () => ({ role: 'instructions', text: tx('instr_row'), k: 0.4 });
-    const TDR = (on) => (on ? { role: 'tools', text: tx('tools_row'), short: 'read_file, …', k: 0.3 } : { role: 'tools', text: tx('tools_none'), short: 'none', k: 0 });
-    const SUMOK = () => ({ role: 'summary', text: tx('sum_ok'), short: '… Costs 80 …', k: 0.4, fact: true });
-    const SUMLOST = () => ({ role: 'summary', text: tx('sum_lost'), short: 'report: 3 lines', k: 0.3 });
-    const MEMR = () => ({ role: 'memory', text: tx('mem_note'), short: '… Costs 80 …', k: 0.2, fact: true });
-    const CALLR = () => ({ role: 'assistant', text: 'tool_use read_file(path="report.txt")', short: 'tool_use read_file', k: 0.2, tag: tx('t_proposed'), tagKind: 'proposed' });
-    const RESR = () => ({ role: 'tool', text: RES_TEXT, short: '… Costs: 80 …', k: 0.6, fact: true, tag: tx('t_executed'), tagKind: 'executed' });
+    const TDR = () => ({ role: 'tools', text: tx('tools_row'), k: 0.3 });
+    const SUMOK = () => ({ role: 'summary', text: tx('sum_ok'), short: 'Costs 80 …', k: 0.2, fact: true, msg: mUser(`Summary of the earlier conversation: ${tx('sum_ok')}`) });
+    const SUMLOST = () => ({ role: 'summary', text: tx('sum_lost'), short: 'report: 3 lines', k: 0.15, msg: mUser(`Summary of the earlier conversation: ${tx('sum_lost')}`) });
+    const MEMR = () => ({ role: 'memory', text: tx('mem_note'), short: 'Costs 80 …', k: 0.1, fact: true, tag: tx('t_retrieved'), tagKind: 'retrieved' });
+    const CALLR = () => ({ role: 'assistant', text: 'tool_use read_file(path="report.txt")', short: 'tool_use read_file', k: 0.15, tag: tx('t_proposed'), tagKind: 'proposed', msg: mCall('toolu_02') });
+    const RESR = () => ({ role: 'tool', text: RES_TEXT, short: 'Costs: 80 …', k: 0.3, fact: true, tag: tx('t_executed'), tagKind: 'executed', msg: mRes('toolu_02') });
     const STO = {
-      memNone: { text: tx('sto_mem'), sub: tx('sto_mem_none') },
       memNote: (loaded) => ({ text: tx('sto_mem'), sub: loaded ? tx('st_loaded') : tx('sto_mem_note'), fact: true, state: loaded ? 'loaded' : '' }),
       sess: { text: tx('sto_sess'), sub: tx('sto_sess_sub'), fact: true },
       cur: { text: tx('sto_2'), sub: tx('sto_3') },
     };
-    const CX = {
-      A: { fresh: false, tools: true, start: () => PREV(), store: () => [STO.memNone, STO.cur], input: () => [INR(), TDR(true), ...PREV(), Q2()], ok: true },
-      B: { fresh: true, tools: false, start: () => [GHOST()], store: () => [STO.memNone, STO.sess], input: () => [INR(), TDR(false), Q2()], ok: false, miss: 'miss_B' },
-      C: { fresh: true, tools: true, start: () => [GHOST()], store: (l) => [STO.memNote(l), STO.sess], input: () => [INR(), TDR(true), MEMR(), Q2()], ok: true },
-      D: { fresh: false, tools: true, start: () => PREV(), store: () => [STO.memNone, STO.cur], input: () => [INR(), TDR(true), SUMOK(), Q2()], ok: true, sum: SUMOK, prev: 'unsent' },
-      E: { fresh: false, tools: false, start: () => PREV(), store: () => [STO.memNone, STO.cur], input: () => [INR(), TDR(false), SUMLOST(), Q2()], ok: false, miss: 'miss_E', sum: SUMLOST, prev: 'lost' },
-      F: { fresh: true, tools: true, start: () => [GHOST()], store: () => [STO.memNone, STO.sess], input1: () => [INR(), TDR(true), Q2()], input: () => [INR(), TDR(true), Q2(), CALLR(), RESR()], ok: true },
-    };
-    const answerOf = (id) => (CX[id].ok ? tx('a2_ok') : id === 'E' ? tx('a2_no_e') : tx('a2_no'));
-    const ANSR = (id) => ({ role: 'assistant', text: answerOf(id), short: CX[id].ok ? '80.' : 'don’t know', k: 0.1 });
-    const inLines = (rows) => rows.map((x) => ({ text: `${x.fact ? '◆ ' : ''}${tx(`r_${x.role}`)}: ${x.short || x.text}`, cls: x.fact ? 'fact' : (x.role === 'user' ? 'user' : x.role === 'tools' ? 'tools' : 'sys') }));
+    /** Everything a scenario shows follows from its four variables. */
+    function derive(id) {
+      const c = CX_CFG[id];
+      const same = c.session === 'same', tools = c.tools !== 'none';
+      const sum = c.compaction === 'kept' ? SUMOK : c.compaction === 'lost' ? SUMLOST : null;
+      const input1 = () => [INR(), ...(tools ? [TDR()] : []), ...(c.memory ? [MEMR()] : []), ...(same && !sum ? PREV() : []), ...(sum ? [sum()] : []), Q2()];
+      const ok = (same && !sum) || c.memory || c.compaction === 'kept' || tools;
+      return {
+        cfg: c, fresh: !same, tools, sum, ok, input1,
+        input: tools ? () => [...input1(), CALLR(), RESR()] : input1,
+        start: () => (same ? PREV() : [GHOST()]),
+        store: (loaded) => [STO.memNote(c.memory && loaded), same ? STO.cur : STO.sess],
+        miss: ok ? null : c.compaction === 'lost' ? 'miss_E' : 'miss_B',
+        sumTag: (x) => (c.compaction === 'lost' && x.fact ? 't_omitted' : 't_insum'),
+      };
+    }
+    const CX = {};
+    Object.keys(CX_CFG).forEach((k) => { CX[k] = derive(k); });
+    const answerOf = (id) => (CX[id].ok ? tx('a2_ok') : CX_CFG[id].compaction === 'lost' ? tx('a2_no_e') : tx('a2_no'));
+    const ANSR = (id) => ({ role: 'assistant', text: answerOf(id), short: CX[id].ok ? '80.' : 'don’t know', k: 0.1, msg: mText(answerOf(id)) });
+    const inLines = (rows) => rows.map((x) => ({ text: `${x.fact ? '◆ ' : ''}${tx(`r_${x.role}`)}: ${x.short || x.text}`, cls: x.fact ? 'm2-hasfact' : (x.role === 'user' ? 'user' : x.role === 'tools' ? 'tools' : 'sys') }));
+    /** The simulated API request for a set of input rows, and the model's reply. */
+    function request(rows) {
+      const mem = rows.find((x) => x.role === 'memory');
+      return {
+        model: 'illustrative-model',
+        system: tx('instr_text') + (mem ? `\n\nMemory note (memory.md): ${tx('mem_note')}` : ''),
+        tools: rows.some((x) => x.role === 'tools') ? [READ_DEF] : [],
+        messages: rows.filter((x) => x.msg).map((x) => x.msg),
+      };
+    }
+    const replyText = (id) => ({ role: 'assistant', content: [{ type: 'text', text: answerOf(id) }], stop_reason: 'end_turn' });
+    const replyCall = () => ({ role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_02', name: 'read_file', input: { path: 'report.txt' } }], stop_reason: 'tool_use' });
     const termOf = (id, answered) => {
       const base = CX[id].fresh ? ['$ agent'] : TERM_QA;
       const q = wrap(tx('q2_text'), 24).map((l, i) => (i ? '  ' : '> ') + l);
@@ -1469,9 +1540,9 @@
     function histFinal(id) {
       const X = CX[id], inTexts = new Set(X.input().map((x) => x.text));
       let rows = X.start();
-      if (X.sum) rows = rows.map((x) => Object.assign(x, { state: X.prev })).concat([Object.assign(X.sum(), { state: 'sent' })]);
+      if (X.sum) rows = rows.map((x) => Object.assign(x, { state: 'unsent', sumTag: X.sumTag(x) })).concat([Object.assign(X.sum(), { state: 'sent' })]);
       rows.push(Q2());
-      if (id === 'F') rows.push(CALLR(), RESR());
+      if (X.tools) rows.push(CALLR(), RESR());
       rows.forEach((x) => { if (!x.state && inTexts.has(x.text)) x.state = 'sent'; });
       rows.push(ANSR(id));
       return rows;
@@ -1480,19 +1551,20 @@
       const X = CX[id];
       user.reset(X.fresh ? ['$ agent'] : TERM_QA.slice(-2));
       hist.title(tx('tag_hist_stored')); hist.reset(X.start());
-      minput.reset({ call: 1 }); llm.setIn([], null); llm.setOut([]);
-      storage.set(X.store(false)); env.fact(true); tools.disable(!X.tools); result.set(null);
+      minput.reset({ call: 1 }); llm.setIn([], null); llm.setOut([]); llm.setRequest(null, null);
+      storage.set(X.store(false)); env.fact(true); tools.allow(X.tools ? ['read'] : []); result.set(null);
     }
     function cxFinal(id) {
       const X = CX[id];
       cxStart(id);
       user.reset(termOf(id, true));
       hist.reset(histFinal(id));
-      const rows = X.input(), call = id === 'F' ? 2 : 1;
+      const rows = X.input(), call = X.tools ? 2 : 1;
       minput.reset({ call, rows, status: 'sent', missing: X.ok ? null : tx(X.miss) });
       llm.setIn(inLines(rows), call); llm.setOut([{ text: `text: ${answerOf(id)}`, cls: 'ans' }]);
+      llm.setRequest(request(rows), replyText(id));
       storage.set(X.store(true));
-      if (id === 'F') tools.set('read', 'done');
+      if (X.tools) tools.set('read', 'done');
       result.set({ ok: X.ok, answer: answerOf(id), source: tx(`src_${id}`) });
     }
     /** The runtime selects rows for one call; history rows travel as one card, then appear one by one. */
@@ -1516,7 +1588,7 @@
       await look(r, 'llm', ['minput'], call === 2 ? 'l_call2' : 'l_call');
       minput.status('sent');
       await send('minput', 'llm', { role: 'orch', card: { head: tx('k_input'), lines: [`${tx('call_n', { n: call })} · ${fmtK(minput.total)}`] }, dur: 1100 });
-      llm.setIn(inLines(rows), call); llm.busy(true); await r.wait(D(1100)); llm.busy(false);
+      llm.setIn(inLines(rows), call); llm.setRequest(request(rows), null); llm.busy(true); await r.wait(D(1100)); llm.busy(false);
       await hold(r, 900);
     }
     async function cxAnswer(r, id) {
@@ -1527,7 +1599,7 @@
         await hold(r, 900);
       }
       await look(r, 'llm', ['hist', 'user'], 'l_answer');
-      llm.setOut([{ text: `text: ${a}`, cls: 'ans' }]);
+      llm.setOut([{ text: `text: ${a}`, cls: 'ans' }]); llm.setRequest(llm.full.req, replyText(id));
       await send('llm', 'hist', { role: 'orch', card: { head: tx('k_answer'), lines: wrap(a, 24).slice(0, 3) }, dur: 1100 });
       await hist.add(r, ANSR(id));
       await send('hist', 'user', { role: 'orch', dur: 800 });
@@ -1555,17 +1627,18 @@
       }
       if (id === 'D' || id === 'E') {
         await look(r, 'hist', [], id === 'D' ? 'l_compact' : 'l_compact_lost');
-        hist.mark((x) => x.role !== 'user' || x.text !== tx('q2_text'), X.prev); await r.wait(D(600));
+        hist.rows.forEach((x) => { if (x.text !== tx('q2_text')) Object.assign(x, { state: 'unsent', sumTag: X.sumTag(x) }); });
+        hist.relayout(); await r.wait(D(600));
         await hist.add(r, Object.assign(X.sum(), {})); await hold(r, 1500);
       }
-      if (id === 'F') { await look(r, 'tools', ['hist', 'env'], 'l_tools_on'); await hold(r, 1500); }
+      if (X.tools) { await look(r, 'tools', ['hist', 'env'], 'l_tools_on'); await hold(r, 1500); }
       // 3–4. Select and call.
       await beat(r, 'cx.3'); await cxSelect(r, id, (X.input1 || X.input)(), 1);
       await beat(r, 'cx.4'); await cxCall(r, id, (X.input1 || X.input)(), 1);
-      if (id !== 'F') { await beat(r, X.ok ? 'cx.5ok' : 'cx.5no'); await cxAnswer(r, id); return; }
+      if (!X.tools) { await beat(r, X.ok ? 'cx.5ok' : 'cx.5no'); await cxAnswer(r, id); return; }
       // F: the model asks for the file; the runtime runs the tool; a second call answers.
       await beat(r, 'cx.F5');
-      await look(r, 'llm', ['hist'], 'l_req'); llm.setOut(OUT1, 'call'); await r.wait(D(600));
+      await look(r, 'llm', ['hist'], 'l_req'); llm.setOut(OUT1, 'call'); llm.setRequest(llm.full.req, replyCall()); await r.wait(D(600));
       await send('llm', 'hist', { role: 'orch', card: { head: tx('k_call'), lines: ['read_file(', '  path="report.txt")'], dashed: true }, dur: 1100, keep: true });
       await hist.add(r, Object.assign(CALLR(), { state: 'sent' })); await hold(r, 1000);
       await beat(r, 'cx.F6');
@@ -1681,7 +1754,7 @@
       },
       // Context: six deterministic scenarios around one follow-up question; ctxSc picks which.
       context: {
-        get steps() { return ctxSc === 'F' ? 10 : 5; },
+        get steps() { return CX_CFG[ctxSc].tools !== 'none' ? 10 : 5; },
         still() { cxFinal(ctxSc); },
         clear() { cxStart(ctxSc); },
         run(r) { return cxRun(r, ctxSc); },

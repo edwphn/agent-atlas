@@ -186,7 +186,7 @@
 .m2-bar-v { font: 650 11px var(--mono); fill: var(--text2); text-anchor: middle; }
 
 /* ---------- explanation card (inside the stage) ---------- */
-.m2-info { position: absolute; left: 12px; bottom: 12px; width: min(400px, calc(100% - 24px)); padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line2); background: color-mix(in srgb, var(--bg2) 94%, transparent); box-shadow: var(--shadow); font-size: 14px; color: var(--text2); backdrop-filter: blur(6px); }
+.m2-info { position: absolute; z-index: 4; left: 12px; bottom: 12px; width: min(400px, calc(100% - 24px)); padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line2); background: color-mix(in srgb, var(--bg2) 94%, transparent); box-shadow: var(--shadow); font-size: 14px; color: var(--text2); backdrop-filter: blur(6px); }
 .m2-info[hidden] { display: none; }
 .m2-info-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .m2-info-name { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-size: 15px; }
@@ -238,9 +238,9 @@ body.m2-fullscreen #side, body.m2-fullscreen .topbar { display: none; }
 /* The fact (Costs: 80) carries a diamond wherever it exists; colour is a second cue, not the only one. */
 .m2-fact-d { fill: var(--c-eval); stroke: color-mix(in srgb, var(--c-eval) 60%, #000); stroke-width: 0.8; }
 .m2-line .m2-fact-d { display: none; }
-.m2-line.fact .m2-fact-d { display: inline; }
-.m2-line.fact .m2-line-hl { fill: color-mix(in srgb, var(--c-eval) 16%, transparent); stroke: color-mix(in srgb, var(--c-eval) 70%, transparent); stroke-dasharray: 3 2; }
-.m2-row.fact .m2-row-bg { stroke: var(--c-eval); stroke-width: 1.5; }
+.m2-line.m2-hasfact .m2-fact-d { display: inline; }
+.m2-line.m2-hasfact .m2-line-hl { fill: color-mix(in srgb, var(--c-eval) 16%, transparent); stroke: color-mix(in srgb, var(--c-eval) 70%, transparent); stroke-dasharray: 3 2; }
+.m2-row.m2-hasfact .m2-row-bg { stroke: var(--c-eval); stroke-width: 1.5; }
 /* availability states */
 .m2-row.st-sent .m2-row-bg { stroke-width: 1.6; }
 .m2-row-tag.sent { fill: var(--c-orch); }
@@ -263,7 +263,7 @@ body.m2-fullscreen #side, body.m2-fullscreen .topbar { display: none; }
 .m2-cap-u { font: 700 10.5px var(--mono); fill: var(--text2); text-anchor: end; }
 .m2-cap-track { fill: color-mix(in srgb, var(--c-state) 12%, transparent); stroke: var(--line2); stroke-width: 1; }
 .m2-cap-seg { fill: color-mix(in srgb, var(--rc) 70%, transparent); }
-.m2-cap-seg.fact { stroke: var(--c-eval); stroke-width: 1.5; }
+.m2-cap-seg.m2-hasfact { stroke: var(--c-eval); stroke-width: 1.5; }
 .high .m2-cap-seg:last-child { filter: none; }
 
 /* storage items */
@@ -281,7 +281,7 @@ body.m2-fullscreen #side, body.m2-fullscreen .topbar { display: none; }
 .m2-res-a { font: 600 12px var(--font); fill: var(--text); }
 .m2-res-s { font: 500 10.5px var(--font); fill: var(--muted); }
 
-.m2-tray-t.fact { fill: var(--c-eval); font-weight: 700; }
+.m2-tray-t.m2-hasfact { fill: var(--c-eval); font-weight: 700; }
 .m2-tray-t.more { fill: var(--muted); font-style: italic; }
 .m2-card.parked { opacity: 0.8; }
 .m2-info-pre { margin: 0 0 8px; padding: 8px 10px; max-height: 220px; overflow: auto; border-radius: 8px; background: var(--card2); border: 1px solid var(--line); font: 500 11.5px/1.45 var(--mono); color: var(--text2); white-space: pre-wrap; }
@@ -294,3 +294,22 @@ body.m2-fullscreen #side, body.m2-fullscreen .topbar { display: none; }
 .m2-sc button:hover { color: var(--text); background: var(--card2); }
 .m2-sc button.on { color: var(--text); background: var(--bg3); border-color: var(--c-orch); }
 :root[data-theme="light"] .m2-sc button.on { background: #fff; }
+
+/* ---------- Context 4.1: summary tags, annotation, partial tools, full request ---------- */
+.m2-row-tag.t_insum { fill: var(--c-work); }
+.m2-row-tag.t_omitted { fill: var(--c-bad); font-weight: 700; }
+.m2-row-tag.retrieved { fill: var(--c-orch); }
+/* the missing fact is an annotation about the input, not a message in it */
+.m2-miss rect { fill: none; stroke: var(--c-bad); stroke-width: 1.3; stroke-dasharray: 2 4; }
+.m2-miss-d { fill: none; stroke: var(--c-eval); stroke-width: 1.6; stroke-dasharray: 2 2; }
+.m2-miss-t { font: 700 12px var(--font); fill: var(--c-bad); dominant-baseline: central; }
+.m2-miss-n { font: italic 500 10.5px var(--font); fill: var(--muted); dominant-baseline: central; }
+.m2-fn.off { opacity: 0.45; }
+.m2-fn.off .m2-fn-sig { text-decoration: line-through; }
+.m2-fn.off .m2-fn-st { fill: var(--c-bad); }
+.m2-info.wide { width: min(620px, calc(100% - 24px)); }
+.m2-info-sub { font: 650 10.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 6px 0 4px; }
+.m2-info.wide .m2-info-pre { max-height: 200px; }
+.m2-info-note { margin: 0 0 8px; font-size: 12px; color: var(--muted); font-style: italic; line-height: 1.4; }
+.m2-sc { padding: 6px; gap: 2px; }
+.m2-sc button { font-size: 12px; padding: 3px 7px; }
