@@ -431,3 +431,27 @@ body.m2-fullscreen #side, body.m2-fullscreen .topbar { display: none; }
 /* tall agent loop (Anatomy, Execution) */
 .m2-st-l .m2-st-t { font-size: 12px; }
 .m2-yn2 { font: 650 11px var(--mono); fill: var(--c-code); }
+
+/* TASK 05.5 · Anatomy / Execution: context assembled from four sources, separate from the message history */
+.m2-ca-st { font: 650 11px var(--mono); fill: var(--muted); }
+.m2-ca-st.building { fill: var(--c-code); }
+.m2-ca-st.done, .m2-ca-st.sent, .m2-ca-st.last { fill: var(--c-orch); }
+.m2-ca-bg { fill: color-mix(in srgb, var(--rc) 8%, var(--bg2)); stroke: color-mix(in srgb, var(--rc) 45%, var(--line2)); stroke-width: 1.1; }
+:root[data-theme="light"] .m2-ca-bg { fill: color-mix(in srgb, var(--rc) 6%, #fff); }
+.m2-ca-stripe { fill: var(--rc); }
+.m2-ca-h { font: 700 10.5px var(--mono); letter-spacing: 0.07em; text-transform: uppercase; fill: color-mix(in srgb, var(--rc) 80%, var(--text)); }
+.m2-ca-src { font: 500 10.5px var(--mono); fill: var(--muted); text-anchor: end; }
+.m2-ca-t { font: 500 12px var(--font); fill: var(--text2); }
+.m2-ca-sig { font: 650 12px var(--mono); fill: color-mix(in srgb, var(--rc) 85%, var(--text)); }
+.m2-ca-d { font: 500 11.5px var(--font); fill: var(--muted); }
+.m2-ca-b { font: 500 10.5px var(--mono); fill: var(--muted); }
+.m2-ca-newl { stroke: var(--c-orch); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.m2-ca-newb { fill: var(--bg2); stroke: var(--c-orch); stroke-width: 1.2; }
+:root[data-theme="light"] .m2-ca-newb { fill: #fff; }
+.m2-ca-new { font: 700 10px var(--mono); fill: var(--c-orch); text-anchor: middle; dominant-baseline: central; letter-spacing: 0.04em; }
+.m2-ca-isnew .m2-row-bg { stroke: var(--c-orch); stroke-width: 1.6; }
+.m2-c.m2-f1 .m2-minput, .m2-c.m2-hl .m2-minput { stroke-width: 2.4; }
+.m2-tray-t.sp { fill: var(--c-code); }
+.m2-tray-none { font: italic 500 12px var(--font); fill: var(--muted); text-anchor: middle; }
+.m2-inlet { fill: none; stroke: var(--line2); stroke-width: 1.8; }
+.m2-inlet.hot { stroke: var(--c-orch); stroke-width: 2.6; }
