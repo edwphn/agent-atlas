@@ -1097,11 +1097,16 @@
     if (kind === 'input') return r.k ? fmtK(r.k) : '';
     return r.tag || (r.sumTag ? tx(r.sumTag) : '') || (r.state === 'absent' || r.state === 'lost' ? tx(STATE_TAG[r.state]) : '');
   }
+  function cxWrap(r, max) {
+    if (!r.fact) return wrap(r.text, max);
+    return r.text.split(/\s+(?=Costs\b|Profit:)/).flatMap((part) => wrap(part, max));
+  }
+  const cxFactLine = (lines) => Math.max(0, lines.findIndex((line) => /^Costs\b/.test(line)));
   function cxLines(r, W, kind) {
     const right = cxRight(r, kind);
     const x0 = 8 + CXR.pillW + 10 + (r.fact ? 17 : 0) + (r.lim ? 17 : 0);
     const avail = W - x0 - 10 - (right ? tw(right, 10.5) + 12 : 0);
-    return wrap(r.text, Math.max(8, Math.floor(avail / CXR.cw)));
+    return cxWrap(r, Math.max(8, Math.floor(avail / CXR.cw)));
   }
   const cxBodyH = (r, open) => (open && r.body ? r.body.length * 15 + 8 : 0);
   const cxRowH = (r, W, kind, open) => Math.max(34, 2 * CXR.pad + cxLines(r, W, kind).length * CXR.lh) + cxBodyH(r, open);
@@ -1114,7 +1119,7 @@
       s('rect', { class: 'm2-pill', x: 7, y: 8, width: CXR.pillW, height: 18, rx: 5 }),
       T_(7 + CXR.pillW / 2, 17.5, clip(tx(`r_${r.role}`), 12), 'm2-pill-t'));
     let x = 8 + CXR.pillW + 10;
-    if (r.fact) { el.appendChild(s('path', { class: 'm2-fact-d', d: `M${x + 6},${11} l6,6 l-6,6 l-6,-6 z` })); x += 17; }
+    if (r.fact) { el.appendChild(s('path', { class: 'm2-fact-d', d: `M${x + 6},${11 + cxFactLine(lines) * CXR.lh} l6,6 l-6,6 l-6,-6 z` })); x += 17; }
     if (r.lim) { el.appendChild(s('path', { class: 'm2-lim-d', d: `M${x + 6},${11} l6,11 h-12 z` })); x += 17; }
     lines.forEach((l, i) => el.appendChild(T_(x, 17.5 + i * CXR.lh, l, 'm2-row-t')));
     if (right) el.appendChild(T_(W - 10, 17.5, right, `m2-row-tag${r.tagKind ? ` ${r.tagKind}` : ''}${r.sumTag ? ` ${r.sumTag}` : r.state ? ` ${r.state}` : ''}`));
@@ -1166,7 +1171,7 @@
       g.append(bg, ttl, sub, btn.g, rowsG);
       const TOP = 66;
       // Originals: compact lines inside a dashed box.
-      const oLines = (r) => wrap(r.text, Math.max(8, Math.floor((W - 20 - 24 - 84 - (r.sumTag ? tw(tx(r.sumTag), 10.5) + 14 : 0) - (r.fact ? 16 : 0)) / 6.7)));
+      const oLines = (r) => cxWrap(r, Math.max(8, Math.floor((W - 20 - 24 - 84 - (r.sumTag ? tw(tx(r.sumTag), 10.5) + 14 : 0) - (r.fact ? 16 : 0)) / 6.7)));
       const oH = (rows) => 30 + rows.reduce((a, r) => a + oLines(r).length * 16 + 8, 0) + 6;
       function blocks() {
         const out = [];
@@ -1195,7 +1200,7 @@
               const e = s('g', { class: `m2-orig-l role-${role}${r.fact ? ' m2-hasfact' : ''}`, transform: `translate(12,${oy})` });
               e.appendChild(T_(0, 8, tx(`r_${r.role}`).toUpperCase(), 'm2-orig-role'));
               let x = 84;
-              if (r.fact) { e.appendChild(s('path', { class: 'm2-fact-d', d: `M${x + 5},2 l6,6 l-6,6 l-6,-6 z` })); x += 16; }
+              if (r.fact) { e.appendChild(s('path', { class: 'm2-fact-d', d: `M${x + 5},${2 + cxFactLine(ls) * 16} l6,6 l-6,6 l-6,-6 z` })); x += 16; }
               ls.forEach((l, k) => e.appendChild(T_(x, 8 + k * 16, l, 'm2-orig-t')));
               if (r.sumTag) e.appendChild(T_(W - 44, 8, tx(r.sumTag), `m2-row-tag ${r.sumTag}`));
               gg.appendChild(e);
