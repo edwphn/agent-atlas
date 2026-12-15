@@ -1099,7 +1099,10 @@
   }
   function cxWrap(r, max) {
     if (!r.fact) return wrap(r.text, max);
-    return r.text.split(/\s+(?=Costs\b|Profit:)/).flatMap((part) => wrap(part, max));
+    const parts = r.text.split(/\s+(?=Costs\b|Profit:)/);
+    const lines = parts.flatMap((part) => wrap(part, max));
+    // A "⏎" alone on a line reads as noise; the lines already show the breaks, so drop the marks for this row.
+    return lines.includes('⏎') ? parts.flatMap((part) => wrap(part.replace(/\s*⏎$/, ''), max)) : lines;
   }
   const cxFactLine = (lines) => Math.max(0, lines.findIndex((line) => /^Costs\b/.test(line)));
   function cxLines(r, W, kind) {
