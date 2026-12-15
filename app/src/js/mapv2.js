@@ -317,9 +317,9 @@
       in_any: 'system + tools + all messages',
 
       'anatomy.1': 'The <b>agent</b> is the system inside the dashed boundary: a runtime and a model. Instructions, environment and storage are outside sources it uses.',
-      'anatomy.2': 'The <b>LLM</b> turns an input into an output. It runs nothing and remembers nothing.',
+      'anatomy.2': 'The <b>LLM</b> turns an input into an output and returns it to the runtime. It runs nothing and remembers nothing.',
       'anatomy.3': 'The <b>runtime</b> is code. Its loop decides what happens next.',
-      'anatomy.4': 'The <b>message history</b> is the conversation the runtime stores: user messages, model replies, tool calls and tool results.',
+      'anatomy.4': 'The <b>message history</b> is the conversation the runtime stores. Model responses return to the runtime, and the runtime appends them here.',
       'anatomy.5': 'The <b>context</b> is the model input for one call. The runtime assembles it from four sources and sends it to the model’s input.',
       'anatomy.6': '<b>Tools</b> are functions the runtime executes. The <b>environment</b> is what they touch.',
       'anatomy.7': '<b>CLAUDE.md</b> holds project instructions the runtime loads. <b>Persistent storage</b> keeps what must outlive a session.',
@@ -442,14 +442,18 @@
       'execution.1': 'The user submits a question. The runtime receives it and appends it to the message history.',
       'execution.2': 'The runtime assembles the context for call 1, copying each part from its source: system prompt, CLAUDE.md, tool definitions, messages.',
       'execution.3': 'The runtime sends the assembled context to the model input. The model sees nothing else.',
-      'execution.4': 'The LLM returns a tool call. The runtime receives it and appends it to the history. Nothing has run yet.',
+      'execution.4': 'The LLM returns a tool call to the runtime. The runtime processes it and appends it to the history. Nothing has run yet.',
       'execution.5': 'Nothing is retained by the model. The runtime, not the model, executes <code>read_file</code>.',
       'execution.6': 'The function reads the actual file: three lines.',
       'execution.7': 'The runtime receives the tool result and appends it to the message history.',
       'execution.8': 'The runtime assembles a new, larger context for call 2: the same sources, now with the tool call and its result.',
       'execution.9': 'Second invocation: the model receives the whole new context. It remembers nothing from call 1.',
-      'execution.10': 'The model answers in plain text. The runtime receives the answer and appends it to the history.',
+      'execution.10': 'The model answers in plain text. The answer returns to the runtime, which appends it to the history.',
       'execution.11': 'The runtime delivers the answer. Two model calls, each with its own freshly assembled context.',
+      rx_label: 'Model response',
+      n_rx: 'Model response · runtime entry', i_rx: 'Where the model’s output comes back: to the runtime, not to the history. The runtime processes the response and appends it to the message history.',
+      l_resp_ret: 'Returning model response', l_processing: 'Processing response', l_append_asst: 'Appending assistant message',
+      llm_empty: 'No call in progress. Nothing is retained between calls.',
       tag_hist2: 'Message history', tag_ctxa: 'Context · model input', tag_sysp: 'System prompt',
       sysp_sub: 'built into the runtime',
       sp_text: 'You are an agent. When you need data, call a tool; the runtime runs it and returns the result.',
@@ -660,9 +664,15 @@
         this.lFx.appendChild(temp); path = temp;
       }
       const len = path.getTotalLength();
-      const g = o.card ? this.card(Object.assign({ role: o.role }, o.card))
+      let g = o.card ? this.card(Object.assign({ role: o.role }, o.card))
         : o.label ? this.card({ role: o.role, lines: [o.label] })
           : s('g', { class: `role-${o.role || 'state'}` }, s('circle', { class: 'm2-dot', r: 5 }));
+      // side 'r': the card rides beside the wire instead of on it (short wires, a labelled end point)
+      if (o.side === 'r' && o.card) {
+        const cw = g.querySelector('rect').width.baseVal.value;
+        g.setAttribute('transform', `translate(${cw / 2 + 12},0)`);
+        g = s('g', { class: g.getAttribute('class') }, g);
+      }
       this.lFx.appendChild(g);
       const at = (q) => path.getPointAtLength((rev ? 1 - q : q) * len);
       const ms = (o.dur || 900) * SP();
@@ -881,7 +891,7 @@
       }
       const api = {
         resize(w, h) { W = w; H = h; draw(); },
-        setIn(list, n) { lastIn = list || []; callN = n; fill(ti, list); ti.tg.classList.toggle('full', !!(list && list.length)); call.textContent = n ? (headCall && TOP > 12 ? tx('call_n', { n }).toUpperCase() : tx('call_n', { n })) : ''; },
+        setIn(list, n) { notify(); lastIn = list || []; callN = n; fill(ti, list); ti.tg.classList.toggle('full', !!(list && list.length)); call.textContent = n ? (headCall && TOP > 12 ? tx('call_n', { n }).toUpperCase() : tx('call_n', { n })) : ''; },
         /** Room between the trays for the chip and its arrows (Anatomy / Execution use a wider gap). */
         gap(px) { if (GAP !== px) { GAP = px; draw(); } },
         /** Colour the inlet ('in') or outlet ('out') stub while data passes through it; null: both plain. */
@@ -895,11 +905,11 @@
         note(text) { note = text || null; fill(ti, lastIn); fill(to, lastOut); },
         /** Show the call number in the heading instead of under the chip (Context). */
         head(on) { if (headCall !== !!on) { headCall = !!on; draw(); } },
-        setOut(list, kind) { lastOut = list || []; outKind = kind; fill(to, list); to.tg.classList.toggle('full', !!(list && list.length)); to.tg.classList.toggle('dashed', kind === 'call'); },
+        setOut(list, kind) { notify(); lastOut = list || []; outKind = kind; fill(to, list); to.tg.classList.toggle('full', !!(list && list.length)); to.tg.classList.toggle('dashed', kind === 'call'); },
         /** Everything in both trays, untruncated (shown in the explanation card). */
         get full() { return { in: lastIn.map((l) => l.text || l), out: lastOut.map((l) => l.text || l), req, res }; },
         /** The complete simulated request and response (Context). */
-        setRequest(q, a) { req = q; res = a; },
+        setRequest(q, a) { req = q; res = a; notify(); },
         busy(on) { isBusy = !!on; core.classList.toggle('busy', isBusy); },
       };
       draw();
@@ -1134,6 +1144,9 @@
     parent.appendChild(el);
     return el;
   }
+  // Components report state changes here; a pinned inspector re-reads its data (Anatomy / Execution).
+  const BUS = { fn: null };
+  const notify = () => { if (BUS.fn) BUS.fn(); };
   // Where each message row sits right now (local y of its centre), so the copy wire links the actual rows.
   const MSGY = { hist: [], ctx: [], i: 0, onChange: null };
 
@@ -1336,6 +1349,17 @@
   ];
   const CA_SEC = { sys: ['code', 'ca_sys', 'ca_sys_src'], md: ['state', 'ca_md', 'ca_md_src'], tools: ['tool', 'ca_tools', 'ca_tools_src'], msgs: ['human', 'ca_msgs', 'ca_msgs_src'] };
 
+  /** Where the model's response enters the runtime: a point on the Runtime boundary, above the output tray. */
+  const RXPT = {
+    id: 'rx', role: 'code', size: [12, 12],
+    ports: { b: [6, 12, 'b'] },
+    render(g) {
+      const dot = s('circle', { class: 'm2-rx', cx: 6, cy: 6, r: 6 });
+      g.append(dot, T_(-6, 25, tx('rx_label'), 'm2-rx-t', { 'text-anchor': 'end' }));
+      return { on(b) { g.classList.toggle('m2-rx-on', !!b); } };
+    },
+  };
+
   /** Built-in system prompt: part of the runtime itself, the source of the first context part. */
   const SYSP = {
     id: 'sysp', role: 'code', size: [196, 50],
@@ -1437,7 +1461,7 @@
         reset(o) {
           o = o || {}; open = false;
           parts = (o.parts || []).map((p) => Object.assign({}, p, { rows: (p.rows || []).map((x) => Object.assign({}, x)) }));
-          call = o.call || 0; status = o.status || ''; req = o.req || null; draw();
+          call = o.call || 0; status = o.status || ''; req = o.req || null; draw(); notify();
         },
         /** One part arrives (a copy: the source keeps its original). */
         async add(r, kind, newFrom) {
@@ -1463,7 +1487,7 @@
           parts = []; draw();
         },
         status(x, n) { status = x; if (n) call = n; draw(); },
-        setReq(q) { req = q; },
+        setReq(q) { req = q; notify(); },
         get req() { return req; },
         get parts() { return parts; },
         collapse() { if (open) { open = false; draw(); } },
@@ -2141,7 +2165,7 @@
     agent: { x: 25, y: 144, w: 858, h: AW.AB - 144 },
     runtime: { x: 50, y: 193, w: 808, h: AW.RB - 193 },
     loop: { x: 78, y: AW.R1, w: 338, h: AW.LH }, tools: { x: 493, y: AW.R1, w: 338, h: AW.LH },
-    sysp: { x: 78, y: AW.R1 + AW.LH + 18 },
+    sysp: { x: 78, y: AW.R1 + AW.LH + 18 }, rx: { x: 50 + 612 - 6, y: AW.RB - 6 },
     ctxa: { x: 78, y: AW.PT, w: 338, h: AW.PH }, hist: { x: 493, y: AW.PT, w: 338, h: AW.PH },
     llm: { x: 50, y: AW.MT, w: 808, h: 210 },
     env: { x: 968, y: AW.R1, w: 288, h: 280 },
@@ -2167,8 +2191,8 @@
   const WIRES_WIDE = ['req2', 'ans2', 'exec2', 'res2', 'read2', 'rec3', 'sysA', 'defs3', 'md3', 'msg3', 'in3', 'out3', 'mem3'];
   const CORE = ['agent', 'runtime', 'user', 'llm', 'instr', 'hist'];
   const PERSP = [
-    { id: 'anatomy', show: [...CORE, 'loop', 'tools', 'env', 'storage', 'sysp', 'ctxa'], wires: WIRES_WIDE, lay: LAY_WIDE, vw: VW_WIDE, vh: VH_WIDE, vy: 46, tall: true },
-    { id: 'execution', show: [...CORE, 'loop', 'tools', 'env', 'storage', 'sysp', 'ctxa'], wires: WIRES_WIDE, lay: LAY_WIDE, vw: VW_WIDE, vh: VH_WIDE, vy: 46, tall: true },
+    { id: 'anatomy', show: [...CORE, 'loop', 'tools', 'env', 'storage', 'sysp', 'ctxa', 'rx'], wires: WIRES_WIDE, lay: LAY_WIDE, vw: VW_WIDE, vh: VH_WIDE, vy: 46, tall: true },
+    { id: 'execution', show: [...CORE, 'loop', 'tools', 'env', 'storage', 'sysp', 'ctxa', 'rx'], wires: WIRES_WIDE, lay: LAY_WIDE, vw: VW_WIDE, vh: VH_WIDE, vy: 46, tall: true },
     { id: 'context', show: ['agent', 'runtime', 'user', 'cxsel', 'cloop', 'ctools', 'chist', 'cxgap', 'minput', 'llm', 'env', 'cstore', 'cxres'],
       wires: ['cxreq', 'cxdel', 'cxrec', 'cxexec', 'cxread', 'cxmem', 'cxin', 'cxout'],
       lay: LAY_CX, vw: CXL.VW, vh: CXL.VH, vy: 46, tall: true },
@@ -2183,7 +2207,7 @@
     { id: 'economics', show: [...CORE, 'loop', 'tools', 'env', 'chart'], wires: ['req', 'ans', 'rec', 'in', 'sys', 'out', 'exec', 'read', 'res'], lay: LAY },
   ];
   // Which components sit inside which (hover shows the whole family).
-  const PARENT = { llm: 'agent', runtime: 'agent', instr: 'runtime', hist: 'runtime', loop: 'runtime', tools: 'runtime', chist: 'runtime', minput: 'runtime', cloop: 'runtime', ctools: 'runtime', sysp: 'runtime', ctxa: 'runtime' };
+  const PARENT = { llm: 'agent', runtime: 'agent', instr: 'runtime', hist: 'runtime', loop: 'runtime', tools: 'runtime', chist: 'runtime', minput: 'runtime', cloop: 'runtime', ctools: 'runtime', sysp: 'runtime', ctxa: 'runtime', rx: 'runtime' };
 
   // Where each element is explained in depth: [kind, id, focus].
   const LINKS = {
@@ -2208,7 +2232,7 @@
     shared: [['ch', 'teams']], frep: [['ch', 'sandbox']], fpol: [['ch', 'sandbox']], cres: [['lab', 'topologies']],
     chart: [['ch', 'ctxcost'], ['lab', 'ctxcost']],
     minput: [['ch', 'ctxcost'], ['lab', 'ctxcost']],
-    ctxa: [['ch', 'ctxcost'], ['lab', 'context']], hist2: [['ch', 'ctxcost'], ['lab', 'context']], md: [['ch', 'subagents', 'config']], sysp: [['ch', 'longrun', 'harnesses']],
+    ctxa: [['ch', 'ctxcost'], ['lab', 'context']], hist2: [['ch', 'ctxcost'], ['lab', 'context']], md: [['ch', 'subagents', 'config']], sysp: [['ch', 'longrun', 'harnesses']], rx: [['ch', 'longrun', 'harnesses']],
     result: [['ch', 'memory', 'memory']],
   };
   const INFO = { hist: 'ctx', w0: 'w', w1: 'w', w2: 'w', modelf: 'llm', chist: 'ctx', cloop: 'loop', ctools: 'tools', cstore: 'storage', cxres: 'result', cxsel: 'sc', cxgap: 'sent' };
@@ -2235,7 +2259,7 @@
   // Anatomy / Execution (wide layout): labels sit on a free edge of each component.
   const LBL_AN = {
     user: [883, 121, 'r'], loop: [300, AW.R1 - 20, 'l'], tools: [662, AW.R1 - 20, 'c'],
-    sysp: [300, AW.R1 - 20, 'l'], ctxa: [262, AW.RB + 22, 'l'], hist: [680, AW.RB + 22, 'l'],
+    sysp: [300, AW.R1 - 20, 'l'], ctxa: [262, AW.RB + 22, 'l'], hist: [700, AW.PT - 14, 'l'], rx: [530, AW.RB + 22, 'r'],
     llm: [450, AW.MB + 12, 'c'], env: [1256, AW.R1, 'r'], instr: [1256, AL.md - 118, 'r'], storage: [1256, AW.PT + 120, 'r'], agent: [883, 144, 'r'], runtime: [858, 193, 'r'],
   };
   const LBL_CX = {
@@ -2286,7 +2310,7 @@
       agentComp('checker', 'work', [310, 350], { t: [60, 0, 't'], t2: [140, 0, 't'], l: [0, 94, 'l'], l2: [0, 220, 'l'], r: [310, 120, 'r'] }),
       fileComp('frep', 'tool', 'report.txt', FILE, [null, 'fact', null], tx('f_rep_access')),
       fileComp('fpol', 'tool', 'policy.txt', ['Maximum allowed costs: 100'], ['lim'], tx('f_pol_access')),
-      SHARED, GAP, CO_RES, CXHIST, CXGAP, CXSEL, CLOOP, CTOOLS, CSTORE, CXRES, SYSP, CTXA].forEach((d) => S.add(d));
+      SHARED, GAP, CO_RES, CXHIST, CXGAP, CXSEL, CLOOP, CTOOLS, CSTORE, CXRES, SYSP, CTXA, RXPT].forEach((d) => S.add(d));
     [['req', 'user.out', 'loop.recv'], ['ans', 'loop.deliver', 'user.in'], ['rec', 'loop.t', 'hist.b'],
       ['in', 'hist.t', 'llm.in'], ['sys', 'instr.t', 'llm.inL'], ['out', 'llm.out', 'hist.t2'],
       ['exec', 'loop.exec', 'tools.readL', 'exec'], ['read', 'tools.readR', 'env.file', 'exec'], ['res', 'tools.t', 'hist.b2'],
@@ -2304,7 +2328,7 @@
       ['defs3', 'tools.bDef', 'ctxa.tDefs', 'data', (a, b) => [[a.x, AL.defs], [b.x, AL.defs]]],
       ['md3', 'instr.lMd', 'ctxa.tMd', 'data', (a, b) => [[b.x, a.y]]],
       ['msg3', 'hist.lMsg', 'ctxa.rMsg', 'data', (a, b) => [[AL.gap, a.y], [AL.gap, b.y]]],
-      ['in3', 'ctxa.bIn', 'llm.iT4'], ['out3', 'llm.oT4', 'hist.bOut4'], ['mem3', 'hist.rS3', 'storage.lC', 'store'],
+      ['in3', 'ctxa.bIn', 'llm.iT4'], ['out3', 'llm.oT4', 'rx.b'], ['mem3', 'hist.rS3', 'storage.lC', 'store'],
       ['g1', 'loop.exec', 'gate.l', 'exec'], ['g2', 'gate.r', 'tools.readL', 'exec'], ['g3', 'gate.b', 'approve.r', 'data', (a, b) => [[a.x, 674], [b.x + 34, 674], [b.x + 34, b.y]]],
       ['v1', 'env.t', 'verify.b'], ['v2', 'verify.l', 'hist.r2'],
       ['q', 'user.out', 'hist.l'], ['a', 'hist.l2', 'user.in'], ['sel', 'hist.r', 'minput.l'], ['send', 'minput.t', 'llm.in'],
@@ -2325,7 +2349,7 @@
     const C = (id) => S.c.get(id).api;
     const user = C('user'), llm = C('llm'), hist = C('hist'), loop = C('loop'), tools = C('tools'), env = C('env'), tl = C('timeline'), chart = C('chart');
     const workers = [C('w0'), C('w1'), C('w2')];
-    const minput = C('minput'), result = C('result'), storage = C('storage'), ctxa = C('ctxa'), instr = C('instr');
+    const minput = C('minput'), result = C('result'), storage = C('storage'), ctxa = C('ctxa'), instr = C('instr'), rx = C('rx');
     // Anatomy and Execution share the wide layout: history and context are separate, CLAUDE.md sits outside the agent.
     const isWide = () => !!PERSP[cur] && PERSP[cur].lay === LAY_WIDE;
     // The copy wire follows the rows it links: re-route it whenever a row moves.
@@ -2396,17 +2420,11 @@
       if (PARENT[PARENT[id]]) nb.add(PARENT[PARENT[id]]);
       nb.forEach((n) => { const c = S.c.get(n); if (c) c.el.classList.add('m2-nb'); });
     }
-    function showInfo(id) {
-      pinned = id;
-      info.innerHTML = '';
-      info.hidden = !id;
-      info.classList.toggle('wide', (id === 'llm' && !!llm.full.req) || !!AG[id] || (id === 'ctxa' && !!ctxa.req));
-      if (!id) return;
-      const key = infoKey(id), c = S.c.get(id);
-      info.append(...[
-        h('div', { class: 'm2-info-top' },
-          h('b', { class: `m2-info-name role-${c.role}` }, h('i'), tx(`n_${key}`)),
-          h('button', { type: 'button', class: 'm2-info-x', 'aria-label': t('close'), title: t('close'), onclick: () => showInfo(null) }, '✕')),
+    /** Everything below the header: it depends on the simulation state and is re-read when that changes. */
+    function infoBody(id) {
+      const key = infoKey(id);
+      const empty = id === 'llm' && isWide() && !llm.full.req && !llm.full.in.length && !llm.full.out.length;
+      return [
         h('p', { class: 'm2-info-text' }, tx(`i_${key}`)),
         AG[id] ? (() => {
           const st = agentState(id);
@@ -2427,19 +2445,55 @@
           : id === 'llm' && (llm.full.in.length || llm.full.out.length)
             ? h('pre', { class: 'm2-info-pre' }, [tx('tag_llm_in').toUpperCase(), ...llm.full.in.map((l) => `  ${l}`), '', tx('tag_llm_out').toUpperCase(), ...llm.full.out.map((l) => `  ${l}`)].join('\n'))
             : null,
+        empty ? h('p', { class: 'm2-info-note' }, tx('llm_empty')) : null,
         id === 'ctxa' && ctxa.req
           ? h('div', null, h('div', { class: 'm2-info-sub' }, tx('ctx_req_h')), h('pre', { class: 'm2-info-pre' }, JSON.stringify(ctxa.req, null, 2)),
             h('p', { class: 'm2-info-note' }, tx('req_note2')))
           : null,
-        h('div', { class: 'm2-info-links' }, (LINKS[key] || []).map(linkEl))].filter(Boolean));
+        h('div', { class: 'm2-info-links' }, (LINKS[key] || []).map(linkEl))].filter(Boolean);
+    }
+    /** What a state-dependent inspector shows: when this is unchanged, the open card is left alone. */
+    const infoSig = (id) => (id === 'llm' ? JSON.stringify(llm.full) : id === 'ctxa' ? JSON.stringify(ctxa.req) : '');
+    const wideCard = (id) => info.classList.toggle('wide', (id === 'llm' && !!llm.full.req) || !!AG[id] || (id === 'ctxa' && !!ctxa.req));
+    let shownSig = null;
+    function showInfo(id) {
+      pinned = id;
+      info.innerHTML = '';
+      info.hidden = !id;
+      wideCard(id);
+      if (!id) return;
+      const key = infoKey(id), c = S.c.get(id);
+      info.append(h('div', { class: 'm2-info-top' },
+        h('b', { class: `m2-info-name role-${c.role}` }, h('i'), tx(`n_${key}`)),
+        h('button', { type: 'button', class: 'm2-info-x', 'aria-label': t('close'), title: t('close'), onclick: () => showInfo(null) }, '✕')),
+      ...infoBody(id));
+      shownSig = infoSig(id);
       placeInfo();
     }
+    /** A pinned inspector follows playback (forward, back, autoplay, restart): it never shows a later step. */
+    function refreshInfo() {
+      if (!pinned || !isWide()) return;
+      const c = S.c.get(pinned);
+      if (!c || c.el.classList.contains('m2-off')) { showInfo(null); return; }
+      const sig = infoSig(pinned);
+      if (sig === shownSig) return;
+      shownSig = sig;
+      const keep = info.scrollTop;
+      [...info.children].slice(1).forEach((n) => n.remove());
+      wideCard(pinned);
+      info.append(...infoBody(pinned));
+      info.scrollTop = keep;
+      placeInfo();
+    }
+    let infoRaf = 0;
+    BUS.fn = () => { if (pinned && !infoRaf) infoRaf = requestAnimationFrame(() => { infoRaf = 0; refreshInfo(); }); };
     /**
-     * Anatomy / Execution are taller than the screen: the inspector opens inside the part of the diagram that is
-     * visible now (page or fullscreen stage scrolled), on the side and half away from the selected component.
+     * Anatomy / Execution are taller than the screen: the inspector opens inside the visible part of the diagram
+     * (page or fullscreen stage scrolled). It prefers free space beside the selected component and takes that
+     * width; only when there is none does it overlay the side and half away from the component.
      */
     function placeInfo() {
-      ['top', 'bottom', 'left', 'right', 'maxHeight'].forEach((k) => { info.style[k] = ''; });
+      ['top', 'bottom', 'left', 'right', 'maxHeight', 'width'].forEach((k) => { info.style[k] = ''; });
       if (!pinned || info.hidden || !isWide() || getComputedStyle(info).position === 'fixed') return;
       const sr = stage.getBoundingClientRect();
       let vt = sr.top, vb = sr.bottom;
@@ -2452,14 +2506,34 @@
       }
       if (vb - vt < 120) return;
       const off = isFull ? stage.scrollTop : 0; // the fullscreen stage scrolls itself
-      info.style.maxHeight = `${vb - vt - 24}px`;
+      const PAD = 12, MIN_W = 280, MIN_H = 220, maxW = info.classList.contains('wide') ? 620 : 400;
       const c = S.c.get(pinned).el.getBoundingClientRect();
-      const right = (c.left + c.right) / 2 < (sr.left + sr.right) / 2;
-      info.style.left = right ? 'auto' : '12px'; info.style.right = right ? '12px' : 'auto';
-      const low = (c.top + c.bottom) / 2 > (vt + vb) / 2;
+      const spaceR = sr.right - c.right - 2 * PAD, spaceL = c.left - sr.left - 2 * PAD;
+      const spaceT = Math.min(c.top, vb) - vt - 2 * PAD, spaceB = vb - Math.max(c.bottom, vt) - 2 * PAD;
+      const away = (c.left + c.right) / 2 < (sr.left + sr.right) / 2; // true: the component is on the left
+      let x, w, y, maxH = vb - vt - 2 * PAD, mode;
+      // 1. beside the component, as wide as the free space allows
+      if (spaceR >= MIN_W || spaceL >= MIN_W) {
+        mode = 'side';
+        const right = spaceR >= spaceL;
+        w = Math.min(maxW, right ? spaceR : spaceL);
+        x = right ? c.right - sr.left + PAD : c.left - sr.left - PAD - w;
+      } else {
+        // 2. above or below it, over the inactive part of the diagram; 3. otherwise overlay away from it
+        w = Math.min(maxW, sr.width - 2 * PAD);
+        x = away ? sr.width - PAD - w : PAD;
+        mode = Math.max(spaceT, spaceB) >= MIN_H ? (spaceT >= spaceB ? 'above' : 'below') : 'over';
+        if (mode === 'above') maxH = spaceT; else if (mode === 'below') maxH = spaceB;
+      }
+      info.style.width = `${w}px`; info.style.left = `${x}px`; info.style.right = 'auto';
+      info.style.maxHeight = `${maxH}px`;
       const ih = info.offsetHeight;
+      if (mode === 'side') y = Math.min(Math.max(vt + PAD, c.top), vb - PAD - ih); // level with the component
+      else if (mode === 'above') y = Math.min(c.top, vb) - PAD - ih;
+      else if (mode === 'below') y = Math.max(c.bottom, vt) + PAD;
+      else y = (c.top + c.bottom) / 2 > (vt + vb) / 2 ? vt + PAD : vb - PAD - ih;
       info.style.bottom = 'auto';
-      info.style.top = `${(low ? vt - sr.top + 12 : vb - sr.top - ih - 12) + off}px`;
+      info.style.top = `${Math.max(vt + PAD, y) - sr.top + off}px`;
     }
     const onView = () => { if (pinned) placeInfo(); };
     window.addEventListener('scroll', onView, { passive: true });
@@ -2615,7 +2689,7 @@
       const wide = isWide();
       hist.wrap(wide); if (wide) hist.title(tx('tag_hist2'));
       instr.text(tx(wide ? 'md_text' : 'instr_text'));
-      llm.gap(wide ? 168 : 136); llm.note(null); llm.flow(null); MSGY.i = 0; ctxa.reset();
+      llm.gap(wide ? 168 : 136); llm.note(null); llm.flow(null); MSGY.i = 0; ctxa.reset(); rx.on(false);
     }
     function scenario(id) {
       const X = SCN[id];
@@ -3067,11 +3141,13 @@
         still() { full(); },
         async run(r) {
           await beat(r, 'anatomy.1'); await look(r, 'agent', ['llm', 'runtime'], 'l_agent'); await hold(r, 2200);
-          await beat(r, 'anatomy.2'); await look(r, 'llm', [], 'l_llm'); llm.busy(true); await hold(r, 2200); llm.busy(false);
+          await beat(r, 'anatomy.2'); await look(r, 'llm', ['rx'], 'l_llm'); llm.busy(true); await hold(r, 1400); llm.busy(false);
+          await send('ctxa', 'llm', { role: 'orch', dur: 700 }); await send('llm', 'rx', { role: 'orch', dur: 800 }); await S.ping('rx', 'orch'); await hold(r, 1200);
           await beat(r, 'anatomy.3'); await look(r, 'runtime', ['loop', 'tools', 'sysp', 'ctxa', 'hist'], 'l_runtime');
           for (const k of ['build', 'call', 'decide', 'run', 'record', 'build']) { await loop.go(r, k); await r.wait(D(200)); }
           await hold(r, 1000); loop.reset();
-          await beat(r, 'anatomy.4'); await look(r, 'hist', ['loop', 'llm'], 'l_hist2'); hist.flash(true); await hold(r, 2200); hist.flash(false);
+          await beat(r, 'anatomy.4'); await look(r, 'hist', ['loop', 'rx'], 'l_hist2'); hist.flash(true);
+          await send('loop', 'hist', { role: 'orch', dur: 1100 }); await hold(r, 1600); hist.flash(false);
           await beat(r, 'anatomy.5'); await look(r, 'ctxa', ['sysp', 'instr', 'tools', 'hist', 'llm'], 'l_ctx2');
           await r.all([send('sysp', 'ctxa', { role: 'code', dur: 900 }), send('instr', 'ctxa', { role: 'state', dur: 1300 }),
             send('tools', 'ctxa', { role: 'tool', dur: 1100 }), send('hist', 'ctxa', { role: 'human', dur: 800 })]);
@@ -3128,15 +3204,26 @@
             llm.busy(true); await r.wait(D(1400)); llm.busy(false);
             await hold(r, 1000);
           };
-          /** The response returns to the runtime, which appends it to the history. Both trays stay full. */
+          /**
+           * The response returns to the runtime, never straight into the history: A the model generates,
+           * B the response reaches the Runtime boundary, C the loop processes it, D the loop appends it (once).
+           * Both trays stay full until then.
+           */
           const respond = async (n) => {
-            await look(r, 'llm', ['hist'], n === 1 ? 'l_req' : 'l_answer');
-            llm.flow('out');
-            llm.setOut(n === 1 ? OUT1 : OUT2, n === 1 ? 'call' : 'text'); llm.setRequest(wideReq(n), wideRes(n));
-            await r.wait(D(800));
-            await send('llm', 'hist', { role: 'orch', card: n === 1 ? { head: tx('k_call'), lines: ['read_file(', '  path="report.txt")'], dashed: true } : { head: tx('k_answer'), lines: wrap(tx('a_text'), 22) }, dur: 1400, keep: true });
-            await look(r, 'loop', ['hist', 'llm'], 'l_rt_append'); llm.flow(null);
-            await send('loop', 'hist', { role: 'orch', dur: 1000 });
+            const card = n === 1 ? { head: tx('k_call'), lines: ['read_file(', '  path="report.txt")'], dashed: true } : { head: tx('k_answer'), lines: wrap(tx('a_text'), 22) };
+            await look(r, 'llm', [], n === 1 ? 'l_req' : 'l_answer');
+            llm.busy(true); llm.setOut(n === 1 ? OUT1 : OUT2, n === 1 ? 'call' : 'text'); llm.setRequest(wideReq(n), wideRes(n));
+            await r.wait(D(900)); llm.busy(false);
+            await hold(r, 600);
+            await look(r, 'rx', ['llm'], 'l_resp_ret'); llm.flow('out');
+            await send('llm', 'rx', { role: 'orch', card, dur: 1300, keep: true, side: 'r' });
+            rx.on(true); await S.ping('rx', 'orch');
+            await hold(r, 900);
+            S.cool(); llm.flow(null);
+            await look(r, 'loop', ['rx'], 'l_processing');
+            await hold(r, 1100);
+            await look(r, 'hist', ['loop'], 'l_append_asst'); rx.on(false);
+            await send('loop', 'hist', { role: 'orch', card, dur: 1400 });
             await hist.add(r, n === 1 ? ROWS.call : ROWS.answer);
             await hold(r, 1600);
           };
@@ -3285,7 +3372,7 @@
     A._mounts.push(() => S.routeAll());
     A._cleanups.push(() => {
       cancelAnimationFrame(S.raf); player.destroy(); document.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', onView); window.removeEventListener('resize', onView); MSGY.onChange = null;
+      window.removeEventListener('scroll', onView); window.removeEventListener('resize', onView); MSGY.onChange = null; BUS.fn = null;
       document.removeEventListener('fullscreenchange', onFs); document.body.classList.remove('m2-fullscreen');
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     });

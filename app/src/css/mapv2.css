@@ -458,3 +458,7 @@ body.m2-fullscreen #side, body.m2-fullscreen .topbar { display: none; }
 /* TASK 05.6: the destination slot of a message copy */
 .m2-row.m2-pending .m2-row-bg { stroke-dasharray: 5 3; fill: transparent; }
 .m2-row.m2-pending :is(.m2-row-t, .m2-pill, .m2-pill-t, .m2-row-tag) { opacity: 0; }
+/* TASK 05.7: where the model response enters the runtime */
+.m2-rx { fill: var(--bg2); stroke: var(--c-code); stroke-width: 2; transition: fill 0.2s; }
+.m2-rx-t { font: 650 10.5px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; fill: color-mix(in srgb, var(--c-code) 75%, var(--text2)); }
+.m2-rx-on .m2-rx { fill: var(--c-orch); stroke: var(--c-orch); filter: drop-shadow(0 0 6px var(--c-orch)); }
