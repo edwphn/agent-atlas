@@ -499,6 +499,26 @@
     if (line) out.push(line);
     return out;
   }
+  /** Like wrap, but a token longer than a line breaks after "(" or "," (or hard), so text never leaves its box. */
+  function wrapW(str, max) {
+    const toks = [];
+    String(str).split(/\s+/).forEach((w) => {
+      while (w.length > max) {
+        const k0 = Math.max(w.lastIndexOf('(', max - 1), w.lastIndexOf(',', max - 1));
+        const k = k0 > 0 ? k0 + 1 : max;
+        toks.push(w.slice(0, k)); w = w.slice(k);
+      }
+      if (w) toks.push(w);
+    });
+    const out = []; let line = '';
+    toks.forEach((w) => {
+      if (!line) line = w;
+      else if ((line + ' ' + w).length <= max) line += ' ' + w;
+      else { out.push(line); line = w; }
+    });
+    if (line) out.push(line);
+    return out;
+  }
   const clip = (str, max) => (String(str).length > max ? `${String(str).slice(0, max - 1)}…` : String(str));
   const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
   const ROLES = ['orch', 'work', 'eval', 'human', 'state', 'code', 'tool', 'bad', 'ok'];
@@ -972,7 +992,7 @@
       tRec: () => [59, 0, 't'], lM: () => [0, 96, 'l'], bIn: (W, H) => [39, H, 'b'], bOut: (W, H) => [335, H, 'b'], rS: (W) => [W, 145, 'r'],
       tRec2: () => [52, 0, 't'], bIn2: (W, H) => [42, H, 'b'], bOut2: (W, H) => [372, H, 'b'],
       // Anatomy / Execution: appended to from the loop (right), copied into the context (left), the response below
-      bRec3: (W, H) => [67, H, 'b'], lMsg: () => [0, CA_MSG_Y, 'l'], bOut4: (W, H) => [169, H, 'b'], rS3: (W) => [W, 202, 'r'],
+      tRec5: () => [190, 0, 't'], lMsg: () => [0, MSGY.hist[MSGY.i] != null ? MSGY.hist[MSGY.i] : CA_MSG_Y, 'l'], bOut4: (W, H) => [169, H, 'b'], rS3: (W) => [W, 202, 'r'],
     },
     render(g, w0, h0) {
       let W = w0, H = h0, data = [], open = false, title = tx('tag_hist'), wrapM = false;
@@ -987,14 +1007,17 @@
       const hOf = (r) => ROWH + ext(r);
       function draw() {
         rowsG.innerHTML = '';
-        let y = wrapM ? 40 : 32;
+        let y = wrapM ? 44 : 32;
+        const cy = [];
         data.forEach((r) => {
           // Wrapped rows (Anatomy / Execution): the whole text stays readable in a narrower panel.
           if (wrapM) {
-            r.el = cxRow(rowsG, r, W - 20, 'hist', open);
+            const rh = waRowH(r, W - 20, open, HPAD);
+            r.el = waRow(rowsG, r, W - 20, open, HPAD);
             r.el.setAttribute('transform', `translate(10,${y})`);
             r.el.classList.toggle('flash', !!r.flash);
-            y += cxRowH(r, W - 20, 'hist', open) + CX_GAP;
+            cy.push(y + rh / 2);
+            y += rh + 16;
             return;
           }
           r.el = messageRow(rowsG, r, W - 20, ROWH, W < 400 ? 62 : 76, ext(r));
@@ -1012,7 +1035,9 @@
         btn.g.setAttribute('transform', `translate(${W - BTN_W - 8},5)`);
         btn.set(open);
         g.classList.toggle('open', open);
+        if (wrapM) { MSGY.hist = cy; if (MSGY.onChange) MSGY.onChange(); }
       }
+      const HPAD = 14;
       const api = {
         resize(w, h) { W = w; H = h; draw(); },
         title(t2) { title = t2; draw(); },
@@ -1087,6 +1112,31 @@
     parent.appendChild(el);
     return el;
   }
+  /* Anatomy / Execution rows: padding is a parameter; explicit lines (a tool result) stay one value per line. */
+  function waLines(r, W, right) {
+    const avail = W - (8 + CXR.pillW + 10) - 12 - (right ? tw(right, 10.5) + 12 : 0);
+    const max = Math.max(8, Math.floor(avail / CXR.cw));
+    return (r.lines || [r.text]).flatMap((l) => wrapW(l, max));
+  }
+  const waRight = (r) => r.tag || '';
+  const waRowH = (r, W, open, pad) => Math.max(36, 2 * pad + waLines(r, W, waRight(r)).length * CXR.lh) + (open && r.body ? r.body.length * 15 + 8 : 0);
+  function waRow(parent, r, W, open, pad) {
+    const role = ROW_ROLE[r.role] || 'state', right = waRight(r), lines = waLines(r, W, right);
+    const H = waRowH(r, W, open, pad), top = Math.max(36, 2 * pad + lines.length * CXR.lh), c0 = pad + 8.5;
+    const el = s('g', { class: `m2-row m2-cxrow role-${role}${r.tagKind ? ` t-${r.tagKind}` : ''}${r.pending ? ' m2-pending' : ''}` });
+    el.append(s('rect', { class: 'm2-row-bg', x: 0, y: 0, width: W, height: H, rx: 7 }),
+      s('rect', { class: 'm2-pill', x: 7, y: c0 - 9, width: CXR.pillW, height: 18, rx: 5 }),
+      T_(7 + CXR.pillW / 2, c0, clip(tx(`r_${r.role}`), 12), 'm2-pill-t'));
+    const x = 8 + CXR.pillW + 10;
+    lines.forEach((l, i) => el.appendChild(T_(x, c0 + i * CXR.lh, l, 'm2-row-t')));
+    if (right) el.appendChild(T_(W - 10, c0, right, `m2-row-tag${r.tagKind ? ` ${r.tagKind}` : ''}`));
+    if (open && r.body) r.body.forEach((l, i) => el.appendChild(T_(x, top + 6 + i * 15, clip(l, Math.floor((W - CXR.pillW - 30) / 6.3)), 'm2-row-b')));
+    parent.appendChild(el);
+    return el;
+  }
+  // Where each message row sits right now (local y of its centre), so the copy wire links the actual rows.
+  const MSGY = { hist: [], ctx: [], i: 0, onChange: null };
+
   // The two panels share one vertical rhythm: a history row sent to the model sits level with its copy in the input.
   const CXLINK = { align: null };
   const CX_GAP = 7;
@@ -1278,7 +1328,6 @@
   /* ---------- Anatomy / Execution: the context assembled for one model call ---------- */
   // The y (local) where copied messages enter the context; the history sends them level with it.
   const CA_MSG_Y = 422;
-  const CTX_IN_X = 78 + 169; // where the context leaves for the model's input tray
   // Three tool definitions: name and parameters, a description, the parameter schema (shown in details).
   const CA_TOOLS = [
     ['read_file(path)', 'fn_read', '{ "path": "string" }'],
@@ -1308,7 +1357,7 @@
     id: 'ctxa', role: 'orch', size: [338, 560], resizable: true,
     ports: {
       tSys: () => [98, 0, 't'], tDefs: () => [252, 0, 't'], tMd: () => [317, 0, 't'],
-      rMsg: (W) => [W, CA_MSG_Y, 'r'], bIn: (W, H) => [169, H, 'b'],
+      rMsg: (W) => [W, MSGY.ctx[MSGY.i] != null ? MSGY.ctx[MSGY.i] : CA_MSG_Y, 'r'], bIn: (W, H) => [169, H, 'b'],
     },
     render(g, w0, h0) {
       let W = w0, H = h0, parts = [], call = 0, status = '', open = false, req = null;
@@ -1320,6 +1369,7 @@
       g.append(bg, ttl, st, btn.g, body);
       const IW = () => W - 20;
       const chars = (px, cw) => Math.max(10, Math.floor(px / cw));
+      let cy = [];
       function section(p, y) {
         const [role, lab, src] = CA_SEC[p.kind], iw = IW();
         const sg = s('g', { class: `m2-ca-sec role-${role}`, transform: `translate(10,${y})` });
@@ -1345,13 +1395,15 @@
                 s('rect', { class: 'm2-ca-newb', x: iw / 2 - 62, y: yy + 1, width: 124, height: 16, rx: 8 }), T_(iw / 2, yy + 9.5, tx('ca_new'), 'm2-ca-new'));
               yy += 22;
             }
-            const el = cxRow(sg, r, iw - 16, 'input', open);
+            const rh = waRowH(r, iw - 16, open, 9);
+            const el = waRow(sg, r, iw - 16, open, 9);
             el.setAttribute('transform', `translate(8,${yy})`);
             if (p.newFrom != null && i >= p.newFrom) el.classList.add('m2-ca-isnew');
+            el.classList.toggle('flash', !!r.flash);
             r.el = el;
-            yy += cxRowH(r, iw - 16, 'input', open) + 6;
+            cy.push(y + yy + rh / 2);
+            yy += rh + 6;
           });
-          yy += 2;
         }
         bgR.setAttribute('height', yy); stripe.setAttribute('height', yy);
         p.el = sg;
@@ -1363,9 +1415,11 @@
         st.textContent = call ? tx(`ca_st_${status || 'done'}`, { n: call }) : tx('ca_empty');
         st.setAttribute('class', `m2-ca-st ${status || ''}`);
         body.innerHTML = '';
-        let y = 58;
-        parts.forEach((p) => { y += section(p, y) + 8; });
+        let y = 56;
+        cy = [];
+        parts.forEach((p) => { y += section(p, y) + 6; });
         bg.setAttribute('height', Math.max(H, y + 4));
+        MSGY.ctx = cy; if (MSGY.onChange) MSGY.onChange();
         btn.g.setAttribute('transform', `translate(${W - BTN_W - 10},8)`);
         btn.set(open);
         g.classList.toggle('open', open);
@@ -1390,12 +1444,19 @@
           parts.push({ kind, rows: [], newFrom }); draw();
           await fade(r, parts[parts.length - 1].el);
         },
-        /** One message arrives in the conversation part. */
-        async addMsg(r, row) {
+        /** The destination of a copy: an outlined, highlighted slot where the message will appear. */
+        slot(row) {
           const p = parts.find((x) => x.kind === 'msgs');
-          p.rows.push(Object.assign({}, row)); draw();
-          await fade(r, p.rows[p.rows.length - 1].el);
+          p.rows.forEach((x) => { x.flash = false; });
+          p.rows.push(Object.assign({}, row, { pending: true, flash: true })); draw();
         },
+        /** The copy has arrived: the slot fills in. */
+        async fill(r) {
+          const p = parts.find((x) => x.kind === 'msgs'), row = p.rows[p.rows.length - 1];
+          row.pending = false; draw();
+          await fade(r, row.el);
+        },
+        unflash() { parts.forEach((p) => (p.rows || []).forEach((x) => { x.flash = false; })); draw(); },
         async clear(r) {
           const els = parts.map((p) => p.el).filter(Boolean);
           await r.tween(400 * SP(), (e) => els.forEach((el) => { el.style.opacity = 1 - e; }));
@@ -2072,7 +2133,9 @@
   const VW_WIDE = 1280, VH_WIDE = AW.AB + 30;
   // Lanes in the band between the rows: tool definitions above, CLAUDE.md below. The record wire runs down the
   // left of the context and under it (x lx, y rb): it crosses only the context → model wire, with a hop.
-  const AL = { defs: AW.R1 + AW.LH + 62, md: AW.R1 + AW.LH + 90, top: AW.R1 + AW.LH + 9, lx: 64, rb: AW.PB + 22 };
+  // The record wire leaves the loop downwards, runs right at y rec and drops into the top of the history at x hx,
+  // bridging the two lanes it crosses. Copies of messages cross the gap between the panels at x gap.
+  const AL = { defs: AW.R1 + AW.LH + 62, md: AW.R1 + AW.LH + 90, rec: AW.R1 + AW.LH + 31, hx: 493 + 190, gap: 455 };
   const LAY_WIDE = over({
     user: { x: 25, y: 19, w: 858, h: 79 },
     agent: { x: 25, y: 144, w: 858, h: AW.AB - 144 },
@@ -2172,7 +2235,7 @@
   // Anatomy / Execution (wide layout): labels sit on a free edge of each component.
   const LBL_AN = {
     user: [883, 121, 'r'], loop: [300, AW.R1 - 20, 'l'], tools: [662, AW.R1 - 20, 'c'],
-    sysp: [290, AW.R1 + AW.LH + 43, 'l'], ctxa: [262, AW.RB + 22, 'l'], hist: [680, AW.RB + 22, 'l'],
+    sysp: [300, AW.R1 - 20, 'l'], ctxa: [262, AW.RB + 22, 'l'], hist: [680, AW.RB + 22, 'l'],
     llm: [450, AW.MB + 12, 'c'], env: [1256, AW.R1, 'r'], instr: [1256, AL.md - 118, 'r'], storage: [1256, AW.PT + 120, 'r'], agent: [883, 144, 'r'], runtime: [858, 193, 'r'],
   };
   const LBL_CX = {
@@ -2235,11 +2298,12 @@
       ['res2', 'tools.resA', 'loop.recR', 'data', (a, b) => [[440, a.y], [440, b.y]]],
       ['read2', 'tools.readR2', 'env.fileA', 'exec'],
       // TASK 05.5: the loop appends to the history over the tools; four sources are copied into the context.
-      ['rec3', 'loop.bRec3', 'hist.bRec3', 'data', (a, b) => [[a.x, AL.top], [AL.lx, AL.top], [AL.lx, AL.rb], [CTX_IN_X - 7, AL.rb], `A7,7 0 0 1 ${CTX_IN_X + 7},${AL.rb}`, [b.x, AL.rb]]],
+      ['rec3', 'loop.bRec3', 'hist.tRec5', 'data', (a, b) => [[a.x, AL.rec], [b.x, AL.rec],
+        [b.x, AL.defs - 7], `A7,7 0 0 1 ${b.x},${AL.defs + 7}`, [b.x, AL.md - 7], `A7,7 0 0 1 ${b.x},${AL.md + 7}`]],
       ['sysA', 'sysp.b', 'ctxa.tSys'],
       ['defs3', 'tools.bDef', 'ctxa.tDefs', 'data', (a, b) => [[a.x, AL.defs], [b.x, AL.defs]]],
       ['md3', 'instr.lMd', 'ctxa.tMd', 'data', (a, b) => [[b.x, a.y]]],
-      ['msg3', 'hist.lMsg', 'ctxa.rMsg'],
+      ['msg3', 'hist.lMsg', 'ctxa.rMsg', 'data', (a, b) => [[AL.gap, a.y], [AL.gap, b.y]]],
       ['in3', 'ctxa.bIn', 'llm.iT4'], ['out3', 'llm.oT4', 'hist.bOut4'], ['mem3', 'hist.rS3', 'storage.lC', 'store'],
       ['g1', 'loop.exec', 'gate.l', 'exec'], ['g2', 'gate.r', 'tools.readL', 'exec'], ['g3', 'gate.b', 'approve.r', 'data', (a, b) => [[a.x, 674], [b.x + 34, 674], [b.x + 34, b.y]]],
       ['v1', 'env.t', 'verify.b'], ['v2', 'verify.l', 'hist.r2'],
@@ -2264,6 +2328,8 @@
     const minput = C('minput'), result = C('result'), storage = C('storage'), ctxa = C('ctxa'), instr = C('instr');
     // Anatomy and Execution share the wide layout: history and context are separate, CLAUDE.md sits outside the agent.
     const isWide = () => !!PERSP[cur] && PERSP[cur].lay === LAY_WIDE;
+    // The copy wire follows the rows it links: re-route it whenever a row moves.
+    MSGY.onChange = () => { const w = S.w.get('msg3'); if (w && !w.el.classList.contains('hid')) S.route(w); };
     // Read by the smoke tooling: what the context, the history and the model hold right now.
     A.mapV2Wide = {
       ctx: () => ({ call: ctxa.req && ctxa.req.messages ? ctxa.req.messages.length : 0, parts: ctxa.parts.map((p) => p.kind), msgs: (ctxa.parts.find((p) => p.kind === 'msgs') || { rows: [] }).rows.map((x) => x.text) }),
@@ -2366,7 +2432,39 @@
             h('p', { class: 'm2-info-note' }, tx('req_note2')))
           : null,
         h('div', { class: 'm2-info-links' }, (LINKS[key] || []).map(linkEl))].filter(Boolean));
+      placeInfo();
     }
+    /**
+     * Anatomy / Execution are taller than the screen: the inspector opens inside the part of the diagram that is
+     * visible now (page or fullscreen stage scrolled), on the side and half away from the selected component.
+     */
+    function placeInfo() {
+      ['top', 'bottom', 'left', 'right', 'maxHeight'].forEach((k) => { info.style[k] = ''; });
+      if (!pinned || info.hidden || !isWide() || getComputedStyle(info).position === 'fixed') return;
+      const sr = stage.getBoundingClientRect();
+      let vt = sr.top, vb = sr.bottom;
+      if (!isFull) {
+        const bar = document.querySelector('.topbar');
+        const tb = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().bottom : 0;
+        const pl = playerHost.getBoundingClientRect();
+        vt = Math.max(sr.top, tb, 0);
+        vb = Math.min(sr.bottom, window.innerHeight, pl.top > vt + 100 ? pl.top : window.innerHeight);
+      }
+      if (vb - vt < 120) return;
+      const off = isFull ? stage.scrollTop : 0; // the fullscreen stage scrolls itself
+      info.style.maxHeight = `${vb - vt - 24}px`;
+      const c = S.c.get(pinned).el.getBoundingClientRect();
+      const right = (c.left + c.right) / 2 < (sr.left + sr.right) / 2;
+      info.style.left = right ? 'auto' : '12px'; info.style.right = right ? '12px' : 'auto';
+      const low = (c.top + c.bottom) / 2 > (vt + vb) / 2;
+      const ih = info.offsetHeight;
+      info.style.bottom = 'auto';
+      info.style.top = `${(low ? vt - sr.top + 12 : vb - sr.top - ih - 12) + off}px`;
+    }
+    const onView = () => { if (pinned) placeInfo(); };
+    window.addEventListener('scroll', onView, { passive: true });
+    window.addEventListener('resize', onView);
+    stage.addEventListener('scroll', onView, { passive: true });
     S.c.forEach((c, id) => {
       const el = c.el;
       el.addEventListener('pointerenter', () => highlight(id));
@@ -2465,7 +2563,7 @@
       system: { role: 'system', text: tx('instr_text'), body: wrap(tx('instr_text'), 46) },
       user: { role: 'user', text: tx('q_text') },
       call: { role: 'assistant', text: 'tool_use read_file(path="report.txt")', tag: tx('t_proposed'), tagKind: 'proposed', body: ['{ "type": "tool_use", "name": "read_file",', '  "input": { "path": "report.txt" } }'] },
-      result: { role: 'tool', text: 'Sales: 120 ⏎ Costs: 80 ⏎ Profit: 40', tag: tx('t_executed'), tagKind: 'executed', body: ['{ "type": "tool_result", "content":', '  "Sales: 120\\nCosts: 80\\nProfit: 40" }'] },
+      result: { role: 'tool', text: 'Sales: 120 ⏎ Costs: 80 ⏎ Profit: 40', lines: FILE, tag: tx('t_executed'), tagKind: 'executed', body: ['{ "type": "tool_result", "content":', '  "Sales: 120\\nCosts: 80\\nProfit: 40" }'] },
       answer: { role: 'assistant', text: tx('a_text') },
     };
     const IN1 = [{ text: tx('in_sys'), cls: 'sys' }, { text: tx('in_tools'), cls: 'tools' }, { text: tx('in_user'), cls: 'user' }];
@@ -2476,7 +2574,7 @@
     /* Anatomy / Execution: what the context holds for each call, and the matching simulated request. */
     const CU = { role: 'user', text: tx('q_text') };
     const CC = { role: 'assistant', text: 'tool_use read_file(path="report.txt")', body: ROWS.call.body };
-    const CR = { role: 'tool', text: 'Sales: 120 ⏎ Costs: 80 ⏎ Profit: 40', body: ROWS.result.body };
+    const CR = { role: 'tool', text: 'Sales: 120 ⏎ Costs: 80 ⏎ Profit: 40', lines: FILE, body: ROWS.result.body };
     const msgsOf = (n) => (n === 1 ? [CU] : [CU, CC, CR]);
     const partsOf = (n) => [{ kind: 'sys' }, { kind: 'md' }, { kind: 'tools' }, { kind: 'msgs', rows: msgsOf(n), newFrom: n === 2 ? 1 : null }];
     // The model's input tray lists exactly the parts of the context, in the same order.
@@ -2517,7 +2615,7 @@
       const wide = isWide();
       hist.wrap(wide); if (wide) hist.title(tx('tag_hist2'));
       instr.text(tx(wide ? 'md_text' : 'instr_text'));
-      llm.gap(wide ? 168 : 136); llm.note(null); llm.flow(null); ctxa.reset();
+      llm.gap(wide ? 168 : 136); llm.note(null); llm.flow(null); MSGY.i = 0; ctxa.reset();
     }
     function scenario(id) {
       const X = SCN[id];
@@ -3009,11 +3107,14 @@
             await ctxa.add(r, 'msgs', n === 2 ? 1 : null);
             const ms = msgsOf(n);
             for (let i = 0; i < ms.length; i++) {
-              hist.flash(true, (x, j) => j === i);
-              await send('hist', 'ctxa', { role: ROW_ROLE[ms[i].role], card: { lines: [clip(`${tx(`r_${ms[i].role}`)}: ${ms[i].text}`, 30)] }, dur: 900 });
-              await ctxa.addMsg(r, ms[i]);
+              MSGY.i = i;
+              hist.flash(true, (x, j) => j === i); ctxa.slot(ms[i]);
+              await hold(r, 400);
+              await send('hist', 'ctxa', { role: ROW_ROLE[ms[i].role], card: { lines: [clip(`${tx(`r_${ms[i].role}`)}: ${ms[i].text}`, 30)] }, dur: 1100 });
+              await ctxa.fill(r);
+              await hold(r, 500);
             }
-            hist.flash(false);
+            hist.flash(false); ctxa.unflash();
             ctxa.status('done'); ctxa.setReq(wideReq(n));
             await look(r, 'ctxa', [], n === 1 ? 'l_ctx_done' : 'l_ctx_done2');
             await hold(r, 2000);
@@ -3184,6 +3285,7 @@
     A._mounts.push(() => S.routeAll());
     A._cleanups.push(() => {
       cancelAnimationFrame(S.raf); player.destroy(); document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', onView); window.removeEventListener('resize', onView); MSGY.onChange = null;
       document.removeEventListener('fullscreenchange', onFs); document.body.classList.remove('m2-fullscreen');
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     });

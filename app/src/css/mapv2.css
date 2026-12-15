@@ -455,3 +455,6 @@ body.m2-fullscreen #side, body.m2-fullscreen .topbar { display: none; }
 .m2-tray-none { font: italic 500 12px var(--font); fill: var(--muted); text-anchor: middle; }
 .m2-inlet { fill: none; stroke: var(--line2); stroke-width: 1.8; }
 .m2-inlet.hot { stroke: var(--c-orch); stroke-width: 2.6; }
+/* TASK 05.6: the destination slot of a message copy */
+.m2-row.m2-pending .m2-row-bg { stroke-dasharray: 5 3; fill: transparent; }
+.m2-row.m2-pending :is(.m2-row-t, .m2-pill, .m2-pill-t, .m2-row-tag) { opacity: 0; }
