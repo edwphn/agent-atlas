@@ -924,18 +924,14 @@
         const G = loopGeo(W, H);
         P = G.P; SH = G.sh;
         g.append(box(W, H, 'ex-box', 12), tag(12, 20, tx('tag_loop')));
-        const ar = (d, cls) => s('path', { class: cls, d });
         const [bx, by] = mid('build'), [cx2, cy2] = mid('call'), [dx, dy] = mid('decide'), [rx, ry] = mid('run'), [qx, qy] = mid('record'), ey = mid('deliver')[1], [ax, ay] = mid('recv');
         const h2 = SH / 2;
         // Spacious flowchart: every arrow has room for its head, every branch label its own space.
-        const A2 = (d) => ar(d, 'ex-ctl2');
+        const A2 = (d) => s('path', { class: 'ex-ctl2', d });
         const L2 = (x, y, t2, anchor) => T_(x, y, t2, 'ex-yn2', { 'text-anchor': anchor || 'middle' });
         const decR = P.decide[0] + P.decide[2], recL = P.record[0], runL = P.run[0];
         g.append(
-          // "call LLM" to "tool call?" is a dashed step link with no arrowhead: it keeps the order readable,
-          // while the only arrow into the decision is the model's response, which enters it from the left.
-          A2(`M${ax},${ay + h2} V${by - h2 - 3}`), A2(`M${bx},${by + h2} V${cy2 - h2 - 3}`),
-          ar(`M${cx2},${cy2 + h2} V${dy - h2}`, 'ex-ctl2 ex-wait'),
+          A2(`M${ax},${ay + h2} V${by - h2 - 3}`), A2(`M${bx},${by + h2} V${cy2 - h2 - 3}`), A2(`M${cx2},${cy2 + h2} V${dy - h2 - 3}`),
           A2(`M${dx},${dy + h2} V${ey - h2 - 3}`),
           (inlet = s('path', { class: `ex-inlet${inHot ? ' hot' : ''}`, d: `M0,${dy} H${P.decide[0] - 3}`, 'marker-end': 'url(#ex-ar-mute)' })), L2(dx + 10, (dy + ey) / 2 + 4, tx('no'), 'start'),
           A2(`M${decR},${dy} H${runL - 3}`), L2((decR + runL) / 2, dy - 8, tx('yes')),

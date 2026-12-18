@@ -220,7 +220,6 @@ body.ex-fullscreen #side, body.ex-fullscreen .topbar { display: none; }
 /* ---------- message rows, loop arrows ---------- */
 .ex-cxrow .ex-row-t { font-size: 12.5px; }
 .ex-ctl2 { fill: none; stroke: var(--c-code); stroke-width: 1.8; marker-end: url(#ex-ar-code); }
-.ex-ctl2.ex-wait { marker-end: none; stroke-dasharray: 4 4; opacity: 0.7; }
 /* tall diagram: no fitting to the viewport height; the page (or the fullscreen stage) scrolls */
 .ex.ex-tall .ex-svg { max-height: none; }
 .ex.ex-tall .ex-player { position: sticky; bottom: 0; z-index: 6; background: var(--bg); padding-bottom: 4px; }
