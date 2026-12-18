@@ -984,6 +984,7 @@
   })();
   // The canvas, and the room above the diagram where the fullscreen button sits.
   const VW = 1280, VH = AW.AB + 30, VY = 46;
+  const TOOLS_H = Math.round(AW.LH * 0.95);
   // Lanes in the band between the rows: the system prompt, the record wire, tool definitions, CLAUDE.md.
   // The record wire leaves the loop downwards, runs right at y rec and drops into the top of the history,
   // bridging the two lanes it crosses. Copies of messages cross the gap between the panels at x gap.
@@ -993,7 +994,8 @@
     user: { x: 25, y: 19, w: 858, h: 79 },
     agent: { x: 25, y: 144, w: 858, h: AW.AB - 144 },
     runtime: { x: 50, y: 193, w: 808, h: AW.RB - 193 },
-    loop: { x: 78, y: AW.R1, w: 338, h: AW.LH }, tools: { x: 493, y: AW.R1, w: 338, h: AW.LH },
+    // Tools are 5% shorter than the loop; their bottom edge stays level with it.
+    loop: { x: 78, y: AW.R1, w: 338, h: AW.LH }, tools: { x: 493, y: AW.R1 + AW.LH - TOOLS_H, w: 338, h: TOOLS_H },
     rx: { x: 50 + 612 - 10 - 160, y: AW.RB + 22 - 17 },
     ctxa: { x: 78, y: AW.PT, w: 338, h: AW.PH }, hist: { x: 493, y: AW.PT, w: 338, h: AW.PH },
     llm: { x: 50, y: AW.MT, w: 808, h: 210 },
