@@ -2026,8 +2026,10 @@
           const L2 = (x, y, t2, anchor) => T_(x, y, t2, 'm2-yn2', { 'text-anchor': anchor || 'middle' });
           const decR = P.decide[0] + P.decide[2], recL = P.record[0], runL = P.run[0];
           g.append(
-            // No arrow from "call LLM" to "tool call?": the only way on is the model's response, which enters the decision from the left.
+            // "call LLM" to "tool call?" is a dashed step link with no arrowhead: it keeps the order readable,
+            // while the only arrow into the decision is the model's response, which enters it from the left.
             A2(`M${ax},${ay + h2} V${by - h2 - 3}`), A2(`M${bx},${by + h2} V${cy2 - h2 - 3}`),
+            ar(`M${cx2},${cy2 + h2} V${dy - h2}`, 'm2-ctl2 m2-wait'),
             A2(`M${dx},${dy + h2} V${ey - h2 - 3}`),
             (inlet = s('path', { class: `m2-inlet${inHot ? ' hot' : ''}`, d: `M0,${dy} H${P.decide[0] - 3}`, 'marker-end': 'url(#m2-ar-mute)' })), L2(dx + 10, (dy + ey) / 2 + 4, tx('no'), 'start'),
             A2(`M${decR},${dy} H${runL - 3}`), L2((decR + runL) / 2, dy - 8, tx('yes')),

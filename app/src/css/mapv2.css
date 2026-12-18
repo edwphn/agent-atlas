@@ -400,6 +400,7 @@ body.m2-fullscreen #side, body.m2-fullscreen .topbar { display: none; }
 .m2-cx-bt { font: 700 14px var(--mono); fill: var(--text2); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .m2-cx-b.on .m2-cx-bt { fill: var(--text); }
 .m2-ctl2 { fill: none; stroke: var(--c-code); stroke-width: 1.8; marker-end: url(#m2-ar-code); }
+.m2-ctl2.m2-wait { marker-end: none; stroke-dasharray: 4 4; opacity: 0.7; }
 .m2-cl-off .m2-cl-tools, .m2-cl-off .m2-cl-t { opacity: 0.28; }
 .m2-cl-off .m2-cl-t rect { stroke-dasharray: 3 3; }
 .m2-ct-line { font: 500 13px var(--mono); fill: var(--text2); dominant-baseline: central; }
