@@ -2303,9 +2303,9 @@
   /* ------------------------------------------------------------------ */
   /* Page                                                                */
   /* ------------------------------------------------------------------ */
-  A.renderMapV2 = function () {
+  A.renderHome = function () {
     const V = A.viz;
-    let cur = Math.max(0, PERSP.findIndex((p) => p.id === A.store.get('mapv2', 'anatomy')));
+    let cur = PERSP.findIndex((p) => p.id === 'execution');
     const D = (ms) => ms * SP();
     const kmt = (n) => Number(n).toLocaleString(A.lang, { maximumFractionDigits: 1 });
 
@@ -2327,8 +2327,8 @@
     const stage = h('div', { class: 'm2-stage' }, svg, info, fsBtn, scSel, coSel);
     const playerHost = h('div', { class: 'm2-player' });
     const page = h('div', { class: 'page m2' },
-      h('div', { class: 'm2-head' }, h('div', { class: 'kicker' }, t('kicker')), qEl),
-      tabs, stage, playerHost);
+      h('header', { class: 'm2-head' }, h('h1', { class: 'm2-q' }, A.t('home.title')), h('p', { class: 'm2-intro' }, A.t('home.intro'))),
+      stage, playerHost);
 
     // The real scenario is set at the end, once everything it uses exists.
     const player = V.player(playerHost, { observe: stage, autoplay: false, queueSteps: true, steps: 0, run: async () => {} });
