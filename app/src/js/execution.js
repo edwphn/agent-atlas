@@ -108,6 +108,7 @@
       l_append: 'Appending tool result', l_build2: 'Building model input again', l_call2: 'Calling the model again',
       l_answer: 'Answering in text', l_decide_no: 'Tool call? No', l_return: 'Returning the answer',
       fs_open: 'Fullscreen', fs_close: 'Exit fullscreen',
+      tag_pi: 'Project instructions', pi_src: 'Loaded from CLAUDE.md',
       p_prev: 'Previous event (←)', p_next: 'Next event (→)', p_controls: 'Playback', p_timeline: 'Execution events',
       p_event: 'Event {n} of {total}: {title}',
       p_hint: 'Press Play or select an event to explore the agent loop.',
@@ -454,8 +455,10 @@
     id: 'llm', role: 'orch', size: [560, 156], resizable: true,
     // The context arrives exactly at the top of the input tray; the response leaves the output tray.
     ports: { iT4: () => [197, 0, 't'], oT4: () => [612, 0, 't'] },
-    render(g, w0, h0) {
+    render(g, w0, h0, c) {
       let W = w0, H = h0, lastIn = [], lastOut = [], req = null, res = null, outKind = null, callN = null, isBusy = false;
+      const cols = (c.opt && c.opt.cols) || 1; // Home v2: entries flow into columns in the wide, low trays
+      const portX = (k) => c.ports[k](W, H, c)[0];
       // TOP: room for the "Model · inference" heading; GAP: room between the trays for the chip and its arrows.
       let ti, to, core, call, note = null, inl = null, outl = null, hotFlow = null;
       const TOP = 34, GAP = 168;
@@ -465,16 +468,17 @@
         const lines = s('g');
         tg.appendChild(lines);
         g.appendChild(tg);
-        return { tg, lines, w: tw2, chars: Math.max(12, Math.floor((tw2 - 20) / 7.25)) };
+        return { tg, lines, w: tw2, chars: Math.max(12, Math.floor(((tw2 - 20) / cols - (cols > 1 ? 12 : 0)) / 7.25)) };
       };
       const fill = (t2, list) => {
         t2.lines.innerHTML = '';
         // Empty trays after a call: the model keeps nothing.
         if (note && !(list && list.length)) { t2.lines.appendChild(T_(t2.w / 2, (H - TOP - 12) / 2 + 4, note, 'ex-tray-none')); return; }
-        const all = list || [], max = 6;
+        const all = list || [], max = 6, per = Math.ceil(max / cols);
         const shown = all.length > max ? all.slice(0, max - 1) : all;
-        shown.forEach((l, i) => t2.lines.appendChild(T_(10, 38 + i * 16, clip(l.text || l, t2.chars), `ex-tray-t${l.cls ? ` ${l.cls}` : ''}`)));
-        if (all.length > max) t2.lines.appendChild(T_(10, 38 + (max - 1) * 16, tx('more_n', { n: all.length - max + 1 }), 'ex-tray-t more'));
+        const at = (i) => [10 + Math.floor(i / per) * ((t2.w - 20) / cols), 38 + (i % per) * 16];
+        shown.forEach((l, i) => t2.lines.appendChild(T_(...at(i), clip(l.text || l, t2.chars), `ex-tray-t${l.cls ? ` ${l.cls}` : ''}`)));
+        if (all.length > max) t2.lines.appendChild(T_(...at(max - 1), tx('more_n', { n: all.length - max + 1 }), 'ex-tray-t more'));
       };
       function draw() {
         g.innerHTML = ''; inl = null; outl = null;
@@ -487,14 +491,15 @@
         for (let i = -3; i <= 3; i++) pins.append(s('line', { x1: i * 9, y1: -52, x2: i * 9, y2: -44 }), s('line', { x1: i * 9, y1: 44, x2: i * 9, y2: 52 }));
         core.append(pins, s('rect', { class: 'ex-core-r', x: -50, y: -44, width: 100, height: 88, rx: 10 }),
           T_(0, -6, 'LLM', 'ex-core-t'), T_(0, 18, tx('core_note'), 'ex-core-n'));
-        call = T_(W / 2, H - 2, '', 'ex-callno');
+        // Columns (Home v2): the call number sits in the input tray's title row, clear of the chip.
+        call = cols > 1 ? T_(10 + trW - 10, TOP + 17, '', 'ex-callno', { style: 'text-anchor:end' }) : T_(W / 2, H - 2, '', 'ex-callno');
         // Direction arrows: input → core → output.
         const arrL = (x, len) => s('path', { class: 'ex-flow', d: `M${x},${cy} l${len},0 m-5,-5 l5,5 l-5,5` });
         const len = (GAP - 100) / 2 - 16;
         g.append(core, arrL(10 + trW + 7, len), arrL(W / 2 + 50 + 7, len), call);
         // Inlets through the group border: the context ends at the input tray, the response leaves the output tray.
-        inl = s('path', { class: 'ex-inlet', d: `M197,0 V${TOP - 2}`, 'marker-end': 'url(#ex-ar-mute)' });
-        outl = s('path', { class: 'ex-inlet', d: `M612,${TOP} V2` });
+        inl = s('path', { class: 'ex-inlet', d: `M${portX('iT4')},0 V${TOP - 2}`, 'marker-end': 'url(#ex-ar-mute)' });
+        outl = s('path', { class: 'ex-inlet', d: `M${portX('oT4')},${TOP} V2` });
         g.append(inl, outl);
         api.flow(hotFlow);
         api.setIn(lastIn, callN); api.setOut(lastOut, outKind); api.busy(isBusy);
@@ -570,8 +575,9 @@
     id: 'hist', role: 'state', size: [466, 232], resizable: true,
     // Appended to from the loop (top), copied into the context (left), backed up to storage (right).
     ports: { tRec5: () => [190, 0, 't'], lMsg: () => [0, MSGY.hist[MSGY.i] != null ? MSGY.hist[MSGY.i] : CA_MSG_Y, 'l'], rS3: (W) => [W, 202, 'r'] },
-    render(g, w0, h0) {
+    render(g, w0, h0, c) {
       let W = w0, H = h0, data = [], open = false;
+      const cp = !!(c.opt && c.opt.compact);
       const title = tx('tag_hist2');
       const bg = box(W, H, 'ex-hist', 12);
       const ttl = tag(12, 21, title);
@@ -581,15 +587,15 @@
       const HPAD = 14;
       function draw() {
         rowsG.innerHTML = '';
-        let y = 44;
-        const cy = [];
+        let y = cp && !open ? 38 : 44;
+        const cy = [], k = cp && !open;
         data.forEach((r) => {
-          const rh = waRowH(r, W - 20, open, HPAD);
-          r.el = waRow(rowsG, r, W - 20, open, HPAD);
+          const rh = waRowH(r, W - 20, open, HPAD, k);
+          r.el = waRow(rowsG, r, W - 20, open, HPAD, k);
           r.el.setAttribute('transform', `translate(10,${y})`);
           r.el.classList.toggle('flash', !!r.flash);
           cy.push(y + rh / 2);
-          y += rh + 16;
+          y += rh + (k ? 8 : 16);
         });
         bg.setAttribute('width', W);
         bg.setAttribute('height', open ? Math.max(H, y + 6) : H);
@@ -623,16 +629,19 @@
   // Wrapped rows: role pill width, line height, average glyph width of the row text.
   const CXR = { pillW: 78, lh: 17, cw: 7.55 };
   /* Message rows: padding is a parameter; explicit lines (a tool result) stay one value per line. */
-  function waLines(r, W, right) {
+  // cp (compact, Home v2): one line per message, the text clipped; the full text is in the details.
+  const CP_H = 26;
+  function waLines(r, W, right, cp) {
     const avail = W - (8 + CXR.pillW + 10) - 12 - (right ? tw(right, 10.5) + 12 : 0);
     const max = Math.max(8, Math.floor(avail / CXR.cw));
+    if (cp) return [clip(r.text, max)];
     return (r.lines || [r.text]).flatMap((l) => wrapW(l, max));
   }
   const waRight = (r) => r.tag || '';
-  const waRowH = (r, W, open, pad) => Math.max(36, 2 * pad + waLines(r, W, waRight(r)).length * CXR.lh) + (open && r.body ? r.body.length * 15 + 8 : 0);
-  function waRow(parent, r, W, open, pad) {
-    const role = ROW_ROLE[r.role] || 'state', right = waRight(r), lines = waLines(r, W, right);
-    const H = waRowH(r, W, open, pad), top = Math.max(36, 2 * pad + lines.length * CXR.lh), c0 = pad + 8.5;
+  const waRowH = (r, W, open, pad, cp) => (cp ? CP_H : Math.max(36, 2 * pad + waLines(r, W, waRight(r)).length * CXR.lh)) + (open && r.body ? r.body.length * 15 + 8 : 0);
+  function waRow(parent, r, W, open, pad, cp) {
+    const role = ROW_ROLE[r.role] || 'state', right = waRight(r), lines = waLines(r, W, right, cp);
+    const H = waRowH(r, W, open, pad, cp), top = cp ? CP_H : Math.max(36, 2 * pad + lines.length * CXR.lh), c0 = cp ? CP_H / 2 + 0.5 : pad + 8.5;
     const el = s('g', { class: `ex-row ex-cxrow role-${role}${r.tagKind ? ` t-${r.tagKind}` : ''}${r.pending ? ' ex-pending' : ''}` });
     el.append(s('rect', { class: 'ex-row-bg', x: 0, y: 0, width: W, height: H, rx: 7 }),
       s('rect', { class: 'ex-pill', x: 7, y: c0 - 9, width: CXR.pillW, height: 18, rx: 5 }),
@@ -704,8 +713,9 @@
       tSys: () => [98, 0, 't'], tDefs: () => [252, 0, 't'], tMd: () => [317, 0, 't'],
       rMsg: (W) => [W, MSGY.ctx[MSGY.i] != null ? MSGY.ctx[MSGY.i] : CA_MSG_Y, 'r'], bIn: (W, H) => [169, H, 'b'],
     },
-    render(g, w0, h0) {
+    render(g, w0, h0, c) {
       let W = w0, H = h0, parts = [], call = 0, status = '', open = false, req = null;
+      const cp = !!(c.opt && c.opt.compact); // Home v2: one row per part, the status on the title line
       const bg = box(W, H, 'ex-minput', 12);
       const ttl = tag(14, 22, tx('tag_ctxa'));
       const st = T_(14, 44, '', 'ex-ca-st');
@@ -716,13 +726,19 @@
       const chars = (px, cw) => Math.max(10, Math.floor(px / cw));
       let cy = [];
       function section(p, y) {
-        const [role, lab, src] = CA_SEC[p.kind], iw = IW();
+        const [role, lab, src] = CA_SEC[p.kind], iw = IW(), k = cp && !open;
         const sg = s('g', { class: `ex-ca-sec role-${role}`, transform: `translate(10,${y})` });
         const bgR = s('rect', { class: 'ex-ca-bg', x: 0, y: 0, width: iw, rx: 8 });
         const stripe = s('rect', { class: 'ex-ca-stripe', x: 0, y: 0, width: 4, rx: 2 });
-        sg.append(bgR, stripe, T_(14, 18, tx(lab), 'ex-ca-h'), T_(iw - 10, 18, tx(src), 'ex-ca-src'));
+        sg.append(bgR, stripe, T_(14, k ? 17 : 18, tx(lab), 'ex-ca-h'));
+        if (!k || p.kind === 'msgs') sg.appendChild(T_(iw - 10, k ? 17 : 18, tx(src), 'ex-ca-src'));
         let yy = 30;
-        if (p.kind === 'sys' || p.kind === 'md') {
+        if (k && p.kind !== 'msgs') {
+          // One row: the part's name, then its content clipped to the width.
+          const x0 = 170, text = p.kind === 'tools' ? CA_TOOLS.map((x) => x[0]).join(' · ') : tx(p.kind === 'sys' ? 'sp_text' : 'md_text');
+          sg.appendChild(T_(x0, 17, clip(text, chars(iw - x0 - 10, p.kind === 'tools' ? 7.3 : 6.9)), p.kind === 'tools' ? 'ex-ca-sig' : 'ex-ca-t'));
+          yy = 26;
+        } else if (p.kind === 'sys' || p.kind === 'md') {
           wrap(tx(p.kind === 'sys' ? 'sp_text' : 'md_text'), chars(iw - 26, 6.9)).forEach((l, i) => sg.appendChild(T_(14, yy + 12 + i * 16, l, 'ex-ca-t')));
           yy += wrap(tx(p.kind === 'sys' ? 'sp_text' : 'md_text'), chars(iw - 26, 6.9)).length * 16 + 8;
         } else if (p.kind === 'tools') {
@@ -734,21 +750,23 @@
           });
           yy += 2;
         } else {
+          if (k) yy = 26;
           (p.rows || []).forEach((r, i) => {
             if (p.newFrom != null && i === p.newFrom) {
               sg.append(s('path', { class: 'ex-ca-newl', d: `M8,${yy + 9} H${iw - 8}` }),
                 s('rect', { class: 'ex-ca-newb', x: iw / 2 - 62, y: yy + 1, width: 124, height: 16, rx: 8 }), T_(iw / 2, yy + 9.5, tx('ca_new'), 'ex-ca-new'));
-              yy += 22;
+              yy += k ? 20 : 22;
             }
-            const rh = waRowH(r, iw - 16, open, 9);
-            const el = waRow(sg, r, iw - 16, open, 9);
+            const rh = waRowH(r, iw - 16, open, 9, k);
+            const el = waRow(sg, r, iw - 16, open, 9, k);
             el.setAttribute('transform', `translate(8,${yy})`);
             if (p.newFrom != null && i >= p.newFrom) el.classList.add('ex-ca-isnew');
             el.classList.toggle('flash', !!r.flash);
             r.el = el;
             cy.push(y + yy + rh / 2);
-            yy += rh + 6;
+            yy += rh + (k ? 4 : 6);
           });
+          if (k) yy += 2;
         }
         bgR.setAttribute('height', yy); stripe.setAttribute('height', yy);
         p.el = sg;
@@ -760,9 +778,11 @@
         st.textContent = call ? tx(`ca_st_${status || 'done'}`, { n: call }) : tx('ca_empty');
         st.setAttribute('class', `ex-ca-st ${status || ''}`);
         body.innerHTML = '';
-        let y = 56;
+        const k = cp && !open;
+        if (cp) { st.setAttribute('x', k ? 14 + tw(tx('tag_ctxa'), 10.5) * 1.12 + 16 : 14); st.setAttribute('y', k ? 22 : 44); }
+        let y = k ? 34 : 56;
         cy = [];
-        parts.forEach((p) => { y += section(p, y) + 6; });
+        parts.forEach((p) => { y += section(p, y) + (k ? 4 : 6); });
         bg.setAttribute('height', Math.max(H, y + 4));
         MSGY.ctx = cy; if (MSGY.onChange) MSGY.onChange();
         btn.g.setAttribute('transform', `translate(${W - BTN_W - 10},8)`);
@@ -817,26 +837,29 @@
   };
 
   /** Function cards; they stretch to the width and spread over the height. */
+  const TOOLS_CP = { step: 31, ch: 27 }; // compact rows (Home v2): the first row's centre is 30 + 13.5
   const toolsGeo = (H) => { const step = (H - 32) / 3, ch = H >= 300 ? Math.min(66, step - 18) : Math.min(39, step - 5); return { step, ch }; };
   const TOOLS = {
     id: 'tools', role: 'tool', size: [250, 164], resizable: true,
     ports: { exA: () => [0, 62, 'l'], resA: () => [0, 84, 'l'], readR2: (W) => [W, 75, 'r'], bDef: (W, H) => [267, H, 'b'] },
-    render(g, w0, h0) {
+    render(g, w0, h0, c) {
       let W = w0, H = h0, offered = false;
+      const cp = !!(c.opt && c.opt.compact); // Home v2: signatures only, one low row each
       const FN = [['read', 'read_file(path)', 'fn_read'], ['write', 'write_file(path, text)', 'fn_write'], ['run', 'run_command(cmd)', 'fn_run']];
       const st8 = { read: null, write: null, run: null }, pr = { read: 0, write: 0, run: 0 };
       const cards = {};
       function draw() {
         g.innerHTML = '';
         g.append(box(W, H, 'ex-box', 12), tag(12, 20, tx('tag_tools')));
-        const { step, ch } = toolsGeo(H);
+        const { step, ch } = cp ? TOOLS_CP : toolsGeo(H);
         FN.forEach(([k, sig, d], i) => {
           const cg = s('g', { class: 'ex-fn', transform: `translate(8,${30 + i * step})` });
-          const st = T_(W - 24, 15, '', 'ex-fn-st');
+          const st = T_(W - 24, cp ? ch / 2 + 4 : 15, '', 'ex-fn-st');
           const prog = s('rect', { class: 'ex-fn-prog', x: 0, y: ch - 3, height: 3, width: 0, rx: 1.5 });
-          const ty = ch > 50 ? ch / 2 - 6 : 16;
-          cg.append(s('rect', { class: 'ex-fn-r', x: 0, y: 0, width: W - 16, height: ch, rx: 8 }),
-            T_(12, ty, sig, 'ex-fn-sig'), T_(12, ty + 17, tx(d), 'ex-fn-d'), st, prog);
+          const ty = cp ? ch / 2 + 4.5 : ch > 50 ? ch / 2 - 6 : 16;
+          cg.append(s('rect', { class: 'ex-fn-r', x: 0, y: 0, width: W - 16, height: ch, rx: 8 }), T_(12, ty, sig, 'ex-fn-sig'));
+          if (!cp) cg.appendChild(T_(12, ty + 17, tx(d), 'ex-fn-d'));
+          cg.append(st, prog);
           g.appendChild(cg);
           cards[k] = { cg, st, prog };
         });
@@ -1069,6 +1092,141 @@
       }],
       ['mem3', 'hist.rS3', 'storage.lC', 'store']],
   };
+
+  /* ---------- Home v2: a landscape layout that fits one desktop screen (experimental, #/home-v2) ---------- */
+  /** The user as a strip: identity, then the session on one line — prompt and request, then the answer. */
+  const USER_STRIP = {
+    id: 'user', role: 'human', size: [1200, 48], resizable: true,
+    ports: USER.ports,
+    render(g, w0, h0) {
+      let W = w0, H = h0, lines = [];
+      function draw() {
+        g.innerHTML = '';
+        const cy = H / 2, xa = Math.round(W * 0.56);
+        g.append(box(W, H, 'ex-term', 10),
+          s('g', { class: 'ex-person', transform: `translate(26,${cy - 9})` }, s('circle', { cx: 0, cy: 0, r: 6 }), s('path', { d: 'M-10,17 C-10,7 10,7 10,17 Z' })),
+          T_(46, cy + 1, tx('tag_user'), 'ex-name ex-term-name', { 'dominant-baseline': 'central' }),
+          s('path', { class: 'ex-term-div', d: `M100,10 V${H - 10}` }), s('path', { class: 'ex-term-div', d: `M${xa},10 V${H - 10}` }));
+        const prompt = '$ agent', pw = (prompt.length + 2) * 7.6, x0 = 118;
+        const ask = lines.find((l) => l.text !== prompt && l.cls !== 'ans'), ans = lines.find((l) => l.cls === 'ans');
+        if (lines.some((l) => l.text === prompt)) g.appendChild(T_(x0, cy, prompt, 'ex-term-t ex-prompt', { 'dominant-baseline': 'central' }));
+        if (ask) g.appendChild(T_(x0 + pw, cy, clip(ask.text, Math.floor((xa - x0 - pw - 16) / 7.6)), 'ex-term-t ex-term-w', { 'dominant-baseline': 'central' }));
+        if (ans) g.appendChild(T_(xa + 18, cy, clip(ans.text, Math.floor((W - xa - 34) / 7.6)), 'ex-term-t ex-term-w ans', { 'dominant-baseline': 'central' }));
+      }
+      const api = {
+        resize(w, h) { W = w; H = h; draw(); },
+        reset(list) { lines = (list || []).map((x) => (typeof x === 'string' ? { text: x } : Object.assign({}, x))); draw(); },
+        async type(r, prefix, text, cls) {
+          const full = prefix + text, line = { text: '', cls };
+          lines.push(line);
+          await r.tween(Math.min(1400, 40 * full.length) * SP(), (e) => { line.text = full.slice(0, Math.round(full.length * e)); draw(); });
+        },
+      };
+      draw();
+      return api;
+    },
+  };
+  /** System prompt inside the runtime: no ownership leader or badge, the frame already says who owns it. */
+  const SYSP_IN = {
+    id: 'sysp', role: 'code', size: [600, 48], resizable: true,
+    ports: SYSP.ports,
+    render(g, w0, h0) {
+      const draw = (w, h) => {
+        g.innerHTML = '';
+        g.append(s('rect', { class: 'ex-doc', x: 0, y: 0, width: w, height: h, rx: 8 }), tag(12, h / 2 - 4, tx('tag_sysp')), T_(12, h / 2 + 13, tx('sysp_sub'), 'ex-doc-t'));
+      };
+      draw(w0, h0);
+      return { resize: draw };
+    },
+  };
+  /** Project instructions: the name and the source on one line, the instructions below. */
+  const INSTR_ROW = {
+    id: 'instr', role: 'state', size: [600, 100], resizable: true,
+    ports: { lMd: (W, H) => [0, 30, 'l'] },
+    render(g, w0, h0) {
+      let W = w0, H = h0;
+      function draw() {
+        g.innerHTML = '';
+        const f = 14;
+        g.append(s('path', { class: 'ex-doc', d: `M0,8 Q0,0 8,0 H${W - f} L${W},${f} V${H - 8} Q${W},${H} ${W - 8},${H} H8 Q0,${H} 0,${H - 8} Z` }),
+          s('path', { class: 'ex-doc-fold', d: `M${W - f},0 V${f} H${W}` }),
+          tag(12, 21, tx('tag_pi')), T_(W - f - 10, 21, tx('pi_src'), 'ex-file', { 'text-anchor': 'end' }));
+        const fit = Math.max(1, Math.floor((H - 40) / 17));
+        wrap(tx('md_text'), Math.max(14, Math.floor((W - 24) / 7.1))).slice(0, fit).forEach((l, i) => g.appendChild(T_(12, 44 + i * 17, l, 'ex-doc-t')));
+      }
+      draw();
+      return { resize(w, h) { W = w; H = h; draw(); } };
+    },
+  };
+
+  const HOME2 = (() => {
+    // Rows of the runtime: R1 the loop and the right-hand stack, PT the context and the history; RB the runtime's bottom.
+    const R1 = 146, LH = 296, BAND = 50, PT = R1 + LH + BAND, PH = 272, RB = PT + PH + 14, BUS = RB + 20, MT = BUS + 16, MH = 140, AB = MT + MH + 14;
+    const VW = 1500, VH = AB + 10;
+    // The loop's stations (same geometry as Home): centres of "record result", "run tool", "deliver", "tool call?".
+    const G2 = loopGeo(380, LH), mid = (k) => R1 + loopMid(G2, k);
+    const yRun = mid('run');
+    // Vertical lanes in the gap between the loop and the stack: the system prompt and CLAUDE.md drop into the context.
+    // The tool results return at x xr, left of both lanes; the loop → history record wire crosses the band at y rec.
+    const AL = { sys: 476, md: 496, defs: 612, xr: 466, rec: PT - 26, bus: BUS, lx: 60, gap: 634 };
+    const TOOLS_Y = yRun - (30 + TOOLS_CP.ch / 2); // the read_file row is level with "run tool"
+    const LAY = {
+      user: { x: 20, y: 8, w: 1200, h: 48 },
+      agent: { x: 20, y: 86, w: 1200, h: AB - 86 },
+      runtime: { x: 44, y: 114, w: 1152, h: RB - 114 },
+      loop: { x: 76, y: R1, w: 380, h: LH },
+      sysp: { x: 556, y: R1, w: 616, h: 48 },
+      instr: { x: 556, y: R1 + 56, w: 616, h: TOOLS_Y - 8 - (R1 + 56) },
+      tools: { x: 556, y: TOOLS_Y, w: 616, h: R1 + LH - TOOLS_Y },
+      ctxa: { x: 76, y: PT, w: 546, h: PH }, hist: { x: 646, y: PT, w: 526, h: PH },
+      rx: { x: 900 - 170, y: RB + 3 },
+      llm: { x: 44, y: MT, w: 1152, h: MH },
+      env: { x: 1250, y: yRun - 75, w: 230, h: 262 },
+    };
+    const hopR = (x, y) => [[x - 7, y], `A7,7 0 0 1 ${x + 7},${y}`]; // rightwards over a vertical lane
+    const hopL = (x, y) => [[x + 7, y], `A7,7 0 0 1 ${x - 7},${y}`]; // leftwards over a vertical lane
+    return {
+      cls: 'ex-v2', fit: true, VW, VH, VY: 0, LAY, AL,
+      PARENT: Object.assign({}, PARENT1, { instr: 'runtime' }),
+      LBL: {
+        user: [1220, 71, 'r'], loop: [456, 130, 'r'], sysp: [1172, 130, 'r'], instr: [1172, 130, 'r'], tools: [1172, AL.rec, 'r'],
+        hist: [1172, AL.rec, 'r'], ctxa: [84, AL.rec, 'l'], rx: [890, BUS, 'r'], llm: [620, MT + 17, 'c'], env: [1480, LAY.env.y - 16, 'r'],
+        agent: [1220, 100, 'r'], runtime: [1196, 130, 'r'],
+      },
+      comps: () => [frameComp('agent', 'orch', tx('tag_agent'), 69, true), frameComp('runtime', 'code', tx('tag_runtime'), 44),
+        USER_STRIP, SYSP_IN, INSTR_ROW,
+        Object.assign({}, LLM, { opt: { cols: 2 }, ports: { iT4: () => [256, 0, 't'], oT4: () => [856, 0, 't'] } }),
+        Object.assign({}, HIST, { opt: { compact: true }, ports: Object.assign({}, HIST.ports, { tRec5: () => [60, 0, 't'] }) }),
+        LOOP,
+        Object.assign({}, TOOLS, { opt: { compact: true }, ports: { exA: () => [0, 30 + TOOLS_CP.ch / 2, 'l'], resA: () => [0, 12, 'l'], readR2: (W) => [W, 30 + TOOLS_CP.ch / 2, 'r'], bDef: (W, H) => [AL.defs - 556, H, 'b'] } }),
+        ENV,
+        Object.assign({}, CTXA, { opt: { compact: true }, ports: Object.assign({}, CTXA.ports, { tSys: () => [AL.sys - 76, 0, 't'], tMd: () => [AL.md - 76, 0, 't'], tDefs: () => [AL.defs - 76, 0, 't'], bIn: (W, H) => [224, H, 'b'] }) }),
+        RXPT],
+      wires: (S) => [
+        // The request leaves the strip and runs down the left margin into "receive"; the answer returns outside it (nested, no crossing).
+        ['req2', 'user.bCx', 'loop.recv', 'data', (a, b) => [[a.x, 74], [58, 74], [58, b.y]]],
+        ['ans2', 'loop.deliver', 'user.bAns2', 'data', (a, b) => [[32, a.y], [32, 66], [b.x, 66]]],
+        // Loop ↔ tools across the gap, bridging the two source lanes; tools → environment is one short line.
+        ['exec2', 'loop.exec', 'tools.exA', 'exec', (a) => [...hopR(AL.sys, a.y), ...hopR(AL.md, a.y)]],
+        ['res2', 'tools.resA', 'loop.recR', 'data', (a, b) => [...hopL(AL.md, a.y), ...hopL(AL.sys, a.y), [AL.xr, a.y], [AL.xr, b.y]]],
+        ['read2', 'tools.readR2', 'env.fileA', 'exec', () => []],
+        // The loop appends to the history: down into the band, right over the three source lanes, down into the history.
+        ['rec3', 'loop.bRec3', 'hist.tRec5', 'data', (a, b) => [[a.x, AL.rec], ...hopR(AL.sys, AL.rec), ...hopR(AL.md, AL.rec), ...hopR(AL.defs, AL.rec), [b.x, AL.rec]]],
+        // The sources: the system prompt and CLAUDE.md drop down their lanes; tool definitions straight down from the tools.
+        ['sysA', 'sysp.l', 'ctxa.tSys', 'data', (a, b) => [[b.x, a.y]]],
+        ['md3', 'instr.lMd', 'ctxa.tMd', 'data', (a, b) => [[b.x, a.y]]],
+        ['defs3', 'tools.bDef', 'ctxa.tDefs', 'data', () => []],
+        ['msg3', 'hist.lMsg', 'ctxa.rMsg', 'data', (a, b) => [[AL.gap, a.y], [AL.gap, b.y]]],
+        ['in3', 'ctxa.bIn', 'llm.iT4'],
+        // The model response: up out of the output tray, left along the bus over the context → model wire,
+        // up the runtime's left margin over the answer wire, into "tool call?".
+        ['out3', 'llm.oT4', 'loop.decL', 'data', (a, b) => {
+          const xi = S.port('llm.iT4').x, yd = S.port('loop.deliver').y;
+          return [[a.x, AL.bus], ...hopL(xi, AL.bus), [AL.lx, AL.bus], [AL.lx, yd + 7], `A7,7 0 0 1 ${AL.lx},${yd - 7}`, [AL.lx, b.y]];
+        }]],
+    };
+  })();
+
   /** The layout being shown; components that reach outside themselves (lanes, the runtime frame) read it. */
   let G = HOME1;
 
@@ -1262,11 +1420,26 @@
       const lbl = tx(on ? 'fs_close' : 'fs_open');
       fsBtn.title = `${lbl}${on ? ' (Esc)' : ''}`; fsBtn.setAttribute('aria-label', lbl);
       fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (L.fit) requestAnimationFrame(fit);
     }
     fsBtn.onclick = () => {
       if (!isFull) { setFull(true); if (page.requestFullscreen) page.requestFullscreen().catch(() => {}); }
       else { setFull(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
     };
+    /**
+     * A fitted layout (Home v2) takes the largest size at which the whole diagram fits the free part of the screen
+     * (or the fullscreen stage), but never shrinks below MIN_K: below that, legibility wins and the page scrolls.
+     */
+    const MIN_K = 0.76, MAX_K = 1.1;
+    function fit() {
+      if (!L.fit) return;
+      const avW = stage.clientWidth - 2;
+      const avH = isFull ? stage.clientHeight - 2 : window.innerHeight - (stage.getBoundingClientRect().top + window.scrollY) - 14;
+      const k = Math.max(MIN_K, Math.min(MAX_K, avW / VW, avH / (VH + VY)));
+      svg.style.width = `${Math.round(VW * k)}px`; svg.style.height = `${Math.round((VH + VY) * k)}px`;
+      if (pinned) placeInfo();
+    }
+    if (L.fit) { window.addEventListener('resize', fit); A._mounts.push(fit); }
     const onFs = () => { if (!document.fullscreenElement && isFull) setFull(false); };
     document.addEventListener('fullscreenchange', onFs);
     setFull(false);
@@ -1589,7 +1762,7 @@
 
     A._mounts.push(() => { S.routeAll(); pinTop(); });
     A._cleanups.push(() => {
-      clock.destroy(); document.removeEventListener('keydown', onKey); window.removeEventListener('resize', pinTop);
+      clock.destroy(); document.removeEventListener('keydown', onKey); window.removeEventListener('resize', pinTop); window.removeEventListener('resize', fit);
       window.removeEventListener('scroll', onView); window.removeEventListener('resize', onView); MSGY.onChange = null; BUS.fn = null;
       document.removeEventListener('fullscreenchange', onFs); document.body.classList.remove('ex-fullscreen');
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -1597,4 +1770,6 @@
     return page;
   }
   A.renderHome = () => renderExecution(HOME1);
+  /** Experimental: the same visualization in a landscape layout that fits one desktop screen. */
+  A.renderHomeV2 = () => renderExecution(HOME2);
 })();

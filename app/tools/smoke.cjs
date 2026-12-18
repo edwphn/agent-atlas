@@ -32,7 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await page.goto(`${url}#/`, { waitUntil: 'load' });
       const routes = await page.evaluate(() => {
         const A = window.ATLAS;
-        const out = ['#/', '#/labs', '#/exam', '#/map-v2']; // the old Map v2 address must land on the home page
+        const out = ['#/', '#/home-v2', '#/labs', '#/exam', '#/map-v2']; // the old Map v2 address must land on the home page; Home v2 is experimental
         A.sortedChapters().forEach((c) => {
           out.push(`#/ch/${c.id}`);
           (A.sectionsOf(c) || []).forEach((s) => out.push(A.sectionHref(c, s)));

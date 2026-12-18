@@ -2,6 +2,7 @@
 ATLAS.addStrings('en', {
   'brand.sub': 'agents · subagents · swarms',
   'nav.home': 'Home',
+  'nav.homeV2': 'Home v2',
   'nav.labs': 'Lab',
   'theme.title': 'Light / dark theme',
   'lang.title': 'Language',

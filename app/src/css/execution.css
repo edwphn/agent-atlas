@@ -286,3 +286,12 @@ body.ex-fullscreen #side, body.ex-fullscreen .topbar { display: none; }
 .ex-leader-d { fill: var(--c-code); opacity: 0.75; }
 .ex-own { fill: color-mix(in srgb, var(--c-code) 10%, transparent); stroke: color-mix(in srgb, var(--c-code) 55%, transparent); stroke-width: 1; }
 .ex-own-t { font: 650 9.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; text-anchor: middle; fill: color-mix(in srgb, var(--c-code) 80%, var(--text2)); }
+
+/* ---------- Home v2 (experimental, #/home-v2): a landscape diagram fitted to one screen ---------- */
+body:has(.ex-v2) #main { padding-bottom: 12px; }
+.ex.ex-v2 { max-width: 1600px; }
+.ex-v2 .ex-stage { overflow: auto; }
+/* The script sets the size (fit to the free screen, never below a legible minimum). */
+.ex-v2 .ex-svg { width: auto; max-width: none; max-height: none; min-height: 0; aspect-ratio: auto; margin: 0 auto; }
+.ex.ex-full.ex-v2 .ex-stage { overflow: auto; }
+.ex.ex-full.ex-v2 .ex-svg { width: auto; height: auto; }

@@ -2,6 +2,7 @@
 ATLAS.addStrings('ru', {
   'brand.sub': 'агенты · субагенты · рои',
   'nav.home': 'Главная',
+  'nav.homeV2': 'Home v2',
   'nav.labs': 'Лаборатория',
   'theme.title': 'Светлая / тёмная тема',
   'lang.title': 'Язык',
