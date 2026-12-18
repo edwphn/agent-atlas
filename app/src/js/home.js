@@ -1,4 +1,4 @@
-/* Agent Atlas pages: labs index, exam. The home page is the Execution visualization (mapv2.js). */
+/* Agent Atlas pages: labs index, exam. The home page is the Execution visualization (execution.js). */
 (function () {
   'use strict';
   const A = window.ATLAS;

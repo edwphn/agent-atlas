@@ -60,7 +60,7 @@
       tag_runtime: 'Runtime agenta',
     },
   };
-  A.mapV2T = T; // read by tools/validate.mjs
+  A.executionT = T; // read by tools/validate.mjs
 
   /* English-only strings of the Execution diagram (not translated yet: RU and CS fall back to them). */
   const NEW = {
@@ -210,16 +210,16 @@
     constructor(svg, clock) {
       this.svg = svg; this.clock = clock;
       const defs = s('defs');
-      defs.appendChild(s('marker', { id: 'm2-ar-mute', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' },
+      defs.appendChild(s('marker', { id: 'ex-ar-mute', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' },
         s('path', { d: 'M0,1 L9,5 L0,9 z', style: 'fill:var(--muted)' })));
-      ROLES.forEach((r) => defs.appendChild(s('marker', { id: `m2-ar-${r}`, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' },
+      ROLES.forEach((r) => defs.appendChild(s('marker', { id: `ex-ar-${r}`, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' },
         s('path', { d: 'M0,1 L9,5 L0,9 z', style: `fill:var(--c-${r})` }))));
-      this.lFrames = s('g'); this.lWires = s('g'); this.lComps = s('g'); this.lFx = s('g', { class: 'm2-fx' });
+      this.lFrames = s('g'); this.lWires = s('g'); this.lComps = s('g'); this.lFx = s('g', { class: 'ex-fx' });
       svg.append(defs, this.lFrames, this.lWires, this.lComps, this.lFx);
       this.c = new Map(); this.w = new Map();
     }
     add(def) {
-      const el = s('g', { class: `m2-c role-${def.role || 'state'}${def.frame ? ' m2-frame' : ''}` });
+      const el = s('g', { class: `ex-c role-${def.role || 'state'}${def.frame ? ' ex-frame' : ''}` });
       (def.frame ? this.lFrames : this.lComps).appendChild(el);
       const [w, h] = def.size;
       const c = Object.assign({ ports: {}, parent: null }, def, { el, lay: null });
@@ -252,9 +252,9 @@
       return { x: L.x + d[0] * k, y: L.y + d[1] * k, d: d[2] };
     }
     wire(id, from, to, kind, via) {
-      const el = s('path', { class: `m2-w m2-w-${kind || 'data'}` });
+      const el = s('path', { class: `ex-w ex-w-${kind || 'data'}` });
       this.lWires.appendChild(el);
-      const mark = NOHEAD.has(id) ? null : 'url(#m2-ar-mute)';
+      const mark = NOHEAD.has(id) ? null : 'url(#ex-ar-mute)';
       if (mark) el.setAttribute('marker-end', mark);
       this.w.set(id, { id, from, to, kind, via, el, mark, a: from.split('.')[0], b: to.split('.')[0] });
     }
@@ -292,11 +292,11 @@
       const lines = o.lines || [];
       const width = Math.max(tw(o.head || '', hs) + 18, ...lines.map((l) => tw(l, fs) + 18), 40);
       const height = (o.head ? 17 : 6) + lines.length * 15 + 5;
-      const g = s('g', { class: `m2-card role-${o.role || 'state'}${o.dashed ? ' dashed' : ''}` });
-      g.append(s('rect', { class: 'm2-card-bg', x: -width / 2, y: -height / 2, width, height, rx: 7 }));
+      const g = s('g', { class: `ex-card role-${o.role || 'state'}${o.dashed ? ' dashed' : ''}` });
+      g.append(s('rect', { class: 'ex-card-bg', x: -width / 2, y: -height / 2, width, height, rx: 7 }));
       let y = -height / 2 + 13;
-      if (o.head) { g.appendChild(T_(-width / 2 + 9, y, o.head, 'm2-card-h')); y += 15; } else y += 2;
-      lines.forEach((l) => { g.appendChild(T_(-width / 2 + 9, y, l, 'm2-card-t')); y += 15; });
+      if (o.head) { g.appendChild(T_(-width / 2 + 9, y, o.head, 'ex-card-h')); y += 15; } else y += 2;
+      lines.forEach((l) => { g.appendChild(T_(-width / 2 + 9, y, l, 'ex-card-t')); y += 15; });
       return g;
     }
     /** Send something along the wire between a and b (or a straight line). Resolves on arrival. */
@@ -312,7 +312,7 @@
       }
       const len = path.getTotalLength();
       const g = o.card ? this.card(Object.assign({ role: o.role }, o.card))
-        : s('g', { class: `role-${o.role || 'state'}` }, s('circle', { class: 'm2-dot', r: 5 }));
+        : s('g', { class: `role-${o.role || 'state'}` }, s('circle', { class: 'ex-dot', r: 5 }));
       this.lFx.appendChild(g);
       const at = (q) => path.getPointAtLength((rev ? 1 - q : q) * len);
       const ms = (o.dur || 900) * SP();
@@ -324,7 +324,7 @@
       w.el.classList.add('hot');
       w.el.setAttribute('class', w.el.getAttribute('class').replace(/\brole-\w+/g, '').trim() + ` role-${role}`);
       w.el.removeAttribute('marker-end'); w.el.removeAttribute('marker-start');
-      if (!NOHEAD.has(w.id)) w.el.setAttribute(rev ? 'marker-start' : 'marker-end', `url(#m2-ar-${role})`);
+      if (!NOHEAD.has(w.id)) w.el.setAttribute(rev ? 'marker-start' : 'marker-end', `url(#ex-ar-${role})`);
     }
     /** Start of a step: hot wires cool down. */
     cool() {
@@ -336,22 +336,22 @@
     clearFx() { this.lFx.innerHTML = ''; this.cool(); this.focus(null); this.label(null); }
     /** Three levels of emphasis: primary (doing the work), secondary (source, destination), background. */
     focus(primary, secondary) {
-      this.svg.querySelectorAll('.m2-f1,.m2-f2,.m2-wf').forEach((x) => x.classList.remove('m2-f1', 'm2-f2', 'm2-wf'));
-      this.svg.classList.toggle('m2-focus', !!primary);
+      this.svg.querySelectorAll('.ex-f1,.ex-f2,.ex-wf').forEach((x) => x.classList.remove('ex-f1', 'ex-f2', 'ex-wf'));
+      this.svg.classList.toggle('ex-focus', !!primary);
       if (!primary) return;
       const set = new Set([primary, ...(secondary || [])]);
-      set.forEach((id) => { const c = this.c.get(id); if (c) c.el.classList.add(id === primary ? 'm2-f1' : 'm2-f2'); });
-      this.w.forEach((w) => { if (set.has(w.a) && set.has(w.b)) w.el.classList.add('m2-wf'); });
+      set.forEach((id) => { const c = this.c.get(id); if (c) c.el.classList.add(id === primary ? 'ex-f1' : 'ex-f2'); });
+      this.w.forEach((w) => { if (set.has(w.a) && set.has(w.b)) w.el.classList.add('ex-wf'); });
     }
     /** A short label next to the active operation. align: l (starts at x), r (ends at x), c. */
     label(text, at, role) {
       if (this.lbl) { this.lbl.remove(); this.lbl = null; }
       if (!text) return;
       const [x, y, align] = at, fs = 13, w = tw(text, fs) * 0.92 + 30, x0 = align === 'l' ? x : align === 'r' ? x - w : x - w / 2;
-      this.lbl = s('g', { class: `m2-lbl role-${role || 'state'}`, transform: `translate(${x0},${y - 13})` },
+      this.lbl = s('g', { class: `ex-lbl role-${role || 'state'}`, transform: `translate(${x0},${y - 13})` },
         s('rect', { x: 0, y: 0, width: w, height: 26, rx: 13 }),
         s('circle', { cx: 14, cy: 13, r: 4 }),
-        T_(24, 13.5, text, 'm2-lbl-t'));
+        T_(24, 13.5, text, 'ex-lbl-t'));
       this.svg.appendChild(this.lbl);
     }
     badge(id, text, role) {
@@ -360,14 +360,14 @@
       if (text == null) return;
       const w = Math.max(20, tw(text, 11) + 12), x = c.size[0] - 4;
       c.badgeEl = s('g', { class: `role-${role || c.role}`, transform: `translate(${x},4)` },
-        s('rect', { class: 'm2-badge-bg', x: -w / 2, y: -10, width: w, height: 20, rx: 10 }),
-        T_(0, 0.5, text, 'm2-badge'));
+        s('rect', { class: 'ex-badge-bg', x: -w / 2, y: -10, width: w, height: 20, rx: 10 }),
+        T_(0, 0.5, text, 'ex-badge'));
       c.el.appendChild(c.badgeEl);
     }
     ping(id, role) {
       const c = this.c.get(id); if (!c) return Promise.resolve();
       const p = this.center(id), R = (c.lay.fit ? Math.max(c.lay.w, c.lay.h) : Math.max(c.size[0], c.size[1]) * (c.lay.k || 1)) * 0.42;
-      const ring = s('circle', { class: `role-${role || c.role} m2-ping`, cx: p.x, cy: p.y, r: R });
+      const ring = s('circle', { class: `role-${role || c.role} ex-ping`, cx: p.x, cy: p.y, r: R });
       this.lFx.appendChild(ring);
       return this.clock.tween(350, (e) => { ring.setAttribute('r', R + e * 24); ring.setAttribute('opacity', 1 - e); })
         .then(() => ring.remove(), (err) => { ring.remove(); throw err; });
@@ -377,15 +377,15 @@
   /* ------------------------------------------------------------------ */
   /* Components                                                          */
   /* ------------------------------------------------------------------ */
-  const box = (w, h, cls, rx) => s('rect', { class: cls || 'm2-box', x: 0, y: 0, width: w, height: h, rx: rx == null ? 12 : rx });
-  const tag = (x, y, str) => T_(x, y, str, 'm2-tag');
+  const box = (w, h, cls, rx) => s('rect', { class: cls || 'ex-box', x: 0, y: 0, width: w, height: h, rx: rx == null ? 12 : rx });
+  const tag = (x, y, str) => T_(x, y, str, 'ex-tag');
 
   /** A group frame; its heading starts at tagX, clear of the user wires in the left margin. */
   function frameComp(id, role, label, tagX, dashed) {
     return {
       id, role, frame: true, size: [100, 100],
       render(g) {
-        const r = s('rect', { class: `m2-frame-r${dashed ? ' dashed' : ''}`, x: 0, y: 0, rx: 18 });
+        const r = s('rect', { class: `ex-frame-r${dashed ? ' dashed' : ''}`, x: 0, y: 0, rx: 18 });
         g.append(r, tag(tagX, 20, label));
         return { resize(w, h) { r.setAttribute('width', Math.max(0, w)); r.setAttribute('height', Math.max(0, h)); } };
       },
@@ -402,11 +402,11 @@
       /** Person and name, a divider, then the session — "$ agent" prompt, the question, the answer below. */
       function draw() {
         g.innerHTML = '';
-        const term = box(W, H, 'm2-term', 10);
-        const head = s('g', { class: 'm2-person', transform: `translate(30,${H / 2 - 9})` },
+        const term = box(W, H, 'ex-term', 10);
+        const head = s('g', { class: 'ex-person', transform: `translate(30,${H / 2 - 9})` },
           s('circle', { cx: 0, cy: 0, r: 6 }), s('path', { d: 'M-10,17 C-10,7 10,7 10,17 Z' }));
-        g.append(term, head, T_(52, H / 2 + 1, tx('tag_user'), 'm2-name m2-term-name', { 'dominant-baseline': 'central' }),
-          s('path', { class: 'm2-term-div', d: `M105,12 V${H - 12}` }));
+        g.append(term, head, T_(52, H / 2 + 1, tx('tag_user'), 'ex-name ex-term-name', { 'dominant-baseline': 'central' }),
+          s('path', { class: 'ex-term-div', d: `M105,12 V${H - 12}` }));
         const x0 = 125, prompt = '$ agent', pw = (prompt.length + 2) * 7.6;
         const body = lines.filter((l) => l.text !== prompt);
         const has = lines.some((l) => l.text === prompt);
@@ -417,8 +417,8 @@
         });
         const fit = Math.max(1, Math.floor((H - 12) / 21));
         const shown = rows.slice(-fit);
-        if (has && rows.length <= fit) g.appendChild(T_(x0, H / 2 - 10.5 * (Math.max(1, shown.length) - 1), prompt, 'm2-term-t m2-prompt', { 'dominant-baseline': 'central' }));
-        shown.forEach((l, k) => g.appendChild(T_(x0 + l.off, H / 2 - 10.5 * (shown.length - 1) + k * 21, l.text, `m2-term-t m2-term-w${l.cls ? ` ${l.cls}` : ''}`, { 'dominant-baseline': 'central' })));
+        if (has && rows.length <= fit) g.appendChild(T_(x0, H / 2 - 10.5 * (Math.max(1, shown.length) - 1), prompt, 'ex-term-t ex-prompt', { 'dominant-baseline': 'central' }));
+        shown.forEach((l, k) => g.appendChild(T_(x0 + l.off, H / 2 - 10.5 * (shown.length - 1) + k * 21, l.text, `ex-term-t ex-term-w${l.cls ? ` ${l.cls}` : ''}`, { 'dominant-baseline': 'central' })));
       }
       const api = {
         resize(w, h) { W = w; H = h; draw(); },
@@ -447,8 +447,8 @@
       let ti, to, core, call, note = null, inl = null, outl = null, hotFlow = null;
       const TOP = 34, GAP = 168;
       const tray = (x, tw2, label) => {
-        const tg = s('g', { class: 'm2-tray', transform: `translate(${x},${TOP})` });
-        tg.append(box(tw2, H - TOP - 12, 'm2-tray-r', 10), tag(10, 17, label));
+        const tg = s('g', { class: 'ex-tray', transform: `translate(${x},${TOP})` });
+        tg.append(box(tw2, H - TOP - 12, 'ex-tray-r', 10), tag(10, 17, label));
         const lines = s('g');
         tg.appendChild(lines);
         g.appendChild(tg);
@@ -457,31 +457,31 @@
       const fill = (t2, list) => {
         t2.lines.innerHTML = '';
         // Empty trays after a call: the model keeps nothing.
-        if (note && !(list && list.length)) { t2.lines.appendChild(T_(t2.w / 2, (H - TOP - 12) / 2 + 4, note, 'm2-tray-none')); return; }
+        if (note && !(list && list.length)) { t2.lines.appendChild(T_(t2.w / 2, (H - TOP - 12) / 2 + 4, note, 'ex-tray-none')); return; }
         const all = list || [], max = 6;
         const shown = all.length > max ? all.slice(0, max - 1) : all;
-        shown.forEach((l, i) => t2.lines.appendChild(T_(10, 38 + i * 16, clip(l.text || l, t2.chars), `m2-tray-t${l.cls ? ` ${l.cls}` : ''}`)));
-        if (all.length > max) t2.lines.appendChild(T_(10, 38 + (max - 1) * 16, tx('more_n', { n: all.length - max + 1 }), 'm2-tray-t more'));
+        shown.forEach((l, i) => t2.lines.appendChild(T_(10, 38 + i * 16, clip(l.text || l, t2.chars), `ex-tray-t${l.cls ? ` ${l.cls}` : ''}`)));
+        if (all.length > max) t2.lines.appendChild(T_(10, 38 + (max - 1) * 16, tx('more_n', { n: all.length - max + 1 }), 'ex-tray-t more'));
       };
       function draw() {
         g.innerHTML = ''; inl = null; outl = null;
-        g.append(box(W, H, 'm2-llm', 16), tag(25, 21, tx('tag_model')));
+        g.append(box(W, H, 'ex-llm', 16), tag(25, 21, tx('tag_model')));
         const cy = (TOP + H - 12) / 2;
         const trW = (W - GAP) / 2;
         ti = tray(10, trW, tx('tag_llm_in')); to = tray(W - 10 - trW, trW, tx('tag_llm_out'));
-        core = s('g', { class: 'm2-core', transform: `translate(${W / 2},${cy})` });
-        const pins = s('g', { class: 'm2-pins' });
+        core = s('g', { class: 'ex-core', transform: `translate(${W / 2},${cy})` });
+        const pins = s('g', { class: 'ex-pins' });
         for (let i = -3; i <= 3; i++) pins.append(s('line', { x1: i * 9, y1: -52, x2: i * 9, y2: -44 }), s('line', { x1: i * 9, y1: 44, x2: i * 9, y2: 52 }));
-        core.append(pins, s('rect', { class: 'm2-core-r', x: -50, y: -44, width: 100, height: 88, rx: 10 }),
-          T_(0, -6, 'LLM', 'm2-core-t'), T_(0, 18, tx('core_note'), 'm2-core-n'));
-        call = T_(W / 2, H - 2, '', 'm2-callno');
+        core.append(pins, s('rect', { class: 'ex-core-r', x: -50, y: -44, width: 100, height: 88, rx: 10 }),
+          T_(0, -6, 'LLM', 'ex-core-t'), T_(0, 18, tx('core_note'), 'ex-core-n'));
+        call = T_(W / 2, H - 2, '', 'ex-callno');
         // Direction arrows: input → core → output.
-        const arrL = (x, len) => s('path', { class: 'm2-flow', d: `M${x},${cy} l${len},0 m-5,-5 l5,5 l-5,5` });
+        const arrL = (x, len) => s('path', { class: 'ex-flow', d: `M${x},${cy} l${len},0 m-5,-5 l5,5 l-5,5` });
         const len = (GAP - 100) / 2 - 16;
         g.append(core, arrL(10 + trW + 7, len), arrL(W / 2 + 50 + 7, len), call);
         // Inlets through the group border: the context ends at the input tray, the response leaves the output tray.
-        inl = s('path', { class: 'm2-inlet', d: `M197,0 V${TOP - 2}`, 'marker-end': 'url(#m2-ar-mute)' });
-        outl = s('path', { class: 'm2-inlet', d: `M612,${TOP} V2` });
+        inl = s('path', { class: 'ex-inlet', d: `M197,0 V${TOP - 2}`, 'marker-end': 'url(#ex-ar-mute)' });
+        outl = s('path', { class: 'ex-inlet', d: `M612,${TOP} V2` });
         g.append(inl, outl);
         api.flow(hotFlow);
         api.setIn(lastIn, callN); api.setOut(lastOut, outKind); api.busy(isBusy);
@@ -493,7 +493,7 @@
         flow(which) {
           hotFlow = which;
           inl.classList.toggle('hot', which === 'in'); outl.classList.toggle('hot', which === 'out');
-          inl.setAttribute('marker-end', which === 'in' ? 'url(#m2-ar-orch)' : 'url(#m2-ar-mute)');
+          inl.setAttribute('marker-end', which === 'in' ? 'url(#ex-ar-orch)' : 'url(#ex-ar-mute)');
         },
         /** Text shown in empty trays: nothing is retained between calls. */
         note(text) { note = text || null; fill(ti, lastIn); fill(to, lastOut); },
@@ -519,11 +519,11 @@
       function draw() {
         g.innerHTML = '';
         const f = 16;
-        g.append(s('path', { class: 'm2-doc', d: `M0,10 Q0,0 10,0 H${W - f} L${W},${f} V${H - 10} Q${W},${H} ${W - 10},${H} H10 Q0,${H} 0,${H - 10} Z` }),
-          s('path', { class: 'm2-doc-fold', d: `M${W - f},0 V${f} H${W}` }),
-          tag(12, 22, tx('tag_instr')), T_(12, 42, 'CLAUDE.md', 'm2-file'));
+        g.append(s('path', { class: 'ex-doc', d: `M0,10 Q0,0 10,0 H${W - f} L${W},${f} V${H - 10} Q${W},${H} ${W - 10},${H} H10 Q0,${H} 0,${H - 10} Z` }),
+          s('path', { class: 'ex-doc-fold', d: `M${W - f},0 V${f} H${W}` }),
+          tag(12, 22, tx('tag_instr')), T_(12, 42, 'CLAUDE.md', 'ex-file'));
         const fit = Math.floor((H - 66) / 17) + 1;
-        wrap(text, Math.max(14, Math.floor((W - 24) / 7.1))).slice(0, fit).forEach((l, i) => g.appendChild(T_(12, 66 + i * 17, l, 'm2-doc-t')));
+        wrap(text, Math.max(14, Math.floor((W - 24) / 7.1))).slice(0, fit).forEach((l, i) => g.appendChild(T_(12, 66 + i * 17, l, 'ex-doc-t')));
       }
       draw();
       return { resize(w, h) { W = w; H = h; draw(); } };
@@ -535,9 +535,9 @@
   const BTN_W = 86;
   function expandBtn(onToggle) {
     const tip = s('title');
-    const word = T_(BTN_W / 2 + 8, 11.5, '', 'm2-tog-w');
-    const icon = T_(15, 11.5, '', 'm2-tog-t');
-    const g = s('g', { class: 'm2-tog', role: 'button', tabindex: '0' }, tip, s('rect', { x: 0, y: 0, width: BTN_W, height: 23, rx: 11.5 }), icon, word);
+    const word = T_(BTN_W / 2 + 8, 11.5, '', 'ex-tog-w');
+    const icon = T_(15, 11.5, '', 'ex-tog-t');
+    const g = s('g', { class: 'ex-tog', role: 'button', tabindex: '0' }, tip, s('rect', { x: 0, y: 0, width: BTN_W, height: 23, rx: 11.5 }), icon, word);
     g.addEventListener('click', (e) => { e.stopPropagation(); onToggle(); });
     g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onToggle(); } });
     return {
@@ -560,7 +560,7 @@
     render(g, w0, h0) {
       let W = w0, H = h0, data = [], open = false;
       const title = tx('tag_hist2');
-      const bg = box(W, H, 'm2-hist', 12);
+      const bg = box(W, H, 'ex-hist', 12);
       const ttl = tag(12, 21, title);
       const btn = expandBtn(() => toggle());
       const rowsG = s('g');
@@ -620,14 +620,14 @@
   function waRow(parent, r, W, open, pad) {
     const role = ROW_ROLE[r.role] || 'state', right = waRight(r), lines = waLines(r, W, right);
     const H = waRowH(r, W, open, pad), top = Math.max(36, 2 * pad + lines.length * CXR.lh), c0 = pad + 8.5;
-    const el = s('g', { class: `m2-row m2-cxrow role-${role}${r.tagKind ? ` t-${r.tagKind}` : ''}${r.pending ? ' m2-pending' : ''}` });
-    el.append(s('rect', { class: 'm2-row-bg', x: 0, y: 0, width: W, height: H, rx: 7 }),
-      s('rect', { class: 'm2-pill', x: 7, y: c0 - 9, width: CXR.pillW, height: 18, rx: 5 }),
-      T_(7 + CXR.pillW / 2, c0, clip(tx(`r_${r.role}`), 12), 'm2-pill-t'));
+    const el = s('g', { class: `ex-row ex-cxrow role-${role}${r.tagKind ? ` t-${r.tagKind}` : ''}${r.pending ? ' ex-pending' : ''}` });
+    el.append(s('rect', { class: 'ex-row-bg', x: 0, y: 0, width: W, height: H, rx: 7 }),
+      s('rect', { class: 'ex-pill', x: 7, y: c0 - 9, width: CXR.pillW, height: 18, rx: 5 }),
+      T_(7 + CXR.pillW / 2, c0, clip(tx(`r_${r.role}`), 12), 'ex-pill-t'));
     const x = 8 + CXR.pillW + 10;
-    lines.forEach((l, i) => el.appendChild(T_(x, c0 + i * CXR.lh, l, 'm2-row-t')));
-    if (right) el.appendChild(T_(W - 10, c0, right, `m2-row-tag${r.tagKind ? ` ${r.tagKind}` : ''}`));
-    if (open && r.body) r.body.forEach((l, i) => el.appendChild(T_(x, top + 6 + i * 15, clip(l, Math.floor((W - CXR.pillW - 30) / 6.3)), 'm2-row-b')));
+    lines.forEach((l, i) => el.appendChild(T_(x, c0 + i * CXR.lh, l, 'ex-row-t')));
+    if (right) el.appendChild(T_(W - 10, c0, right, `ex-row-tag${r.tagKind ? ` ${r.tagKind}` : ''}`));
+    if (open && r.body) r.body.forEach((l, i) => el.appendChild(T_(x, top + 6 + i * 15, clip(l, Math.floor((W - CXR.pillW - 30) / 6.3)), 'ex-row-b')));
     parent.appendChild(el);
     return el;
   }
@@ -653,7 +653,7 @@
     id: 'rx', role: 'code', size: [160, 16],
     ports: {},
     render(g) {
-      g.append(s('rect', { x: 0, y: 0, width: 160, height: 16, fill: 'transparent' }), T_(160, 12, tx('rx_label'), 'm2-rx-t', { 'text-anchor': 'end' }));
+      g.append(s('rect', { x: 0, y: 0, width: 160, height: 16, fill: 'transparent' }), T_(160, 12, tx('rx_label'), 'ex-rx-t', { 'text-anchor': 'end' }));
       return {};
     },
   };
@@ -671,10 +671,10 @@
         g.innerHTML = '';
         const rt = LAY.runtime, me = LAY.sysp, bx = rt.x + rt.w - me.x, by = me.y - 24 - me.y;
         const own = tx('own_rt'), ow = tw(own, 9.5) + 16;
-        g.append(s('path', { class: 'm2-leader', d: `M${bx},${by} L24,0` }), s('circle', { class: 'm2-leader-d', cx: bx, cy: by, r: 3 }),
-          s('rect', { class: 'm2-doc', x: 0, y: 0, width: w, height: h, rx: 8 }),
-          tag(12, h / 2 - 4, tx('tag_sysp')), T_(12, h / 2 + 14, tx('sysp_sub'), 'm2-doc-t'),
-          s('rect', { class: 'm2-own', x: w - 12 - ow, y: h / 2 - 9, width: ow, height: 18, rx: 9 }), T_(w - 12 - ow / 2, h / 2 + 3.5, own, 'm2-own-t'));
+        g.append(s('path', { class: 'ex-leader', d: `M${bx},${by} L24,0` }), s('circle', { class: 'ex-leader-d', cx: bx, cy: by, r: 3 }),
+          s('rect', { class: 'ex-doc', x: 0, y: 0, width: w, height: h, rx: 8 }),
+          tag(12, h / 2 - 4, tx('tag_sysp')), T_(12, h / 2 + 14, tx('sysp_sub'), 'ex-doc-t'),
+          s('rect', { class: 'ex-own', x: w - 12 - ow, y: h / 2 - 9, width: ow, height: 18, rx: 9 }), T_(w - 12 - ow / 2, h / 2 + 3.5, own, 'ex-own-t'));
       };
       draw(w0, h0);
       return { resize: draw };
@@ -693,9 +693,9 @@
     },
     render(g, w0, h0) {
       let W = w0, H = h0, parts = [], call = 0, status = '', open = false, req = null;
-      const bg = box(W, H, 'm2-minput', 12);
+      const bg = box(W, H, 'ex-minput', 12);
       const ttl = tag(14, 22, tx('tag_ctxa'));
-      const st = T_(14, 44, '', 'm2-ca-st');
+      const st = T_(14, 44, '', 'ex-ca-st');
       const btn = expandBtn(() => { open = !open; draw(); });
       const body = s('g');
       g.append(bg, ttl, st, btn.g, body);
@@ -704,33 +704,33 @@
       let cy = [];
       function section(p, y) {
         const [role, lab, src] = CA_SEC[p.kind], iw = IW();
-        const sg = s('g', { class: `m2-ca-sec role-${role}`, transform: `translate(10,${y})` });
-        const bgR = s('rect', { class: 'm2-ca-bg', x: 0, y: 0, width: iw, rx: 8 });
-        const stripe = s('rect', { class: 'm2-ca-stripe', x: 0, y: 0, width: 4, rx: 2 });
-        sg.append(bgR, stripe, T_(14, 18, tx(lab), 'm2-ca-h'), T_(iw - 10, 18, tx(src), 'm2-ca-src'));
+        const sg = s('g', { class: `ex-ca-sec role-${role}`, transform: `translate(10,${y})` });
+        const bgR = s('rect', { class: 'ex-ca-bg', x: 0, y: 0, width: iw, rx: 8 });
+        const stripe = s('rect', { class: 'ex-ca-stripe', x: 0, y: 0, width: 4, rx: 2 });
+        sg.append(bgR, stripe, T_(14, 18, tx(lab), 'ex-ca-h'), T_(iw - 10, 18, tx(src), 'ex-ca-src'));
         let yy = 30;
         if (p.kind === 'sys' || p.kind === 'md') {
-          wrap(tx(p.kind === 'sys' ? 'sp_text' : 'md_text'), chars(iw - 26, 6.9)).forEach((l, i) => sg.appendChild(T_(14, yy + 12 + i * 16, l, 'm2-ca-t')));
+          wrap(tx(p.kind === 'sys' ? 'sp_text' : 'md_text'), chars(iw - 26, 6.9)).forEach((l, i) => sg.appendChild(T_(14, yy + 12 + i * 16, l, 'ex-ca-t')));
           yy += wrap(tx(p.kind === 'sys' ? 'sp_text' : 'md_text'), chars(iw - 26, 6.9)).length * 16 + 8;
         } else if (p.kind === 'tools') {
           CA_TOOLS.forEach(([sig, d, sch]) => {
-            sg.append(T_(14, yy + 12, sig, 'm2-ca-sig'), T_(14, yy + 27, tx(d), 'm2-ca-d'));
+            sg.append(T_(14, yy + 12, sig, 'ex-ca-sig'), T_(14, yy + 27, tx(d), 'ex-ca-d'));
             yy += 32;
-            if (open) wrap(`${tx('ca_schema')}: ${sch}`, chars(iw - 26, 6.4)).forEach((l) => { sg.appendChild(T_(14, yy + 8, l, 'm2-ca-b')); yy += 14; });
+            if (open) wrap(`${tx('ca_schema')}: ${sch}`, chars(iw - 26, 6.4)).forEach((l) => { sg.appendChild(T_(14, yy + 8, l, 'ex-ca-b')); yy += 14; });
             if (open) yy += 2;
           });
           yy += 2;
         } else {
           (p.rows || []).forEach((r, i) => {
             if (p.newFrom != null && i === p.newFrom) {
-              sg.append(s('path', { class: 'm2-ca-newl', d: `M8,${yy + 9} H${iw - 8}` }),
-                s('rect', { class: 'm2-ca-newb', x: iw / 2 - 62, y: yy + 1, width: 124, height: 16, rx: 8 }), T_(iw / 2, yy + 9.5, tx('ca_new'), 'm2-ca-new'));
+              sg.append(s('path', { class: 'ex-ca-newl', d: `M8,${yy + 9} H${iw - 8}` }),
+                s('rect', { class: 'ex-ca-newb', x: iw / 2 - 62, y: yy + 1, width: 124, height: 16, rx: 8 }), T_(iw / 2, yy + 9.5, tx('ca_new'), 'ex-ca-new'));
               yy += 22;
             }
             const rh = waRowH(r, iw - 16, open, 9);
             const el = waRow(sg, r, iw - 16, open, 9);
             el.setAttribute('transform', `translate(8,${yy})`);
-            if (p.newFrom != null && i >= p.newFrom) el.classList.add('m2-ca-isnew');
+            if (p.newFrom != null && i >= p.newFrom) el.classList.add('ex-ca-isnew');
             el.classList.toggle('flash', !!r.flash);
             r.el = el;
             cy.push(y + yy + rh / 2);
@@ -745,7 +745,7 @@
       function draw() {
         bg.setAttribute('width', W);
         st.textContent = call ? tx(`ca_st_${status || 'done'}`, { n: call }) : tx('ca_empty');
-        st.setAttribute('class', `m2-ca-st ${status || ''}`);
+        st.setAttribute('class', `ex-ca-st ${status || ''}`);
         body.innerHTML = '';
         let y = 56;
         cy = [];
@@ -815,15 +815,15 @@
       const cards = {};
       function draw() {
         g.innerHTML = '';
-        g.append(box(W, H, 'm2-box', 12), tag(12, 20, tx('tag_tools')));
+        g.append(box(W, H, 'ex-box', 12), tag(12, 20, tx('tag_tools')));
         const { step, ch } = toolsGeo(H);
         FN.forEach(([k, sig, d], i) => {
-          const cg = s('g', { class: 'm2-fn', transform: `translate(8,${30 + i * step})` });
-          const st = T_(W - 24, 15, '', 'm2-fn-st');
-          const prog = s('rect', { class: 'm2-fn-prog', x: 0, y: ch - 3, height: 3, width: 0, rx: 1.5 });
+          const cg = s('g', { class: 'ex-fn', transform: `translate(8,${30 + i * step})` });
+          const st = T_(W - 24, 15, '', 'ex-fn-st');
+          const prog = s('rect', { class: 'ex-fn-prog', x: 0, y: ch - 3, height: 3, width: 0, rx: 1.5 });
           const ty = ch > 50 ? ch / 2 - 6 : 16;
-          cg.append(s('rect', { class: 'm2-fn-r', x: 0, y: 0, width: W - 16, height: ch, rx: 8 }),
-            T_(12, ty, sig, 'm2-fn-sig'), T_(12, ty + 17, tx(d), 'm2-fn-d'), st, prog);
+          cg.append(s('rect', { class: 'ex-fn-r', x: 0, y: 0, width: W - 16, height: ch, rx: 8 }),
+            T_(12, ty, sig, 'ex-fn-sig'), T_(12, ty + 17, tx(d), 'ex-fn-d'), st, prog);
           g.appendChild(cg);
           cards[k] = { cg, st, prog };
         });
@@ -864,20 +864,20 @@
       };
       function draw() {
       g.innerHTML = '';
-      g.append(box(w, h0, 'm2-box', 12), tag(12, 20, tx('tag_env')));
-      const f = s('g', { class: 'm2-file', transform: 'translate(12,34)' });
-      f.append(s('rect', { class: 'm2-file-r', x: 0, y: 0, width: w - 24, height: 118, rx: 8 }),
-        s('path', { class: 'm2-file-bar', d: `M0,8 Q0,0 8,0 H${w - 32} Q${w - 24},0 ${w - 24},8 V24 H0 Z` }),
-        T_(10, 16.5, '▤ workspace/report.txt', 'm2-file-n'));
+      g.append(box(w, h0, 'ex-box', 12), tag(12, 20, tx('tag_env')));
+      const f = s('g', { class: 'ex-file', transform: 'translate(12,34)' });
+      f.append(s('rect', { class: 'ex-file-r', x: 0, y: 0, width: w - 24, height: 118, rx: 8 }),
+        s('path', { class: 'ex-file-bar', d: `M0,8 Q0,0 8,0 H${w - 32} Q${w - 24},0 ${w - 24},8 V24 H0 Z` }),
+        T_(10, 16.5, '▤ workspace/report.txt', 'ex-file-n'));
       lines = FILE.map((l, i) => {
-        const lg = s('g', { class: 'm2-line', transform: `translate(0,${36 + i * 26})` },
-          s('rect', { class: 'm2-line-hl', x: 4, y: 0, width: w - 32, height: 22, rx: 4 }),
-          T_(16, 15, String(i + 1), 'm2-ln'), T_(38, 15, l, 'm2-line-t'));
+        const lg = s('g', { class: 'ex-line', transform: `translate(0,${36 + i * 26})` },
+          s('rect', { class: 'ex-line-hl', x: 4, y: 0, width: w - 32, height: 22, rx: 4 }),
+          T_(16, 15, String(i + 1), 'ex-ln'), T_(38, 15, l, 'ex-line-t'));
         f.appendChild(lg);
         return lg;
       });
       // Other resources, one per row.
-      g.append(f, T_(16, 184, `▤ ${tx('env_src')}`, 'm2-res'), T_(16, 212, `$ ${tx('env_shell')}`, 'm2-res'), T_(16, 240, `◍ ${tx('env_api')}`, 'm2-res'));
+      g.append(f, T_(16, 184, `▤ ${tx('env_src')}`, 'ex-res'), T_(16, 212, `$ ${tx('env_shell')}`, 'ex-res'), T_(16, 240, `◍ ${tx('env_api')}`, 'ex-res'));
       api.hl(state.hl); api.all(state.all);
       }
       draw();
@@ -889,12 +889,12 @@
     id: 'storage', role: 'state', size: [274, 164],
     ports: { lC: [0, 82, 'l'] },
     render(g, w, h) {
-      g.append(box(w, h, 'm2-box', 12), tag(12, 20, tx('tag_storage')));
+      g.append(box(w, h, 'ex-box', 12), tag(12, 20, tx('tag_storage')));
       const cx = 46, top = 44, ch = 90, rx = 28, ry = 9;
-      g.append(s('path', { class: 'm2-cyl', d: `M${cx - rx},${top} V${top + ch} A${rx},${ry} 0 0 0 ${cx + rx},${top + ch} V${top} A${rx},${ry} 0 0 0 ${cx - rx},${top}` }),
-        s('ellipse', { class: 'm2-cyl-top', cx, cy: top, rx, ry }),
-        s('path', { class: 'm2-cyl-ln', d: `M${cx - rx},${top + 30} A${rx},${ry} 0 0 0 ${cx + rx},${top + 30} M${cx - rx},${top + 60} A${rx},${ry} 0 0 0 ${cx + rx},${top + 60}` }));
-      [tx('sto_1'), tx('sto_2'), tx('sto_3')].forEach((text, i) => g.appendChild(s('g', { class: 'm2-sto', transform: `translate(90,${62 + i * 26})` }, T_(0, 0, clip(text, 22), 'm2-res'))));
+      g.append(s('path', { class: 'ex-cyl', d: `M${cx - rx},${top} V${top + ch} A${rx},${ry} 0 0 0 ${cx + rx},${top + ch} V${top} A${rx},${ry} 0 0 0 ${cx - rx},${top}` }),
+        s('ellipse', { class: 'ex-cyl-top', cx, cy: top, rx, ry }),
+        s('path', { class: 'ex-cyl-ln', d: `M${cx - rx},${top + 30} A${rx},${ry} 0 0 0 ${cx + rx},${top + 30} M${cx - rx},${top + 60} A${rx},${ry} 0 0 0 ${cx + rx},${top + 60}` }));
+      [tx('sto_1'), tx('sto_2'), tx('sto_3')].forEach((text, i) => g.appendChild(s('g', { class: 'ex-sto', transform: `translate(90,${62 + i * 26})` }, T_(0, 0, clip(text, 22), 'ex-res'))));
       return {};
     },
   };
@@ -923,32 +923,32 @@
         g.innerHTML = '';
         const G = loopGeo(W, H);
         P = G.P; SH = G.sh;
-        g.append(box(W, H, 'm2-box', 12), tag(12, 20, tx('tag_loop')));
+        g.append(box(W, H, 'ex-box', 12), tag(12, 20, tx('tag_loop')));
         const ar = (d, cls) => s('path', { class: cls, d });
         const [bx, by] = mid('build'), [cx2, cy2] = mid('call'), [dx, dy] = mid('decide'), [rx, ry] = mid('run'), [qx, qy] = mid('record'), ey = mid('deliver')[1], [ax, ay] = mid('recv');
         const h2 = SH / 2;
         // Spacious flowchart: every arrow has room for its head, every branch label its own space.
-        const A2 = (d) => ar(d, 'm2-ctl2');
-        const L2 = (x, y, t2, anchor) => T_(x, y, t2, 'm2-yn2', { 'text-anchor': anchor || 'middle' });
+        const A2 = (d) => ar(d, 'ex-ctl2');
+        const L2 = (x, y, t2, anchor) => T_(x, y, t2, 'ex-yn2', { 'text-anchor': anchor || 'middle' });
         const decR = P.decide[0] + P.decide[2], recL = P.record[0], runL = P.run[0];
         g.append(
           // "call LLM" to "tool call?" is a dashed step link with no arrowhead: it keeps the order readable,
           // while the only arrow into the decision is the model's response, which enters it from the left.
           A2(`M${ax},${ay + h2} V${by - h2 - 3}`), A2(`M${bx},${by + h2} V${cy2 - h2 - 3}`),
-          ar(`M${cx2},${cy2 + h2} V${dy - h2}`, 'm2-ctl2 m2-wait'),
+          ar(`M${cx2},${cy2 + h2} V${dy - h2}`, 'ex-ctl2 ex-wait'),
           A2(`M${dx},${dy + h2} V${ey - h2 - 3}`),
-          (inlet = s('path', { class: `m2-inlet${inHot ? ' hot' : ''}`, d: `M0,${dy} H${P.decide[0] - 3}`, 'marker-end': 'url(#m2-ar-mute)' })), L2(dx + 10, (dy + ey) / 2 + 4, tx('no'), 'start'),
+          (inlet = s('path', { class: `ex-inlet${inHot ? ' hot' : ''}`, d: `M0,${dy} H${P.decide[0] - 3}`, 'marker-end': 'url(#ex-ar-mute)' })), L2(dx + 10, (dy + ey) / 2 + 4, tx('no'), 'start'),
           A2(`M${decR},${dy} H${runL - 3}`), L2((decR + runL) / 2, dy - 8, tx('yes')),
           A2(`M${rx},${ry - h2} V${qy + h2 + 3}`), L2(rx + 8, (ry + qy) / 2 + 4, tx('lp_result'), 'start'),
           A2(`M${recL},${qy} H${P.build[0] + P.build[2] + 3}`), L2((recL + P.build[0] + P.build[2]) / 2, qy - 8, tx('lp_next')));
         els = {};
         Object.keys(P).forEach((k) => {
           const [x, y, ww] = P[k];
-          const e = s('g', { class: `m2-st m2-st-l${k === 'decide' ? ' dec' : ''}` },
-            s('rect', { x, y, width: ww, height: SH, rx: k === 'decide' ? 4 : SH / 2 }), T_(x + ww / 2, y + SH / 2 + 0.5, tx(`st_${k}`), 'm2-st-t'));
+          const e = s('g', { class: `ex-st ex-st-l${k === 'decide' ? ' dec' : ''}` },
+            s('rect', { x, y, width: ww, height: SH, rx: k === 'decide' ? 4 : SH / 2 }), T_(x + ww / 2, y + SH / 2 + 0.5, tx(`st_${k}`), 'ex-st-t'));
           els[k] = e; g.appendChild(e);
         });
-        tok = s('circle', { class: 'm2-tok', r: 4.5 });
+        tok = s('circle', { class: 'ex-tok', r: 4.5 });
         g.appendChild(tok);
         put(at);
         if (at) { const [x, y] = pos(at); tok.setAttribute('cx', x); tok.setAttribute('cy', y); }
@@ -1038,15 +1038,15 @@
     const D = (ms) => ms * SP();
 
     // The viewBox leaves room above the diagram for the fullscreen button.
-    const svg = s('svg', { class: 'm2-svg', viewBox: `0 ${-VY} ${VW} ${VH + VY}`, role: 'img', 'aria-label': A.t('home.title') });
+    const svg = s('svg', { class: 'ex-svg', viewBox: `0 ${-VY} ${VW} ${VH + VY}`, role: 'img', 'aria-label': A.t('home.title') });
     svg.style.aspectRatio = `${VW} / ${VH + VY}`;
-    const info = h('div', { class: 'm2-info', hidden: true });
-    const fsBtn = h('button', { type: 'button', class: 'm2-fs' });
-    const stage = h('div', { class: 'm2-stage' }, svg, info, fsBtn);
-    const playerHost = h('div', { class: 'm2-player' });
+    const info = h('div', { class: 'ex-info', hidden: true });
+    const fsBtn = h('button', { type: 'button', class: 'ex-fs' });
+    const stage = h('div', { class: 'ex-stage' }, svg, info, fsBtn);
+    const playerHost = h('div', { class: 'ex-player' });
     // The diagram is taller than the screen: it keeps its size and the page scrolls; the player stays reachable.
-    const page = h('div', { class: 'page m2 m2-tall' },
-      h('header', { class: 'm2-head' }, h('h1', { class: 'm2-q' }, A.t('home.title')), h('p', { class: 'm2-intro' }, A.t('home.intro'))),
+    const page = h('div', { class: 'page ex ex-tall' },
+      h('header', { class: 'ex-head' }, h('h1', { class: 'ex-q' }, A.t('home.title')), h('p', { class: 'ex-intro' }, A.t('home.intro'))),
       stage, playerHost);
 
     // The real scenario is set at the end, once everything it uses exists.
@@ -1092,40 +1092,40 @@
       return c ? h('a', { href: `#/ch/${id}${focus ? `/${focus}` : ''}` }, t('chLink', { num: A.pad2(c.num), title: c.title })) : null;
     }
     function highlight(id) {
-      svg.querySelectorAll('.m2-hl,.m2-nb,.m2-whl').forEach((x) => x.classList.remove('m2-hl', 'm2-nb', 'm2-whl'));
-      svg.classList.toggle('m2-hov', !!id);
+      svg.querySelectorAll('.ex-hl,.ex-nb,.ex-whl').forEach((x) => x.classList.remove('ex-hl', 'ex-nb', 'ex-whl'));
+      svg.classList.toggle('ex-hov', !!id);
       if (!id) return;
-      S.c.get(id).el.classList.add('m2-hl');
+      S.c.get(id).el.classList.add('ex-hl');
       const nb = new Set();
       S.w.forEach((w) => {
-        if (w.a === id || w.b === id) { w.el.classList.add('m2-whl'); nb.add(w.a === id ? w.b : w.a); }
+        if (w.a === id || w.b === id) { w.el.classList.add('ex-whl'); nb.add(w.a === id ? w.b : w.a); }
       });
       Object.keys(PARENT).forEach((k) => {
         if (PARENT[k] === id) nb.add(k); if (k === id) nb.add(PARENT[k]);
       });
       if (PARENT[PARENT[id]]) nb.add(PARENT[PARENT[id]]);
-      nb.forEach((n) => { const c = S.c.get(n); if (c) c.el.classList.add('m2-nb'); });
+      nb.forEach((n) => { const c = S.c.get(n); if (c) c.el.classList.add('ex-nb'); });
     }
     /** Everything below the header: it depends on the simulation state and is re-read when that changes. */
     function infoBody(id) {
       const key = infoKey(id);
       const empty = id === 'llm' && !llm.full.req && !llm.full.in.length && !llm.full.out.length;
       return [
-        h('p', { class: 'm2-info-text' }, tx(`i_${key}`)),
+        h('p', { class: 'ex-info-text' }, tx(`i_${key}`)),
         id === 'llm' && llm.full.req
-          ? h('div', null, h('div', { class: 'm2-info-sub' }, tx('req_h')), h('pre', { class: 'm2-info-pre' }, JSON.stringify(llm.full.req, null, 2)),
-            llm.full.res ? h('div', { class: 'm2-info-sub' }, tx('res_h')) : null,
-            llm.full.res ? h('pre', { class: 'm2-info-pre' }, JSON.stringify(llm.full.res, null, 2)) : null,
-            h('p', { class: 'm2-info-note' }, tx('req_note2')))
+          ? h('div', null, h('div', { class: 'ex-info-sub' }, tx('req_h')), h('pre', { class: 'ex-info-pre' }, JSON.stringify(llm.full.req, null, 2)),
+            llm.full.res ? h('div', { class: 'ex-info-sub' }, tx('res_h')) : null,
+            llm.full.res ? h('pre', { class: 'ex-info-pre' }, JSON.stringify(llm.full.res, null, 2)) : null,
+            h('p', { class: 'ex-info-note' }, tx('req_note2')))
           : id === 'llm' && (llm.full.in.length || llm.full.out.length)
-            ? h('pre', { class: 'm2-info-pre' }, [tx('tag_llm_in').toUpperCase(), ...llm.full.in.map((l) => `  ${l}`), '', tx('tag_llm_out').toUpperCase(), ...llm.full.out.map((l) => `  ${l}`)].join('\n'))
+            ? h('pre', { class: 'ex-info-pre' }, [tx('tag_llm_in').toUpperCase(), ...llm.full.in.map((l) => `  ${l}`), '', tx('tag_llm_out').toUpperCase(), ...llm.full.out.map((l) => `  ${l}`)].join('\n'))
             : null,
-        empty ? h('p', { class: 'm2-info-note' }, tx('llm_empty')) : null,
+        empty ? h('p', { class: 'ex-info-note' }, tx('llm_empty')) : null,
         id === 'ctxa' && ctxa.req
-          ? h('div', null, h('div', { class: 'm2-info-sub' }, tx('ctx_req_h')), h('pre', { class: 'm2-info-pre' }, JSON.stringify(ctxa.req, null, 2)),
-            h('p', { class: 'm2-info-note' }, tx('req_note2')))
+          ? h('div', null, h('div', { class: 'ex-info-sub' }, tx('ctx_req_h')), h('pre', { class: 'ex-info-pre' }, JSON.stringify(ctxa.req, null, 2)),
+            h('p', { class: 'ex-info-note' }, tx('req_note2')))
           : null,
-        h('div', { class: 'm2-info-links' }, (LINKS[key] || []).map(linkEl))].filter(Boolean);
+        h('div', { class: 'ex-info-links' }, (LINKS[key] || []).map(linkEl))].filter(Boolean);
     }
     /** What a state-dependent inspector shows: when this is unchanged, the open card is left alone. */
     const infoSig = (id) => (id === 'llm' ? JSON.stringify(llm.full) : id === 'ctxa' ? JSON.stringify(ctxa.req) : '');
@@ -1138,9 +1138,9 @@
       wideCard(id);
       if (!id) return;
       const key = infoKey(id), c = S.c.get(id);
-      info.append(h('div', { class: 'm2-info-top' },
-        h('b', { class: `m2-info-name role-${c.role}` }, h('i'), tx(`n_${key}`)),
-        h('button', { type: 'button', class: 'm2-info-x', 'aria-label': t('close'), title: t('close'), onclick: () => showInfo(null) }, '✕')),
+      info.append(h('div', { class: 'ex-info-top' },
+        h('b', { class: `ex-info-name role-${c.role}` }, h('i'), tx(`n_${key}`)),
+        h('button', { type: 'button', class: 'ex-info-x', 'aria-label': t('close'), title: t('close'), onclick: () => showInfo(null) }, '✕')),
       ...infoBody(id));
       shownSig = infoSig(id);
       placeInfo();
@@ -1236,8 +1236,8 @@
     let isFull = false;
     function setFull(on) {
       isFull = on;
-      page.classList.toggle('m2-full', on);
-      document.body.classList.toggle('m2-fullscreen', on);
+      page.classList.toggle('ex-full', on);
+      document.body.classList.toggle('ex-fullscreen', on);
       fsBtn.textContent = on ? `✕ ${tx('fs_close')}` : `⛶ ${tx('fs_open')}`;
       fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
@@ -1447,7 +1447,7 @@
     A._cleanups.push(() => {
       player.destroy(); document.removeEventListener('keydown', onKey);
       window.removeEventListener('scroll', onView); window.removeEventListener('resize', onView); MSGY.onChange = null; BUS.fn = null;
-      document.removeEventListener('fullscreenchange', onFs); document.body.classList.remove('m2-fullscreen');
+      document.removeEventListener('fullscreenchange', onFs); document.body.classList.remove('ex-fullscreen');
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     });
     return page;

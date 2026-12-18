@@ -345,12 +345,12 @@ if (!args.length) {
     });
   }
 
-  /* Map v2 dictionary (experimental page). */
+  /* Execution dictionary (the home page). */
   {
-    const f = path.join(root, 'src', 'js', 'mapv2.js');
+    const f = path.join(root, 'src', 'js', 'execution.js');
     const A = { makeT: () => () => '' };
-    try { vm.runInNewContext(fs.readFileSync(f, 'utf8'), { window: { ATLAS: A }, ATLAS: A }, { filename: f }); } catch (e) { err('mapv2.js', `does not run: ${e.message}`); }
-    if (A.mapV2T) { console.log('\nmap v2 dictionary'); checkDict('map-v2', A.mapV2T); console.log(`  ${Object.keys(A.mapV2T.ru || {}).length} keys`); }
+    try { vm.runInNewContext(fs.readFileSync(f, 'utf8'), { window: { ATLAS: A }, ATLAS: A }, { filename: f }); } catch (e) { err('execution.js', `does not run: ${e.message}`); }
+    if (A.executionT) { console.log('\nexecution dictionary'); checkDict('execution', A.executionT); console.log(`  ${Object.keys(A.executionT.ru || {}).length} keys`); }
   }
 }
 
