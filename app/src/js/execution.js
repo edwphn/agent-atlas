@@ -977,7 +977,7 @@
   /* ------------------------------------------------------------------ */
   /* Layouts                                                             */
   /* ------------------------------------------------------------------ */
-  /* Approved reference Anatomy-wide.svg, our components at natural size: user on top; inside the agent,
+  /* Layout of the approved reference drawing (file Anatomy-wide.svg), our components at natural size: user on top; inside the agent,
      Runtime (two rows) above the Model group; resources on the right.
      Agent x 24–733; groups x 40–718; content x 56–706; headings start at x 65, leaving the left margin for the user wires.
      Runtime top row: the agent loop and the tools. Bottom row: Context · model input (left, above the input tray) and
