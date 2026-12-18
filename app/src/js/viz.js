@@ -83,7 +83,6 @@
     let scenario = opts;
     let stepping = false, stepN = 0, finished = false, running = false, autoPaused = false, userTouched = false;
     let ff = null; // fast-forward target step (step back)
-    let pending = 0; // opts.queueSteps: forward steps pressed while a step was still running
     const counts = {};
 
     const btnRestart = h('button', { class: 'pbtn', title: A.t('player.restart'), 'aria-label': A.t('player.restart') }, '⟲');
@@ -131,8 +130,7 @@
         if (gen !== clock.gen) throw CANCEL;
         if (ff != null && stepN >= ff) { ff = null; clock.instant = false; drawCounts(); }
         if (ff == null && stepping && stepN > 0) {
-          if (pending > 0) pending--;
-          else { clock.pause(); sync(); await clock.whenPlaying(); }
+          clock.pause(); sync(); await clock.whenPlaying();
         }
         if (gen !== clock.gen) throw CANCEL;
         stepN++;
@@ -148,7 +146,6 @@
     });
 
     async function start(target) {
-      pending = 0;
       clock.cancel(); // first cancel (rejects the old run's waiters), then play
       clock.play();
       stepN = 0; finished = false; running = true;
@@ -184,15 +181,13 @@
     const actions = {
       play() {
         userTouched = true;
-        stepping = false; pending = 0;
+        stepping = false;
         if (finished || !running) start();
         else if (clock.playing) clock.pause(); else clock.play();
         sync();
       },
       step() {
         userTouched = true;
-        // With queueSteps, a press during a running step is counted instead of lost.
-        if (opts.queueSteps && running && !finished && stepping && clock.playing) { pending++; return; }
         stepping = true;
         if (finished || !running) start(); else clock.play();
         sync();

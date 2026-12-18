@@ -1,15 +1,43 @@
 /* Home page: the Execution visualization, drawn as an engineering schematic. */
 .ex { max-width: 1240px; }
-.ex-head { display: flex; flex-direction: column; gap: 4px; margin: 2px 0 12px; }
-.ex-intro { margin: 0; font-size: 15px; color: var(--text2); max-width: 760px; }
+.ex-head { margin: 2px 0 8px; }
 .ex-q { margin: 0; font-size: clamp(20px, 2.4vw, 28px); line-height: 1.2; letter-spacing: -0.01em; }
 
 /* Stage: fixed aspect, the explanation card floats inside it so nothing below moves. */
 .ex-stage { position: relative; margin-top: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); overflow: hidden; }
 .ex-svg { display: block; width: 100%; height: auto; aspect-ratio: 1240 / 680; max-height: calc(100vh - 250px); min-height: 320px; }
-.ex-player .player { margin-top: 8px; }
-.ex-player .caption { min-height: 46px; }
-.ex-player .pcounters { min-height: 30px; }
+
+/* ---------- playback panel: toolbar, segmented timeline, event description; pinned while the diagram scrolls ---------- */
+.ex-ctrl { position: sticky; top: 0; z-index: 6; padding: 6px 0 4px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); }
+.ex-bar { display: flex; align-items: center; gap: 6px; }
+.ex-pb { height: 32px; min-width: 32px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line2); background: var(--card2); color: var(--text2);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font: 600 12px var(--mono); }
+.ex-pb:hover:not(:disabled) { color: var(--text); border-color: color-mix(in srgb, var(--c-orch) 50%, var(--line2)); }
+.ex-pb:disabled { opacity: 0.4; cursor: default; }
+.ex-pb.main { min-width: 42px; border: none; color: #fff;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--c-orch) 85%, #000), color-mix(in srgb, var(--c-work) 75%, #000)); }
+.ex-pb:focus-visible, .ex-seg:focus-visible { outline: 2px solid var(--c-orch); outline-offset: 2px; }
+.ex-speed { min-width: 44px; }
+.ex-count { margin-left: 6px; font: 600 12.5px var(--mono); color: var(--text2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ex-end { margin-left: auto; }
+/* Timeline: thin segments, tall invisible hit areas. */
+.ex-tl { display: flex; gap: 3px; margin-top: 4px; }
+.ex-seg { position: relative; flex: 1 1 0; height: 20px; padding: 0; border: none; background: none; cursor: pointer; }
+.ex-seg i { position: absolute; left: 0; right: 0; top: 7px; height: 6px; border-radius: 3px; background: var(--card2); box-shadow: inset 0 0 0 1px var(--line); transition: background 0.15s, transform 0.15s; }
+.ex-seg.done i { background: color-mix(in srgb, var(--c-orch) 45%, var(--card2)); box-shadow: none; }
+.ex-seg.cur i { background: var(--c-orch); box-shadow: 0 0 6px color-mix(in srgb, var(--c-orch) 55%, transparent); }
+.ex-seg:hover i, .ex-seg:focus-visible i { background: color-mix(in srgb, var(--c-orch) 75%, var(--text)); transform: scaleY(1.5); }
+.ex-tip { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); z-index: 2; padding: 4px 8px; border-radius: 7px;
+  background: var(--bg2); border: 1px solid var(--line2); box-shadow: var(--shadow); color: var(--text); font: 600 12px var(--font); white-space: nowrap;
+  pointer-events: none; opacity: 0; transition: opacity 0.12s; }
+.ex-seg:first-child .ex-tip { left: 0; transform: none; }
+.ex-seg:last-child .ex-tip { left: auto; right: 0; transform: none; }
+.ex-seg:hover .ex-tip, .ex-seg:focus-visible .ex-tip { opacity: 1; }
+/* Event description: two lines reserved so the panel never changes height. */
+.ex-desc { margin: 2px 0 0; min-height: 2.9em; font-size: 14px; line-height: 1.45; color: var(--text2); max-width: 980px; }
+.ex-desc code { font-size: 12.5px; }
+/* A jump draws its state at once: no fades trailing after it. */
+.ex-svg.ex-snap, .ex-svg.ex-snap * { transition: none !important; animation: none !important; }
 
 /* ---------- generic component chrome ---------- */
 .ex-c { transition: opacity 0.45s ease; outline: none; cursor: pointer; }
@@ -182,15 +210,11 @@
 @keyframes exlblIn { from { opacity: 0; } }
 
 /* ---------- fullscreen ---------- */
-.ex-fs { position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line2); background: color-mix(in srgb, var(--bg2) 90%, transparent); color: var(--text); font: 600 13px var(--font); cursor: pointer; box-shadow: var(--shadow); }
-.ex-fs:hover { border-color: var(--c-orch); }
 .ex.ex-full { position: fixed; inset: 0; z-index: 300; max-width: none; margin: 0; padding: 12px 18px 8px; background: var(--bg); display: flex; flex-direction: column; animation: none; overflow: hidden; }
 .ex.ex-full .ex-head { margin: 0 0 8px; }
-.ex.ex-full .ex-intro { display: none; }
 .ex.ex-full .ex-q { font-size: 22px; }
 .ex.ex-full .ex-stage { flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .ex.ex-full .ex-svg { width: 100%; height: 100%; max-height: none; min-height: 0; aspect-ratio: auto; }
-.ex.ex-full .ex-player .player { margin-top: 6px; }
 body.ex-fullscreen #side, body.ex-fullscreen .topbar { display: none; }
 
 /* context · model input */
@@ -222,7 +246,6 @@ body.ex-fullscreen #side, body.ex-fullscreen .topbar { display: none; }
 .ex-ctl2 { fill: none; stroke: var(--c-code); stroke-width: 1.8; marker-end: url(#ex-ar-code); }
 /* tall diagram: no fitting to the viewport height; the page (or the fullscreen stage) scrolls */
 .ex.ex-tall .ex-svg { max-height: none; }
-.ex.ex-tall .ex-player { position: sticky; bottom: 0; z-index: 6; background: var(--bg); padding-bottom: 4px; }
 .ex.ex-full.ex-tall .ex-stage { overflow: auto; }
 .ex.ex-full.ex-tall .ex-svg { height: auto; }
 /* tall agent loop */

@@ -32,7 +32,6 @@ ATLAS.addStrings('cs', {
 
 
   'home.title': 'Jak funguje AI agent',
-  'home.intro': 'Sleduj cestu požadavku AI agentem od otázky uživatele až po konečnou odpověď.',
   'legend.title': 'Jak číst schémata',
   'legend.syncLong': 'synchronní volání',
   'legend.asyncLong': 'asynchronní, zpráva',

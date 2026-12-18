@@ -13,7 +13,6 @@
       chLink: 'Chapter {num}: {title} →',
       labLink: '◈ {title} →',
 
-      p_execution: 'Execution',
 
       n_user: 'User', i_user: 'Gives the task, answers questions and receives the result.',
       n_llm: 'LLM', i_llm: 'The model. Text in, text out. It cannot run anything itself: a tool call is only a request written as text.',
@@ -30,7 +29,6 @@
       chLink: 'Глава {num}: {title} →',
       labLink: '◈ {title} →',
 
-      p_execution: 'Исполнение',
 
       n_user: 'Пользователь', i_user: 'Ставит задачу, отвечает на вопросы и получает результат.',
       n_llm: 'LLM', i_llm: 'Модель. На входе текст, на выходе текст. Сама ничего не запускает: tool call — это только просьба, записанная текстом.',
@@ -47,7 +45,6 @@
       chLink: 'Kapitola {num}: {title} →',
       labLink: '◈ {title} →',
 
-      p_execution: 'Provádění',
 
       n_user: 'Uživatel', i_user: 'Zadává úkol, odpovídá na otázky a dostává výsledek.',
       n_llm: 'LLM', i_llm: 'Model. Dovnitř text, ven text. Sám nic nespouští: tool call je jen žádost zapsaná textem.',
@@ -111,6 +108,12 @@
       l_append: 'Appending tool result', l_build2: 'Building model input again', l_call2: 'Calling the model again',
       l_answer: 'Answering in text', l_decide_no: 'Tool call? No', l_return: 'Returning the answer',
       fs_open: 'Fullscreen', fs_close: 'Exit fullscreen',
+      p_prev: 'Previous event (←)', p_next: 'Next event (→)', p_controls: 'Playback', p_timeline: 'Execution events',
+      p_event: 'Event {n} of {total}: {title}',
+      p_hint: 'Press Play or select an event to explore the agent loop.',
+      ev_1: 'Receive request', ev_2: 'Assemble context', ev_3: 'Call model', ev_4: 'Receive tool call', ev_5: 'Execute tool',
+      ev_6: 'Read file', ev_7: 'Record tool result', ev_8: 'Rebuild context', ev_9: 'Call model again', ev_10: 'Receive final answer',
+      ev_11: 'Deliver answer',
       more_n: '+{n} more · click the LLM to inspect',
       req_h: 'Request', res_h: 'Response',
       'execution.1': 'The user submits a question. The runtime receives it and appends it to the message history.',
@@ -161,9 +164,19 @@
   /* Small SVG helpers                                                   */
   /* ------------------------------------------------------------------ */
   const MONO = 0.6; // average glyph width of the mono font, in em
-  /** Clock units per real millisecond. A manual step runs about 16× faster so it settles in ~0.3 s. */
-  let FAST = false;
-  const SP = () => A.viz.BASE_SPEED * (FAST ? 0.06 : 1);
+  /** Clock units per real millisecond at 1×. Manual navigation does not animate, so only playback uses it. */
+  const SP = () => A.viz.BASE_SPEED;
+  /** Playback icons: 16×16 strokes and fills in currentColor. */
+  const ICON = {
+    restart: '<path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M2.6 2.2v3.6h3.6z" fill="currentColor"/>',
+    prev: '<path d="M3 3h1.8v10H3zM13 3v10L5.6 8z" fill="currentColor"/>',
+    next: '<path d="M11.2 3H13v10h-1.8zM3 3v10l7.4-5z" fill="currentColor"/>',
+    play: '<path d="M4.5 2.5v11L13 8z" fill="currentColor"/>',
+    pause: '<path d="M4 2.8h2.8v10.4H4zM9.2 2.8H12v10.4H9.2z" fill="currentColor"/>',
+    fsOn: '<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+    fsOff: '<path d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+  };
+  const icon = (name) => { const g = s('svg', { viewBox: '0 0 16 16', width: 16, height: 16, 'aria-hidden': 'true', focusable: 'false' }); g.innerHTML = ICON[name]; return g; };
   const tw = (str, fs) => String(str).length * fs * MONO;
   const T_ = (x, y, str, cls, extra) => s('text', Object.assign({ x, y, class: cls }, extra || {}), str);
   /** Greedy word wrap to at most `max` characters per line. */
@@ -321,15 +334,15 @@
           (err) => { g.remove(); if (temp) temp.remove(); throw err; });
     }
     heat(w, role, rev) {
-      w.el.classList.add('hot');
-      w.el.setAttribute('class', w.el.getAttribute('class').replace(/\brole-\w+/g, '').trim() + ` role-${role}`);
+      w.el.classList.remove(...[...w.el.classList].filter((c) => c.startsWith('role-')));
+      w.el.classList.add('hot', `role-${role}`);
       w.el.removeAttribute('marker-end'); w.el.removeAttribute('marker-start');
       if (!NOHEAD.has(w.id)) w.el.setAttribute(rev ? 'marker-start' : 'marker-end', `url(#ex-ar-${role})`);
     }
     /** Start of a step: hot wires cool down. */
     cool() {
       this.w.forEach((w) => {
-        w.el.classList.remove('hot'); w.el.removeAttribute('marker-end'); w.el.removeAttribute('marker-start');
+        w.el.classList.remove('hot', ...[...w.el.classList].filter((c) => c.startsWith('role-'))); w.el.removeAttribute('marker-end'); w.el.removeAttribute('marker-start');
         if (w.mark) w.el.setAttribute('marker-end', w.mark);
       });
     }
@@ -953,7 +966,7 @@
       const put = (k) => { Object.keys(els).forEach((x) => els[x].classList.toggle('on', x === k)); at = k; };
       const api = {
         resize(w, h) { W = w; H = h; draw(); },
-        reset() { put(null); shown = false; tok.style.opacity = 0; },
+        reset() { put(null); shown = false; tok.style.opacity = 0; tok.removeAttribute('cx'); tok.removeAttribute('cy'); },
         /** The model response arriving at the decision (the end of the return wire, inside the loop). */
         inlet(on) { inHot = !!on; if (inlet) inlet.classList.toggle('hot', inHot); },
         set(k) { put(k); shown = !!k; if (k) { const [x, y] = pos(k); tok.setAttribute('cx', x); tok.setAttribute('cy', y); } tok.style.opacity = k ? 1 : 0; },
@@ -1035,21 +1048,17 @@
     const V = A.viz;
     const D = (ms) => ms * SP();
 
-    // The viewBox leaves room above the diagram for the fullscreen button.
     const svg = s('svg', { class: 'ex-svg', viewBox: `0 ${-VY} ${VW} ${VH + VY}`, role: 'img', 'aria-label': A.t('home.title') });
     svg.style.aspectRatio = `${VW} / ${VH + VY}`;
     const info = h('div', { class: 'ex-info', hidden: true });
-    const fsBtn = h('button', { type: 'button', class: 'ex-fs' });
-    const stage = h('div', { class: 'ex-stage' }, svg, info, fsBtn);
-    const playerHost = h('div', { class: 'ex-player' });
-    // The diagram is taller than the screen: it keeps its size and the page scrolls; the player stays reachable.
+    const stage = h('div', { class: 'ex-stage' }, svg, info);
+    // The playback panel sits above the diagram and stays pinned while the tall diagram scrolls under it.
+    const ctrl = h('div', { class: 'ex-ctrl' });
     const page = h('div', { class: 'page ex ex-tall' },
-      h('header', { class: 'ex-head' }, h('h1', { class: 'ex-q' }, A.t('home.title')), h('p', { class: 'ex-intro' }, A.t('home.intro'))),
-      stage, playerHost);
+      h('header', { class: 'ex-head' }, h('h1', { class: 'ex-q' }, A.t('home.title'))), ctrl, stage);
 
-    // The real scenario is set at the end, once everything it uses exists.
-    const player = V.player(playerHost, { observe: stage, autoplay: false, queueSteps: true, steps: 0, run: async () => {} });
-    const S = new Scene(svg, player.clock);
+    const clock = new V.Clock();
+    const S = new Scene(svg, clock);
     [frameComp('agent', 'orch', tx('tag_agent'), 69, true), frameComp('runtime', 'code', tx('tag_runtime'), 44),
       USER, LLM, INSTR, HIST, LOOP, TOOLS, ENV, STORAGE, SYSP, CTXA, RXPT].forEach((d) => S.add(d));
     [// The user wires run down the left margin; tools return results to "record result".
@@ -1167,14 +1176,8 @@
       ['top', 'bottom', 'left', 'right', 'maxHeight', 'width'].forEach((k) => { info.style[k] = ''; });
       if (!pinned || info.hidden || getComputedStyle(info).position === 'fixed') return;
       const sr = stage.getBoundingClientRect();
-      let vt = sr.top, vb = sr.bottom;
-      if (!isFull) {
-        const bar = document.querySelector('.topbar');
-        const tb = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().bottom : 0;
-        const pl = playerHost.getBoundingClientRect();
-        vt = Math.max(sr.top, tb, 0);
-        vb = Math.min(sr.bottom, window.innerHeight, pl.top > vt + 100 ? pl.top : window.innerHeight);
-      }
+      // The visible part of the diagram starts under the pinned playback panel.
+      const vt = Math.max(sr.top, ctrl.getBoundingClientRect().bottom, 0), vb = Math.min(sr.bottom, window.innerHeight);
       if (vb - vt < 120) return;
       const off = isFull ? stage.scrollTop : 0; // the fullscreen stage scrolls itself
       const PAD = 12, MIN_W = 280, MIN_H = 220, maxW = info.classList.contains('wide') ? 620 : 400;
@@ -1222,21 +1225,32 @@
     // Frames sit behind everything: only their border and label take the pointer.
     svg.addEventListener('click', (e) => { if (e.target === svg) showInfo(null); });
 
+    /** Space plays or pauses, ←/→ move one event (the same functions as the buttons), Esc closes the inspector, then fullscreen. */
     const onKey = (e) => {
       const tg = e.target || {};
-      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName || '') || document.querySelector('.palette-back')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName || '') || tg.isContentEditable || document.querySelector('.palette-back')) return;
       if (e.key === 'Escape' && pinned) showInfo(null);
       else if (e.key === 'Escape' && isFull) { setFull(false); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+      else if (e.key === ' ' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        // A focused control elsewhere (sidebar, inspector) keeps its own keys; inside the panel Space means play/pause.
+        if (info.contains(tg) || (/^(BUTTON|A)$/.test(tg.tagName || '') && !ctrl.contains(tg))) return;
+        e.preventDefault();
+        if (e.key === ' ') act.play();
+        else act.goTo(cur + (e.key === 'ArrowRight' ? 1 : -1));
+      }
     };
     document.addEventListener('keydown', onKey);
 
     /* ---- fullscreen: the page itself fills the screen; controls and state stay ---- */
     let isFull = false;
+    const fsBtn = h('button', { type: 'button', class: 'ex-pb' });
     function setFull(on) {
       isFull = on;
       page.classList.toggle('ex-full', on);
       document.body.classList.toggle('ex-fullscreen', on);
-      fsBtn.textContent = on ? `✕ ${tx('fs_close')}` : `⛶ ${tx('fs_open')}`;
+      fsBtn.replaceChildren(icon(on ? 'fsOff' : 'fsOn'));
+      const lbl = tx(on ? 'fs_close' : 'fs_open');
+      fsBtn.title = `${lbl}${on ? ' (Esc)' : ''}`; fsBtn.setAttribute('aria-label', lbl);
       fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
     fsBtn.onclick = () => {
@@ -1289,22 +1303,21 @@
     function clean() {
       S.clearFx();
       S.c.forEach((c, id) => S.badge(id, null));
-      FAST = false;
       loop.reset(); loop.inlet(false); tools.reset(); env.reset(); user.reset([]);
       llm.busy(false); llm.setIn([], null); llm.setOut([]); llm.setRequest(null, null); llm.note(null); llm.flow(null);
       hist.flash(false); hist.collapse(); hist.reset([]); MSGY.i = 0; ctxa.reset();
     }
     const send = (a, b, o) => S.send(a, b, o);
-    /** A step: its caption; earlier hot wires cool down. The run paces itself with look() and hold(). */
-    const beat = async (r, key) => { await r.step(tx(key)); FAST = !!r.stepping; S.cool(); };
+    /** An event boundary: the player may stop here; then the previous event's hot wires cool down. The run paces itself with look() and hold(). */
+    const beat = async (r) => { await r.step(); S.cool(); };
     /** Anticipation: show where to look and name the operation, a moment before it happens. */
     const look = async (r, primary, secondary, lbl) => {
       S.focus(primary, secondary);
       S.label(lbl ? tx(lbl) : null, LBL[primary], S.c.get(primary).role);
       await r.wait(D(500));
     };
-    /** Observation: hold the result; skipped while the user steps by hand. */
-    const hold = (r, ms) => (r.stepping ? Promise.resolve() : r.wait(D(ms || 1200)));
+    /** Observation: hold the result. */
+    const hold = (r, ms) => r.wait(D(ms || 1200));
 
     const EXEC = {
         steps: 11,
@@ -1383,7 +1396,7 @@
             await hold(r, 1500);
           };
           // 1. The question, appended to the history by the runtime.
-          await beat(r, 'execution.1');
+          await beat(r);
           await look(r, 'user', [], 'l_ask');
           await user.type(r, '> ', tx('q_text'));
           await look(r, 'loop', ['user'], 'l_recv'); await loop.go(r, 'recv');
@@ -1393,25 +1406,25 @@
           await hist.add(r, ROWS.user);
           await hold(r, 1000);
           // 2–4. First call: assemble, invoke, record the response.
-          await beat(r, 'execution.2'); await assemble(1);
-          await beat(r, 'execution.3'); await invoke(1);
-          await beat(r, 'execution.4'); await respond(1);
+          await beat(r); await assemble(1);
+          await beat(r); await invoke(1);
+          await beat(r); await respond(1);
           // 5. The model forgets; the runtime executes the tool call.
-          await beat(r, 'execution.5'); await forget();
+          await beat(r); await forget();
           await look(r, 'loop', ['hist'], 'l_decide_yes'); await loop.go(r, 'decide'); S.badge('loop', tx('yes'), 'orch');
           await hold(r, 900); S.badge('loop', null);
           await look(r, 'tools', ['loop'], 'l_exec'); await loop.go(r, 'run'); tools.set('read', 'running');
           await send('loop', 'tools', { role: 'code', card: { head: tx('k_exec'), lines: ['read_file("report.txt")'] }, dur: 1200 });
           await hold(r, 1000);
           // 6. The function reads the file.
-          await beat(r, 'execution.6');
+          await beat(r);
           await look(r, 'env', ['tools'], 'l_read'); tools.set('read', 'reading');
           await send('tools', 'env', { role: 'code', card: { lines: ['open report.txt'] }, dur: 1200 });
           for (let i = 0; i < 3; i++) { env.hl(i); tools.prog('read', (i + 1) / 3); await r.wait(D(500)); }
           env.hl(-1); env.all(true);
           await hold(r, 1200);
           // 7. The result goes back to the runtime, which appends it to the history.
-          await beat(r, 'execution.7');
+          await beat(r);
           await look(r, 'tools', ['env'], 'l_read');
           await send('env', 'tools', { role: 'tool', card: { head: tx('k_result'), lines: FILE }, dur: 1300 });
           tools.set('read', 'done');
@@ -1421,11 +1434,11 @@
           await hist.add(r, ROWS.result);
           await hold(r, 1500);
           // 8–10. Second call: a new, larger context.
-          await beat(r, 'execution.8'); await assemble(2);
-          await beat(r, 'execution.9'); await invoke(2);
-          await beat(r, 'execution.10'); await respond(2);
+          await beat(r); await assemble(2);
+          await beat(r); await invoke(2);
+          await beat(r); await respond(2);
           // 11. Delivered.
-          await beat(r, 'execution.11'); await forget();
+          await beat(r); await forget();
           await look(r, 'loop', ['hist'], 'l_decide_no'); await loop.go(r, 'decide'); S.badge('loop', tx('no'), 'orch');
           await hold(r, 900); S.badge('loop', null);
           await look(r, 'user', ['loop'], 'l_return'); await loop.go(r, 'deliver');
@@ -1435,15 +1448,138 @@
         },
     };
 
-    player.setScenario({
-      steps: EXEC.steps,
-      idle: `<b>${t('p_execution')}</b> · ${A.t('player.idle')}`,
-      reset() { clean(); EXEC.still(); },
-      async run(r) { clean(); EXEC.still(); await EXEC.run(r); },
-    }, false);
-    A._mounts.push(() => S.routeAll());
+    /* ------------------------------------------------------------------ */
+    /* Player: one run script. Play animates it; every jump replays it      */
+    /* instantly up to the chosen event boundary, so a state never depends  */
+    /* on how it was reached and nothing can queue.                        */
+    /* ------------------------------------------------------------------ */
+    const N = EXEC.steps;
+    const SPEEDS = [1, 1.5, 2, 0.5];
+    const saved = A.store.get('speed', 1);
+    clock.speed = SPEEDS.includes(saved) ? saved : 1;
+    let cur = 0; // the event shown: being animated, or completed while paused at its end
+    let running = false, done = false;
+    const CANCEL = V.CANCEL;
+
+    /** One api per run: once a newer run starts, the old one stops at its next wait or boundary. */
+    const makeApi = (gen, target) => {
+      let n = 0;
+      const live = () => { if (gen !== clock.gen) throw CANCEL; };
+      return {
+        wait: (ms) => (gen !== clock.gen ? Promise.reject(CANCEL) : clock.wait(ms)),
+        tween: (ms, fn, e) => (gen !== clock.gen ? Promise.reject(CANCEL) : clock.tween(ms, fn, e)),
+        async step() {
+          live();
+          // The jump target is reached: the picture is event `target`, completed. Stop here until Play.
+          if (clock.instant && n === target) { clock.instant = false; settle(); await clock.whenPlaying(); live(); }
+          n++;
+          if (!clock.instant) { cur = n; sync(); } // a jump shows its target from the start, not the events it replays
+        },
+      };
+    };
+    /** Draws event `target` completed (0: the initial state). Pauses; with play, animates from event 1. */
+    function render(target, play) {
+      clock.cancel(); clock.pause(); clock.instant = false;
+      clean(); EXEC.still(); cur = target; done = false; running = false;
+      if (!target && !play) { svg.classList.add('ex-snap'); settle(); return; }
+      running = true;
+      clock.instant = target > 0;
+      if (!play) svg.classList.add('ex-snap');
+      if (play) clock.play();
+      const gen = clock.gen;
+      EXEC.run(makeApi(gen, target)).then(() => {
+        if (gen !== clock.gen) return;
+        const jumped = clock.instant;
+        clock.instant = false; clock.pause();
+        running = false; done = true; cur = N;
+        if (jumped) settle(); else sync();
+      }, (e) => { if (e !== CANCEL) console.error(e); });
+    }
+    /** A jump has drawn its state: update the panel, bring the active part into view, let transitions run again. */
+    function settle() {
+      sync(); reveal();
+      requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.remove('ex-snap')));
+    }
+    /** Manual navigation: if the focused component is off screen (or under the panel), scroll to it at once. */
+    function reveal() {
+      const f = svg.querySelector('.ex-f1');
+      if (!f) return;
+      const r = f.getBoundingClientRect(), PAD = 16;
+      const vt = Math.max(ctrl.getBoundingClientRect().bottom, isFull ? stage.getBoundingClientRect().top : 0);
+      const vb = isFull ? stage.getBoundingClientRect().bottom : window.innerHeight;
+      let d = 0;
+      if (r.top < vt + PAD) d = r.top - vt - PAD;
+      else if (r.bottom > vb - PAD) d = Math.min(r.bottom - vb + PAD, r.top - vt - PAD);
+      if (!d) return;
+      if (isFull) stage.scrollTop += d; else window.scrollBy(0, d);
+    }
+    const act = {
+      play() {
+        if (clock.playing) clock.pause();
+        else if (done || !running) render(0, true);
+        else clock.play(); // resumes a paused animation, or starts the next event from a completed one
+        sync();
+      },
+      goTo(n) {
+        n = Math.max(0, Math.min(N, n));
+        const seg = ctrl.contains(document.activeElement) && document.activeElement.classList.contains('ex-seg');
+        render(n, false);
+        if (seg) segs[Math.max(0, cur - 1)].focus();
+      },
+      speed() {
+        clock.speed = SPEEDS[(SPEEDS.indexOf(clock.speed) + 1) % SPEEDS.length];
+        A.store.set('speed', clock.speed);
+        sync();
+      },
+    };
+
+    /* ---- the panel: toolbar, segmented timeline, event description ---- */
+    const pb = (name, label, onclick, cls) => h('button', { type: 'button', class: `ex-pb${cls ? ` ${cls}` : ''}`, title: label, 'aria-label': label, onclick }, icon(name));
+    const bRestart = pb('restart', A.t('player.restart'), () => act.goTo(0));
+    const bPrev = pb('prev', tx('p_prev'), () => act.goTo(cur - 1));
+    const bPlay = pb('play', A.t('player.playTitle'), () => act.play(), 'main');
+    const bNext = pb('next', tx('p_next'), () => act.goTo(cur + 1));
+    const bSpeed = h('button', { type: 'button', class: 'ex-pb ex-speed', title: A.t('player.speed'), 'aria-label': A.t('player.speed'), onclick: () => act.speed() });
+    const count = h('span', { class: 'ex-count', 'aria-live': 'polite' });
+    fsBtn.classList.add('ex-end');
+    const segs = Array.from({ length: N }, (_, i) => {
+      const title = `${String(i + 1).padStart(2, '0')} · ${tx(`ev_${i + 1}`)}`;
+      return h('button', { type: 'button', class: 'ex-seg', 'aria-label': tx('p_event', { n: i + 1, total: N, title: tx(`ev_${i + 1}`) }), onclick: () => act.goTo(i + 1) },
+        h('i'), h('span', { class: 'ex-tip', 'aria-hidden': 'true' }, title));
+    });
+    const desc = h('p', { class: 'ex-desc' });
+    ctrl.append(
+      h('div', { class: 'ex-bar', role: 'toolbar', 'aria-label': tx('p_controls') }, bRestart, bPrev, bPlay, bNext, bSpeed, count, fsBtn),
+      h('div', { class: 'ex-tl', role: 'group', 'aria-label': tx('p_timeline') }, segs),
+      desc);
+    function sync() {
+      const playing = clock.playing;
+      bPlay.replaceChildren(icon(playing ? 'pause' : 'play'));
+      bPrev.disabled = cur === 0;
+      bNext.disabled = cur === N && !running;
+      bSpeed.textContent = `${clock.speed}×`;
+      count.textContent = `${cur} / ${N}`;
+      segs.forEach((b, i) => {
+        const k = i + 1;
+        b.classList.toggle('done', k < cur);
+        b.classList.toggle('cur', k === cur);
+        if (k === cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      });
+      const html = cur ? tx(`execution.${cur}`) : tx('p_hint');
+      if (desc.dataset.k !== String(cur)) { desc.dataset.k = String(cur); desc.innerHTML = html; }
+    }
+    // The pinned panel sits under the mobile top bar, when there is one.
+    const pinTop = () => {
+      const bar = document.querySelector('.topbar');
+      ctrl.style.top = `${bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight : 0}px`;
+    };
+    window.addEventListener('resize', pinTop);
+    pinTop();
+    render(0, false);
+
+    A._mounts.push(() => { S.routeAll(); pinTop(); });
     A._cleanups.push(() => {
-      player.destroy(); document.removeEventListener('keydown', onKey);
+      clock.destroy(); document.removeEventListener('keydown', onKey); window.removeEventListener('resize', pinTop);
       window.removeEventListener('scroll', onView); window.removeEventListener('resize', onView); MSGY.onChange = null; BUS.fn = null;
       document.removeEventListener('fullscreenchange', onFs); document.body.classList.remove('ex-fullscreen');
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

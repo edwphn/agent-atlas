@@ -32,7 +32,6 @@ ATLAS.addStrings('en', {
 
 
   'home.title': 'How an AI agent works',
-  'home.intro': 'Follow a request through an AI agent, from the user’s question to the final answer.',
   'legend.title': 'How to read the diagrams',
   'legend.syncLong': 'synchronous call',
   'legend.asyncLong': 'asynchronous, message',
