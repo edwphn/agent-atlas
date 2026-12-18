@@ -525,7 +525,7 @@
   /** Instructions document; text wraps to the width. */
   const INSTR = {
     id: 'instr', role: 'state', size: [170, 232], resizable: true,
-    ports: { lMd: () => [0, AL.md - LAY.instr.y, 'l'] }, // meets the CLAUDE.md lane
+    ports: { lMd: () => [0, G.AL.md - G.LAY.instr.y, 'l'] }, // meets the CLAUDE.md lane
     render(g, w0, h0) {
       let W = w0, H = h0;
       const text = tx('md_text');
@@ -682,7 +682,7 @@
     render(g, w0, h0) {
       const draw = (w, h) => {
         g.innerHTML = '';
-        const rt = LAY.runtime, me = LAY.sysp, bx = rt.x + rt.w - me.x, by = me.y - 24 - me.y;
+        const rt = G.LAY.runtime, me = G.LAY.sysp, bx = rt.x + rt.w - me.x, by = me.y - 24 - me.y;
         const own = tx('own_rt'), ow = tw(own, 9.5) + 16;
         g.append(s('path', { class: 'ex-leader', d: `M${bx},${by} L24,0` }), s('circle', { class: 'ex-leader-d', cx: bx, cy: by, r: 3 }),
           s('rect', { class: 'ex-doc', x: 0, y: 0, width: w, height: h, rx: 8 }),
@@ -1018,7 +1018,7 @@
     storage: { x: 968, y: AW.PT + 202 - 82, w: 288, h: 164 },
   };
   // Which components sit inside which (hover shows the whole family). CLAUDE.md sits outside the agent.
-  const PARENT = { llm: 'agent', runtime: 'agent', hist: 'runtime', loop: 'runtime', tools: 'runtime', sysp: 'runtime', ctxa: 'runtime', rx: 'runtime' };
+  const PARENT1 = { llm: 'agent', runtime: 'agent', hist: 'runtime', loop: 'runtime', tools: 'runtime', sysp: 'runtime', ctxa: 'runtime', rx: 'runtime' };
 
   // Where each element is explained in depth: [kind, id, focus].
   const LINKS = {
@@ -1040,28 +1040,12 @@
     sysp: [1256, AL.sys - 50, 'r'], ctxa: [262, AW.RB + 22, 'l'], hist: [700, AW.PT - 14, 'l'], rx: [530, AW.RB + 22, 'r'],
     llm: [450, AW.MB + 12, 'c'], env: [1256, AW.R1, 'r'], instr: [1256, AL.sys + 207, 'r'], storage: [1256, AW.PT + 120, 'r'], agent: [883, 144, 'r'], runtime: [858, 193, 'r'],
   };
-
-  /* ------------------------------------------------------------------ */
-  /* Page                                                                */
-  /* ------------------------------------------------------------------ */
-  A.renderHome = function () {
-    const V = A.viz;
-    const D = (ms) => ms * SP();
-
-    const svg = s('svg', { class: 'ex-svg', viewBox: `0 ${-VY} ${VW} ${VH + VY}`, role: 'img', 'aria-label': A.t('home.title') });
-    svg.style.aspectRatio = `${VW} / ${VH + VY}`;
-    const info = h('div', { class: 'ex-info', hidden: true });
-    const stage = h('div', { class: 'ex-stage' }, svg, info);
-    // The playback panel sits above the diagram and stays pinned while the tall diagram scrolls under it.
-    const ctrl = h('div', { class: 'ex-ctrl' });
-    const page = h('div', { class: 'page ex ex-tall' },
-      h('header', { class: 'ex-head' }, h('h1', { class: 'ex-q' }, A.t('home.title'))), ctrl, stage);
-
-    const clock = new V.Clock();
-    const S = new Scene(svg, clock);
-    [frameComp('agent', 'orch', tx('tag_agent'), 69, true), frameComp('runtime', 'code', tx('tag_runtime'), 44),
-      USER, LLM, INSTR, HIST, LOOP, TOOLS, ENV, STORAGE, SYSP, CTXA, RXPT].forEach((d) => S.add(d));
-    [// The user wires run down the left margin; tools return results to "record result".
+  /** Home: the tall layout. A layout names its canvas, positions, lanes, label spots, components and routed wires. */
+  const HOME1 = {
+    cls: 'ex-tall', VW, VH, VY, LAY, AL, LBL, PARENT: PARENT1,
+    comps: () => [frameComp('agent', 'orch', tx('tag_agent'), 69, true), frameComp('runtime', 'code', tx('tag_runtime'), 44),
+      USER, LLM, INSTR, HIST, LOOP, TOOLS, ENV, STORAGE, SYSP, CTXA, RXPT],
+    wires: (S) => [ // The user wires run down the left margin; tools return results to "record result".
       ['req2', 'user.bCx', 'loop.recv', 'data', (a, b) => [[a.x, 121], [62, 121], [62, b.y]]],
       ['ans2', 'loop.deliver', 'user.bAns2', 'data', (a, b) => [[37, a.y], [37, 112], [b.x, 112]]],
       ['exec2', 'loop.exec', 'tools.exA', 'exec', (a, b) => [[454, a.y], [454, b.y]]],
@@ -1083,7 +1067,33 @@
         const xi = S.port('llm.iT4').x, yd = S.port('loop.deliver').y;
         return [[a.x, AL.bus], [xi + 7, AL.bus], `A7,7 0 0 1 ${xi - 7},${AL.bus}`, [AL.lx, AL.bus], [AL.lx, yd + 7], `A7,7 0 0 1 ${AL.lx},${yd - 7}`, [AL.lx, b.y]];
       }],
-      ['mem3', 'hist.rS3', 'storage.lC', 'store']].forEach(([id, a, b, k, via]) => S.wire(id, a, b, k, via));
+      ['mem3', 'hist.rS3', 'storage.lC', 'store']],
+  };
+  /** The layout being shown; components that reach outside themselves (lanes, the runtime frame) read it. */
+  let G = HOME1;
+
+  /* ------------------------------------------------------------------ */
+  /* Page                                                                */
+  /* ------------------------------------------------------------------ */
+  function renderExecution(L) {
+    G = L;
+    const { VW, VH, VY, LAY, LBL, PARENT } = L;
+    const V = A.viz;
+    const D = (ms) => ms * SP();
+
+    const svg = s('svg', { class: 'ex-svg', viewBox: `0 ${-VY} ${VW} ${VH + VY}`, role: 'img', 'aria-label': A.t('home.title') });
+    svg.style.aspectRatio = `${VW} / ${VH + VY}`;
+    const info = h('div', { class: 'ex-info', hidden: true });
+    const stage = h('div', { class: 'ex-stage' }, svg, info);
+    // The playback panel sits above the diagram and stays pinned while the tall diagram scrolls under it.
+    const ctrl = h('div', { class: 'ex-ctrl' });
+    const page = h('div', { class: `page ex ${L.cls}` },
+      h('header', { class: 'ex-head' }, h('h1', { class: 'ex-q' }, A.t('home.title'))), ctrl, stage);
+
+    const clock = new V.Clock();
+    const S = new Scene(svg, clock);
+    L.comps().forEach((d) => S.add(d));
+    L.wires(S).forEach(([id, a, b, k, via]) => S.wire(id, a, b, k, via));
     S.layout(LAY);
     const C = (id) => S.c.get(id).api;
     const user = C('user'), llm = C('llm'), hist = C('hist'), loop = C('loop'), tools = C('tools'), env = C('env'), ctxa = C('ctxa');
@@ -1585,5 +1595,6 @@
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     });
     return page;
-  };
+  }
+  A.renderHome = () => renderExecution(HOME1);
 })();
