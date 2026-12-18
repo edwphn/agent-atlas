@@ -86,6 +86,8 @@
   };
   // Reading progress and quiz answers are no longer kept (13.12.2026): drop what older versions stored.
   ['quiz', 'quizIds', 'read', 'readSec', 'last'].forEach((k) => { delete state[k]; });
+  // The Map v2 perspectives and their scenarios were retired (18.12.2026): drop the saved choice.
+  ['mapv2', 'mapv2ctx', 'mapv2co'].forEach((k) => { delete state[k]; });
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ }
 
   A.reducedMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
