@@ -171,7 +171,7 @@ const pick = (a) => a[Math.floor(rnd() * a.length)];
     backChecks = 0;
   }
 
-  // Fast navigation: random hops with short gaps, then a lab must still play and the home page must be quiet.
+  // Fast navigation: random hops with short gaps, then a lab must still play and the labs index must be quiet.
   ctx = 'fast-nav'; trail = [];
   const chapterRoutes = await page.evaluate(() => {
     const A = window.ATLAS, r = [];
@@ -188,11 +188,12 @@ const pick = (a) => a[Math.floor(rnd() * a.length)];
   await go('#/lab/context', 1200);
   const s = await playerState();
   if (!s || (!s.label && s.play !== '❚❚')) await report('fast-nav', `lab did not start after fast navigation: ${JSON.stringify(s)}`);
-  await go('#/', 1500);
+  // The home page hosts the Execution player, so the quiet page to check is the labs index.
+  await go('#/labs', 1500);
   const raf = await page.evaluate(async () => { const a = window.__raf; await new Promise((r) => setTimeout(r, 2000)); return window.__raf - a; });
-  if (raf > 10) await report('leak', `${raf} animation frames in 2 s on the home page after leaving the labs`);
+  if (raf > 10) await report('leak', `${raf} animation frames in 2 s on the labs index after leaving the labs`);
   const leftovers = await page.evaluate(() => document.querySelectorAll('.player-wrap, .lab').length);
-  if (leftovers) await report('leak', `${leftovers} lab elements left on the home page`);
+  if (leftovers) await report('leak', `${leftovers} lab elements left on the labs index`);
 
   console.log(JSON.stringify({ lang, theme, labs: labIds.length, problems: problems.length, stepThroughSec: timing }));
   await browser.close();

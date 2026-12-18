@@ -32,7 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await page.goto(`${url}#/`, { waitUntil: 'load' });
       const routes = await page.evaluate(() => {
         const A = window.ATLAS;
-        const out = ['#/', '#/labs', '#/exam', '#/map-v2'];
+        const out = ['#/', '#/labs', '#/exam', '#/map-v2']; // the old Map v2 address must land on the home page
         A.sortedChapters().forEach((c) => {
           out.push(`#/ch/${c.id}`);
           (A.sectionsOf(c) || []).forEach((s) => out.push(A.sectionHref(c, s)));
@@ -48,9 +48,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
           const main = document.querySelector('main') || document.body;
           const text = main.innerText;
           const docLang = document.documentElement.lang;
-          return { text, empty: text.trim().length < 40, docLang };
+          return { text, empty: text.trim().length < 40, docLang, hash: location.hash };
         });
         if (res.empty) fail('empty', 'page has almost no text');
+        if (r === '#/map-v2' && res.hash !== '#/') fail('redirect', `#/map-v2 stayed at ${res.hash}`);
         for (const re of LEAKS) { const m = re.exec(res.text); if (m) fail('leak', JSON.stringify(m[0])); }
         pages++;
       }

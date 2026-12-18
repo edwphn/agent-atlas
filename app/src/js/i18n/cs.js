@@ -30,7 +30,6 @@ ATLAS.addStrings('cs', {
 
   'n.concepts': { one: '{n} koncept', few: '{n} koncepty', many: '{n} konceptu', other: '{n} konceptů' },
 
-  'card.chapter': 'KAPITOLA {num}',
 
   'home.title': 'Jak funguje AI agent',
   'home.intro': 'Sleduj cestu požadavku AI agentem od otázky uživatele až po konečnou odpověď.',

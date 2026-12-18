@@ -30,7 +30,6 @@ ATLAS.addStrings('en', {
 
   'n.concepts': { one: '{n} concept', other: '{n} concepts' },
 
-  'card.chapter': 'CHAPTER {num}',
 
   'home.title': 'How an AI agent works',
   'home.intro': 'Follow a request through an AI agent, from the user’s question to the final answer.',
