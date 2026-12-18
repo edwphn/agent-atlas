@@ -920,7 +920,7 @@
   /** Instructions document; text wraps to the width. */
   const INSTR = {
     id: 'instr', role: 'state', size: [170, 232], resizable: true,
-    ports: { t: () => [85, 0, 't'], r: (W) => [W, 116, 'r'], rM: (W) => [W, 96, 'r'], lMd: (W, H) => [0, H / 2, 'l'] },
+    ports: { t: () => [85, 0, 't'], r: (W) => [W, 116, 'r'], rM: (W) => [W, 96, 'r'], lMd: () => [0, AL.md - LAY_WIDE.instr.y, 'l'] }, // meets the CLAUDE.md lane
     render(g, w0, h0) {
       let W = w0, H = h0, text = tx('instr_text');
       function draw() {
@@ -1368,16 +1368,20 @@
     },
   };
 
-  /** Built-in system prompt: part of the runtime itself, the source of the first context part. */
+  /** System prompt: drawn outside the runtime, between the environment and CLAUDE.md; the source of the first context part. */
   const SYSP = {
-    id: 'sysp', role: 'code', size: [196, 50],
-    ports: { b: [98, 50, 'b'] },
-    render(g, w, h) {
-      const f = 12;
-      g.append(s('path', { class: 'm2-doc', d: `M0,8 Q0,0 8,0 H${w - f} L${w},${f} V${h - 8} Q${w},${h} ${w - 8},${h} H8 Q0,${h} 0,${h - 8} Z` }),
-        s('path', { class: 'm2-doc-fold', d: `M${w - f},0 V${f} H${w}` }),
-        tag(12, 21, tx('tag_sysp')), T_(12, 39, tx('sysp_sub'), 'm2-doc-t'));
-      return {};
+    id: 'sysp', role: 'code', size: [196, 50], resizable: true,
+    ports: { l: (W, H) => [0, H / 2, 'l'] },
+    render(g, w0, h0) {
+      const draw = (w, h) => {
+        const f = 12;
+        g.innerHTML = '';
+        g.append(s('path', { class: 'm2-doc', d: `M0,8 Q0,0 8,0 H${w - f} L${w},${f} V${h - 8} Q${w},${h} ${w - 8},${h} H8 Q0,${h} 0,${h - 8} Z` }),
+          s('path', { class: 'm2-doc-fold', d: `M${w - f},0 V${f} H${w}` }),
+          tag(12, h / 2 - 4, tx('tag_sysp')), T_(12, h / 2 + 14, tx('sysp_sub'), 'm2-doc-t'));
+      };
+      draw(w0, h0);
+      return { resize: draw };
     },
   };
 
@@ -2167,17 +2171,18 @@
   // left of the context and under it (x lx, y rb): it crosses only the context → model wire, with a hop.
   // The record wire leaves the loop downwards, runs right at y rec and drops into the top of the history at x hx,
   // bridging the two lanes it crosses. Copies of messages cross the gap between the panels at x gap.
-  const AL = { defs: AW.R1 + AW.LH + 62, md: AW.R1 + AW.LH + 90, rec: AW.R1 + AW.LH + 31, hx: 493 + 190, gap: 455 };
+  const AL = { sys: AW.R1 + AW.LH + 15, defs: AW.R1 + AW.LH + 62, md: AW.R1 + AW.LH + 90, rec: AW.R1 + AW.LH + 31, hx: 493 + 190, gap: 455 };
   const LAY_WIDE = over({
     user: { x: 25, y: 19, w: 858, h: 79 },
     agent: { x: 25, y: 144, w: 858, h: AW.AB - 144 },
     runtime: { x: 50, y: 193, w: 808, h: AW.RB - 193 },
     loop: { x: 78, y: AW.R1, w: 338, h: AW.LH }, tools: { x: 493, y: AW.R1, w: 338, h: AW.LH },
-    sysp: { x: 78, y: AW.R1 + AW.LH + 18 }, rx: { x: 50 + 612 - 6, y: AW.RB - 6 },
+    rx: { x: 50 + 612 - 6, y: AW.RB - 6 },
     ctxa: { x: 78, y: AW.PT, w: 338, h: AW.PH }, hist: { x: 493, y: AW.PT, w: 338, h: AW.PH },
     llm: { x: 50, y: AW.MT, w: 808, h: 210 },
     env: { x: 968, y: AW.R1, w: 288, h: 280 },
-    instr: { x: 968, y: AL.md - 75, w: 288, h: 150 },
+    sysp: { x: 968, y: AL.sys - 28, w: 288, h: 56 },
+    instr: { x: 968, y: AL.sys + 48, w: 288, h: 136 },
     storage: { x: 968, y: AW.PT + 202 - 82, w: 288, h: 164 },
   });
   /* Context (approved reference Context-*-spaced.svg, ×1.25): same frame as Anatomy, generous gaps.
@@ -2215,7 +2220,7 @@
     { id: 'economics', show: [...CORE, 'loop', 'tools', 'env', 'chart'], wires: ['req', 'ans', 'rec', 'in', 'sys', 'out', 'exec', 'read', 'res'], lay: LAY },
   ];
   // Which components sit inside which (hover shows the whole family).
-  const PARENT = { llm: 'agent', runtime: 'agent', instr: 'runtime', hist: 'runtime', loop: 'runtime', tools: 'runtime', chist: 'runtime', minput: 'runtime', cloop: 'runtime', ctools: 'runtime', sysp: 'runtime', ctxa: 'runtime', rx: 'runtime' };
+  const PARENT = { llm: 'agent', runtime: 'agent', instr: 'runtime', hist: 'runtime', loop: 'runtime', tools: 'runtime', chist: 'runtime', minput: 'runtime', cloop: 'runtime', ctools: 'runtime', ctxa: 'runtime', rx: 'runtime' };
 
   // Where each element is explained in depth: [kind, id, focus].
   const LINKS = {
@@ -2267,8 +2272,8 @@
   // Anatomy / Execution (wide layout): labels sit on a free edge of each component.
   const LBL_AN = {
     user: [883, 121, 'r'], loop: [300, AW.R1 - 20, 'l'], tools: [662, AW.R1 - 20, 'c'],
-    sysp: [300, AW.R1 - 20, 'l'], ctxa: [262, AW.RB + 22, 'l'], hist: [700, AW.PT - 14, 'l'], rx: [530, AW.RB + 22, 'r'],
-    llm: [450, AW.MB + 12, 'c'], env: [1256, AW.R1, 'r'], instr: [1256, AL.md - 118, 'r'], storage: [1256, AW.PT + 120, 'r'], agent: [883, 144, 'r'], runtime: [858, 193, 'r'],
+    sysp: [1256, AL.sys - 50, 'r'], ctxa: [262, AW.RB + 22, 'l'], hist: [700, AW.PT - 14, 'l'], rx: [530, AW.RB + 22, 'r'],
+    llm: [450, AW.MB + 12, 'c'], env: [1256, AW.R1, 'r'], instr: [1256, AL.sys + 207, 'r'], storage: [1256, AW.PT + 120, 'r'], agent: [883, 144, 'r'], runtime: [858, 193, 'r'],
   };
   const LBL_CX = {
     user: [883, 121, 'r'], cloop: [200, 253 + CXL.LH + 18, 'c'], ctools: [662, 253 + CXL.LH + 18, 'c'],
@@ -2332,7 +2337,9 @@
       // TASK 05.5: the loop appends to the history over the tools; four sources are copied into the context.
       ['rec3', 'loop.bRec3', 'hist.tRec5', 'data', (a, b) => [[a.x, AL.rec], [b.x, AL.rec],
         [b.x, AL.defs - 7], `A7,7 0 0 1 ${b.x},${AL.defs + 7}`, [b.x, AL.md - 7], `A7,7 0 0 1 ${b.x},${AL.md + 7}`]],
-      ['sysA', 'sysp.b', 'ctxa.tSys'],
+      // The system prompt comes in from the right column along the top lane, bridging the record and definitions wires.
+      ['sysA', 'sysp.l', 'ctxa.tSys', 'data', (a, b) => [S.port('tools.bDef').x, S.port('loop.bRec3').x]
+        .flatMap((x) => [[x + 7, a.y], `A7,7 0 0 1 ${x - 7},${a.y}`]).concat([[b.x, a.y]])],
       ['defs3', 'tools.bDef', 'ctxa.tDefs', 'data', (a, b) => [[a.x, AL.defs], [b.x, AL.defs]]],
       ['md3', 'instr.lMd', 'ctxa.tMd', 'data', (a, b) => [[b.x, a.y]]],
       ['msg3', 'hist.lMsg', 'ctxa.rMsg', 'data', (a, b) => [[AL.gap, a.y], [AL.gap, b.y]]],
@@ -3151,7 +3158,7 @@
           await beat(r, 'anatomy.1'); await look(r, 'agent', ['llm', 'runtime'], 'l_agent'); await hold(r, 2200);
           await beat(r, 'anatomy.2'); await look(r, 'llm', ['rx'], 'l_llm'); llm.busy(true); await hold(r, 1400); llm.busy(false);
           await send('ctxa', 'llm', { role: 'orch', dur: 700 }); await send('llm', 'rx', { role: 'orch', dur: 800 }); await S.ping('rx', 'orch'); await hold(r, 1200);
-          await beat(r, 'anatomy.3'); await look(r, 'runtime', ['loop', 'tools', 'sysp', 'ctxa', 'hist'], 'l_runtime');
+          await beat(r, 'anatomy.3'); await look(r, 'runtime', ['loop', 'tools', 'ctxa', 'hist'], 'l_runtime');
           for (const k of ['build', 'call', 'decide', 'run', 'record', 'build']) { await loop.go(r, k); await r.wait(D(200)); }
           await hold(r, 1000); loop.reset();
           await beat(r, 'anatomy.4'); await look(r, 'hist', ['loop', 'rx'], 'l_hist2'); hist.flash(true);
