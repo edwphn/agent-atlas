@@ -2,8 +2,6 @@
 ATLAS.addStrings('cs', {
   'brand.sub': 'agenti · subagenti · roje',
   'nav.home': 'Domů',
-  'nav.homeV2': 'Home v2',
-  'nav.homeV3': 'Home v3',
   'nav.labs': 'Laboratoř',
   'theme.title': 'Světlý / tmavý motiv',
   'lang.title': 'Jazyk',

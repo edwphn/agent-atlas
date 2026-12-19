@@ -44,23 +44,18 @@
 .ex-box { fill: color-mix(in srgb, var(--rc) 6%, var(--bg2)); stroke: color-mix(in srgb, var(--rc) 55%, var(--line2)); stroke-width: 1.3; }
 :root[data-theme="light"] .ex-box { fill: color-mix(in srgb, var(--rc) 5%, #fff); }
 .ex-tag { font: 650 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; fill: color-mix(in srgb, var(--rc) 70%, var(--text2)); }
-.ex-name { font: 650 14px var(--font); fill: var(--text); }
 .ex-res { font: 500 12px var(--mono); fill: var(--text2); }
 
 @keyframes exdash { to { stroke-dashoffset: -18; } }
 
 /* hover: the component, its wires and neighbours stay; the rest steps back a little */
-.ex-svg.ex-hov .ex-c:not(.ex-hl):not(.ex-nb):not(.ex-frame) { opacity: 0.5; }
+.ex-svg.ex-hov .ex-c:not(.ex-hl):not(.ex-nb) { opacity: 0.5; }
 .ex-svg.ex-hov .ex-w:not(.ex-whl) { opacity: 0.35; }
-.ex-c.ex-hl .ex-box, .ex-c.ex-hl .ex-llm, .ex-c.ex-hl .ex-hist, .ex-c.ex-hl .ex-term, .ex-c.ex-hl .ex-doc, .ex-c.ex-hl .ex-frame-r { stroke: var(--rc); stroke-width: 2.4; }
+.ex-c.ex-hl .ex-box, .ex-c.ex-hl .ex-llm, .ex-c.ex-hl .ex-hist { stroke: var(--rc); stroke-width: 2.4; }
 .ex-w.ex-whl { stroke: var(--text2); stroke-width: 2.4; }
 .ex-c:focus-visible .ex-box, .ex-c:focus-visible .ex-llm, .ex-c:focus-visible .ex-hist { stroke-width: 3; }
 
 /* frames */
-.ex-frame-r { fill: none; stroke: color-mix(in srgb, var(--rc) 60%, transparent); stroke-width: 1.5; pointer-events: visibleStroke; }
-.ex-frame-r.dashed { stroke-dasharray: 7 6; }
-.role-code > .ex-frame-r { fill: color-mix(in srgb, var(--rc) 3%, transparent); pointer-events: visibleStroke; }
-.ex-frame .ex-tag { font-size: 11px; }
 
 /* ---------- wires: data, execution, storage ---------- */
 .ex-w { fill: none; stroke: var(--line2); stroke-width: 1.8; transition: opacity 0.4s, stroke 0.25s; }
@@ -70,53 +65,26 @@
 .ex-w-exec.hot { animation: exdash 0.8s linear infinite; }
 
 /* ---------- payload cards ---------- */
-.ex-card-bg { fill: color-mix(in srgb, var(--rc) 16%, var(--bg2)); stroke: var(--rc); stroke-width: 1.6; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35)); }
-:root[data-theme="light"] .ex-card-bg { fill: color-mix(in srgb, var(--rc) 12%, #fff); filter: drop-shadow(0 3px 8px rgba(30, 41, 59, 0.18)); }
-.ex-card.dashed .ex-card-bg { stroke-dasharray: 5 3; }
-.ex-card-h { font: 700 9.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; fill: var(--rc); }
-.ex-card-t { font: 600 12px var(--mono); fill: var(--text); }
 .ex-dot { fill: var(--rc); filter: drop-shadow(0 0 6px var(--rc)); }
-.ex-ping { fill: none; stroke: var(--rc); stroke-width: 2; }
 .ex-badge-bg { fill: var(--rc); }
 .ex-badge { font: 700 11px var(--mono); fill: #0a1020; text-anchor: middle; dominant-baseline: central; }
 
 /* ---------- user terminal ---------- */
-.ex-person circle, .ex-person path { fill: color-mix(in srgb, var(--rc) 30%, transparent); stroke: var(--rc); stroke-width: 1.6; }
-.ex-term { fill: #0b1222; stroke: color-mix(in srgb, var(--rc) 55%, var(--line2)); stroke-width: 1.3; }
-:root[data-theme="light"] .ex-term { fill: #1b2333; }
-.ex-term-t { font: 500 12.5px var(--mono); fill: #e7ecf6; white-space: pre; }
-.ex-term-t.ans { fill: #b9afff; font-weight: 650; }
 
 /* ---------- LLM ---------- */
 .ex-llm { fill: color-mix(in srgb, var(--rc) 8%, var(--bg2)); stroke: var(--rc); stroke-width: 1.6; }
 :root[data-theme="light"] .ex-llm { fill: color-mix(in srgb, var(--rc) 6%, #fff); }
 .ex-tray-r { fill: color-mix(in srgb, var(--bg) 60%, transparent); stroke: color-mix(in srgb, var(--rc) 35%, var(--line2)); stroke-width: 1.1; }
 :root[data-theme="light"] .ex-tray-r { fill: #f7f8fc; }
-.ex-tray.full .ex-tray-r { stroke: var(--rc); }
-.ex-tray.dashed .ex-tray-r { stroke-dasharray: 5 3; }
 .ex-tray-t { font: 500 11.5px var(--mono); fill: var(--text2); }
 .ex-tray-t.call, .ex-tray-t.ans { fill: var(--c-orch); font-weight: 650; }
 .ex-tray-t.sys { fill: color-mix(in srgb, var(--c-state) 80%, var(--text)); }
 .ex-tray-t.tools { fill: var(--c-tool); }
 .ex-tray-t.user { fill: var(--c-human); }
 .ex-tray-t.res { fill: var(--c-tool); }
-.ex-core-r { fill: color-mix(in srgb, var(--rc) 22%, var(--bg2)); stroke: var(--rc); stroke-width: 1.8; }
-.ex-pins line { stroke: var(--rc); stroke-width: 2; opacity: 0.7; }
-.ex-core.busy .ex-core-r { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--rc) 70%, transparent)); animation: expulse 0.7s ease-in-out infinite alternate; }
-.ex-core.busy .ex-pins line { animation: expins 0.35s steps(2) infinite; }
-@keyframes expulse { to { fill: color-mix(in srgb, var(--rc) 40%, var(--bg2)); } }
-@keyframes expins { 50% { opacity: 0.2; } }
-.ex-core-t { font: 800 22px var(--mono); fill: var(--rc); text-anchor: middle; dominant-baseline: central; }
-.ex-core-n { font: 500 10px var(--mono); fill: var(--muted); text-anchor: middle; }
-.ex-flow { fill: none; stroke: var(--rc); stroke-width: 1.8; }
-.ex-callno { font: 650 10.5px var(--mono); fill: var(--rc); text-anchor: middle; }
 
 /* ---------- instructions ---------- */
-.ex-doc { fill: color-mix(in srgb, var(--rc) 8%, var(--bg2)); stroke: color-mix(in srgb, var(--rc) 70%, var(--line2)); stroke-width: 1.3; }
-:root[data-theme="light"] .ex-doc { fill: #fff; }
-.ex-doc-fold { fill: none; stroke: color-mix(in srgb, var(--rc) 70%, var(--line2)); stroke-width: 1.3; }
 .ex-file { font: 600 11px var(--mono); fill: var(--muted); }
-.ex-doc-t { font: 500 12px var(--font); fill: var(--text2); }
 
 /* ---------- context: message history ---------- */
 .ex-hist { fill: color-mix(in srgb, var(--rc) 6%, var(--bg2)); stroke: color-mix(in srgb, var(--rc) 60%, var(--line2)); stroke-width: 1.3; transition: height 0.3s; }
@@ -136,16 +104,13 @@
 .ex-row-tag { font: 650 10.5px var(--mono); fill: var(--muted); text-anchor: end; dominant-baseline: central; }
 .ex-row-tag.proposed { fill: var(--c-orch); }
 .ex-row-tag.executed { fill: var(--c-code); }
-.ex-row-b { font: 500 10.5px var(--mono); fill: var(--muted); white-space: pre; }
 
 /* ---------- tools ---------- */
 .ex-fn-r { fill: color-mix(in srgb, var(--rc) 8%, var(--bg2)); stroke: color-mix(in srgb, var(--rc) 40%, var(--line2)); stroke-width: 1.1; }
 :root[data-theme="light"] .ex-fn-r { fill: #fff; }
 .ex-fn-sig { font: 700 13px var(--mono); fill: var(--text); }
-.ex-fn-d { font: 500 10.5px var(--font); fill: var(--muted); }
 .ex-fn-st { font: 700 10px var(--mono); fill: var(--c-code); text-anchor: end; }
 .ex-fn-prog { fill: var(--c-code); }
-.ex-fn.offered .ex-fn-r { stroke: var(--rc); stroke-width: 1.8; }
 .ex-fn.running .ex-fn-r, .ex-fn.reading .ex-fn-r { stroke: var(--c-code); stroke-width: 2.2; fill: color-mix(in srgb, var(--c-code) 14%, var(--bg2)); }
 .ex-fn.done .ex-fn-r { stroke: var(--c-code); }
 
@@ -161,15 +126,8 @@
 .ex-line-t { font: 600 13px var(--mono); fill: var(--text); }
 
 /* ---------- storage ---------- */
-.ex-cyl, .ex-cyl-top { fill: color-mix(in srgb, var(--rc) 18%, var(--bg2)); stroke: var(--rc); stroke-width: 1.5; }
-.ex-cyl-ln { fill: none; stroke: var(--rc); stroke-width: 1.1; opacity: 0.6; }
 
 /* ---------- agent loop: control flow ---------- */
-.ex-st rect { fill: color-mix(in srgb, var(--c-code) 8%, var(--bg2)); stroke: color-mix(in srgb, var(--c-code) 45%, var(--line2)); stroke-width: 1.1; transition: fill 0.2s, stroke 0.2s; }
-:root[data-theme="light"] .ex-st rect { fill: #fff; }
-.ex-st-t { font: 600 11px var(--mono); fill: var(--text2); text-anchor: middle; dominant-baseline: central; }
-.ex-st.on rect { fill: color-mix(in srgb, var(--c-code) 35%, var(--bg2)); stroke: var(--c-code); stroke-width: 2; }
-.ex-st.on .ex-st-t { fill: var(--text); }
 .ex-tok { fill: var(--c-code); filter: drop-shadow(0 0 5px var(--c-code)); transition: opacity 0.2s; }
 
 /* ---------- explanation card (inside the stage) ---------- */
@@ -191,13 +149,12 @@
 
 /* ---------- attention: primary focus, secondary participants, readable background ---------- */
 .ex-c { transition: opacity 0.35s ease, filter 0.35s ease; }
-.ex-svg.ex-focus .ex-c:not(.ex-f1):not(.ex-f2):not(.ex-frame) { opacity: 0.58; filter: saturate(0.55); }
-.ex-svg.ex-focus .ex-frame:not(.ex-f1):not(.ex-f2) { opacity: 0.8; }
+.ex-svg.ex-focus .ex-c:not(.ex-f1):not(.ex-f2) { opacity: 0.58; filter: saturate(0.55); }
 .ex-svg.ex-focus .ex-w:not(.ex-wf):not(.hot) { opacity: 0.4; }
 .ex-svg.ex-focus .ex-w.ex-wf:not(.hot) { stroke: color-mix(in srgb, var(--text2) 70%, var(--line2)); }
-.ex-c.ex-f1 :is(.ex-box, .ex-llm, .ex-hist, .ex-term, .ex-doc, .ex-frame-r) {
+.ex-c.ex-f1 :is(.ex-box, .ex-llm, .ex-hist) {
   stroke: var(--rc); stroke-width: 2.8; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--rc) 38%, transparent)); }
-.ex-c.ex-f2 :is(.ex-box, .ex-llm, .ex-hist, .ex-term, .ex-doc, .ex-frame-r) { stroke: var(--rc); stroke-width: 1.9; }
+.ex-c.ex-f2 :is(.ex-box, .ex-llm, .ex-hist) { stroke: var(--rc); stroke-width: 1.9; }
 /* Hover wins over the scenario focus: whatever the pointer is on is fully visible. */
 .ex-svg.ex-hov .ex-c.ex-hl, .ex-svg.ex-hov .ex-c.ex-nb { opacity: 1 !important; filter: none !important; }
 
@@ -236,21 +193,11 @@ body.ex-fullscreen #side, body.ex-fullscreen .topbar { display: none; }
 .ex-info-note { font: 500 12px var(--font); color: var(--c-eval); margin: 2px 0 6px; }
 /* An expanded history overlays its neighbours: never dimmed, so nothing shows through it. */
 .ex-svg.ex-focus .ex-c.open, .ex-svg.ex-hov .ex-c.open { opacity: 1 !important; filter: none !important; }
-.ex-term-div { stroke: color-mix(in srgb, var(--c-human) 35%, var(--line2)); stroke-width: 1; }
-.ex-term-t.ex-prompt { fill: var(--c-human); font-weight: 700; }
-.ex-term-t.ex-term-w { font-size: 13.5px; }
-.ex-name.ex-term-name { fill: #e7ecf6; }
 
 /* ---------- message rows, loop arrows ---------- */
 .ex-cxrow .ex-row-t { font-size: 12.5px; }
-.ex-ctl2 { fill: none; stroke: var(--c-code); stroke-width: 1.8; marker-end: url(#ex-ar-code); }
 /* tall diagram: no fitting to the viewport height; the page (or the fullscreen stage) scrolls */
-.ex.ex-tall .ex-svg { max-height: none; }
-.ex.ex-full.ex-tall .ex-stage { overflow: auto; }
-.ex.ex-full.ex-tall .ex-svg { height: auto; }
 /* tall agent loop */
-.ex-st-l .ex-st-t { font-size: 12px; }
-.ex-yn2 { font: 650 11px var(--mono); fill: var(--c-code); }
 
 /* context assembled from four sources, separate from the message history */
 .ex-ca-st { font: 650 11px var(--mono); fill: var(--muted); }
@@ -263,8 +210,6 @@ body.ex-fullscreen #side, body.ex-fullscreen .topbar { display: none; }
 .ex-ca-src { font: 500 10.5px var(--mono); fill: var(--muted); text-anchor: end; }
 .ex-ca-t { font: 500 12px var(--font); fill: var(--text2); }
 .ex-ca-sig { font: 650 12px var(--mono); fill: color-mix(in srgb, var(--rc) 85%, var(--text)); }
-.ex-ca-d { font: 500 11.5px var(--font); fill: var(--muted); }
-.ex-ca-b { font: 500 10.5px var(--mono); fill: var(--muted); }
 .ex-ca-newl { stroke: var(--c-orch); stroke-width: 1.2; stroke-dasharray: 4 3; }
 .ex-ca-newb { fill: var(--bg2); stroke: var(--c-orch); stroke-width: 1.2; }
 :root[data-theme="light"] .ex-ca-newb { fill: #fff; }
@@ -272,26 +217,18 @@ body.ex-fullscreen #side, body.ex-fullscreen .topbar { display: none; }
 .ex-ca-isnew .ex-row-bg { stroke: var(--c-orch); stroke-width: 1.6; }
 .ex-c.ex-f1 .ex-minput, .ex-c.ex-hl .ex-minput { stroke-width: 2.4; }
 .ex-tray-t.sp { fill: var(--c-code); }
-.ex-tray-none { font: italic 500 12px var(--font); fill: var(--muted); text-anchor: middle; }
-.ex-inlet { fill: none; stroke: var(--line2); stroke-width: 1.8; }
-.ex-inlet.hot { stroke: var(--c-orch); stroke-width: 2.6; }
 /* the destination slot of a message copy */
 .ex-row.ex-pending .ex-row-bg { stroke-dasharray: 5 3; fill: transparent; }
 .ex-row.ex-pending :is(.ex-row-t, .ex-pill, .ex-pill-t, .ex-row-tag) { opacity: 0; }
 /* the label of the model response path */
 .ex-rx-t { font: 650 10.5px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; fill: color-mix(in srgb, var(--c-code) 75%, var(--text2)); }
 
-/* System prompt as a runtime callout: a thin leader to the Runtime border (no arrowhead, not a flow) and an ownership marker. */
-.ex-leader { fill: none; stroke: var(--c-code); stroke-width: 1.1; opacity: 0.55; }
-.ex-leader-d { fill: var(--c-code); opacity: 0.75; }
-.ex-own { fill: color-mix(in srgb, var(--c-code) 10%, transparent); stroke: color-mix(in srgb, var(--c-code) 55%, transparent); stroke-width: 1; }
-.ex-own-t { font: 650 9.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; text-anchor: middle; fill: color-mix(in srgb, var(--c-code) 80%, var(--text2)); }
 
-/* ---------- Home v2 (experimental, #/home-v2): a landscape diagram fitted to one screen ---------- */
-body:has(.ex-v2) #main { padding-bottom: 12px; }
-.ex.ex-v2 { max-width: 1600px; }
-.ex-v2 .ex-stage { overflow: auto; }
+/* ---------- The diagram is fitted to the free part of the screen ---------- */
+body:has(.ex-fit) #main { padding-bottom: 12px; }
+.ex.ex-fit { max-width: 1600px; }
+.ex-fit .ex-stage { overflow: auto; }
 /* The script sets the size (fit to the free screen, never below a legible minimum). */
-.ex-v2 .ex-svg { width: auto; max-width: none; max-height: none; min-height: 0; aspect-ratio: auto; margin: 0 auto; }
-.ex.ex-full.ex-v2 .ex-stage { overflow: auto; }
-.ex.ex-full.ex-v2 .ex-svg { width: auto; height: auto; }
+.ex-fit .ex-svg { width: auto; max-width: none; max-height: none; min-height: 0; aspect-ratio: auto; margin: 0 auto; }
+.ex.ex-full.ex-fit .ex-stage { overflow: auto; }
+.ex.ex-full.ex-fit .ex-svg { width: auto; height: auto; }

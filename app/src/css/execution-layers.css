@@ -1,0 +1,89 @@
+/* The home page: the approved layout C · Layers. Rules come verbatim from the approved prototype (compact.css);
+   :where(.ex-home) scopes them to this page without changing their specificity. Prototype shell and variants A/B are left out. */
+:where(.ex-home) .ex-head{display:flex;align-items:center;gap:14px}
+/* Integration: the prototype's title row also held its layout switcher (40 px); keep that height so the diagram gets the same space. */
+:where(.ex-home) .ex-head{min-height:40px}
+:where(.ex-home) .ex-svg .ex-w:not(.hot){opacity:.22!important}
+:where(.ex-home) .ex-svg [data-wire="res2"]:not(.hot),:where(.ex-home) .ex-svg [data-wire="exec2"]:not(.hot){opacity:0!important}
+:where(.ex-home) .ex-svg .ex-w.hot{opacity:1!important;transition:none;stroke-dasharray:none}
+:where(.ex-home) .inspect{background:var(--bg3);border:1px solid var(--line2);border-radius:19px;color:var(--text);max-height:85dvh;width:min(680px,94vw);padding:0;box-shadow:0 28px 80px #0006;margin:auto}
+:where(.ex-home) .inspect::backdrop{background:#020611aa;backdrop-filter:blur(3px)}
+:where(.ex-home) .inside{padding:0 28px 28px}
+:where(.ex-home) .inside header{position:sticky;top:0;background:var(--bg3);padding:22px 0 10px;z-index:2}
+:where(.ex-home) .inside button{float:right}
+:where(.ex-home) .inside h2{margin:6px 0;font:650 26px var(--font)}
+:where(.ex-home) .inside small{font:600 13px var(--mono);letter-spacing:1px;color:var(--rc,var(--c-orch))}
+:where(.ex-home) .item{padding:14px 18px;margin-top:12px;border-radius:10px;background:color-mix(in srgb,var(--rc) 7%,transparent);border:1px solid color-mix(in srgb,var(--rc) 40%,transparent)}
+:where(.ex-home) .item pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 var(--mono);margin:7px 0 0;background:none;color:var(--text);border:none;padding:0}
+:where(.ex-home) .item details{margin-top:8px;font:13px var(--mono);color:var(--muted)}
+:where(.ex-home) .item summary{cursor:pointer}
+@media(max-width:1500px){:where(body:has(.ex-home)) #main{padding:16px 18px 10px}:where(.ex-home) .ex-head h1{font-size:24px}:where(.ex-home) .ex-ctrl{padding:4px 0}:where(.ex-home) .ex-desc{min-height:36px;margin-bottom:0}:where(.ex-home) .ex-stage{margin-top:2px}}
+@media(max-height:900px){:where(body:has(.ex-home)) #main{padding-top:10px}:where(.ex-home) .ex-head{margin:0 0 4px}:where(.ex-home) .ex-q{font-size:23px}:where(.ex-home) .ex-stage{margin-top:0}:where(.ex-home) .ex-desc{min-height:34px}.ex-full.ex-v2:where(.ex-home) .ex-head{display:none}.ex.ex-full.ex-v2:where(.ex-home){padding:5px 10px}.ex-full.ex-v2:where(.ex-home) .ex-ctrl{padding:0}.ex-full.ex-v2:where(.ex-home) .ex-desc{font-size:13px;line-height:1.35;min-height:20px;max-width:none}.ex-full.ex-v2:where(.ex-home) .ex-tl{margin:0}}
+:where(.ex-home) .baseTitle{font:700 11px var(--mono);letter-spacing:1.1px;fill:var(--c-orch)}
+:where(.ex-home) .source-note{font:11px var(--mono);fill:var(--muted)}
+:where(.ex-home) .ex-ca-t{font-size:12px}
+:where(.ex-home) .callnum,:where(.ex-home) .micro{fill:var(--c-orch);font:700 11px var(--mono);letter-spacing:1px}:where(.ex-home) .callnum{text-anchor:end}
+:where(.ex-home) .modelnote{font:13px var(--font);fill:var(--muted)}:where(.ex-home) .chip{fill:color-mix(in srgb,var(--c-orch) 18%,var(--bg2));stroke:var(--c-orch)}
+:where(.ex-home) .outValue{fill:var(--text);font:600 14px var(--mono)}:where(.ex-home) .outValue{fill:var(--c-orch)}
+:where(.ex-home) .chip.busy{fill:color-mix(in srgb,var(--c-orch) 43%,var(--bg2));filter:drop-shadow(0 0 7px var(--c-orch))}
+:where(.ex-home) .ex-tray-r.lit{stroke:var(--c-orch);stroke-width:1.75}
+:where(.ex-home) .ex-tray-t.sp{fill:var(--c-code)}
+:where(.ex-home) .ex-svg [data-wire="msg3"]:not(.hot),:where(.ex-home) .ex-svg [data-wire="out3"]:not(.hot),:where(.ex-home) .ex-svg [data-wire="ans2"]:not(.hot){opacity:.14!important}
+:where(.ex-home) .ex-svg .ex-w:not(.hot){transition:none}
+:where(.ex-home) .ex-svg [data-wire="msg3"]:not(.hot){opacity:0!important}
+:where(.ex-home) .ex-svg [data-wire="in3"]:not(.hot),:where(.ex-home) .ex-svg [data-wire="read2"]:not(.hot){opacity:.7!important}
+:where(.ex-home) .ex-svg [data-wire="out3"]:not(.hot){opacity:.55!important}
+:where(.ex-home) .neuralTitle{font:700 16px var(--mono);fill:var(--text)}
+:where(.ex-home) .neuralState{font:500 13px var(--mono);fill:var(--c-orch)}
+:where(.ex-home) .synapse{stroke:var(--c-orch);stroke-width:1.35;opacity:.73}
+:where(.ex-home) .neuron{fill:var(--c-orch);stroke:var(--bg3);stroke-width:.7}
+:where(.ex-home) .col0,:where(.ex-home) .col3{fill:var(--c-work)}
+:where(.ex-home) .live .neuron{animation:relay .96s infinite ease-in-out}
+:where(.ex-home) .ex-svg:not(.playing) .neuron{animation-play-state:paused}
+@keyframes relay{0%,65%,100%{r:3.1px}30%{r:4.7px;fill:var(--text);filter:drop-shadow(0 0 3px var(--c-work))}}
+@media(prefers-reduced-motion:reduce){:where(.ex-home) .live .neuron{animation:none}}
+@media(max-width:680px){:where(.ex-home) .ex-head{flex-wrap:wrap;gap:6px}}
+.layers .ex-svg.ex-focus .ex-c:has(.primaryBox),.layers .ex-c:has(.chatbox){opacity:1!important;filter:none!important}
+.layers .primaryBox{stroke:var(--c-code);stroke-width:1.6;fill:color-mix(in srgb,var(--c-code) 4%,var(--bg2))}
+:where(.ex-home) .flowTitle{font:750 17px var(--mono);letter-spacing:1px;fill:var(--c-code)}
+:where(.ex-home) .flowSub,:where(.ex-home) .sidePhase{font:650 13px var(--mono);letter-spacing:1.5px;fill:var(--muted)}
+:where(.ex-home) .flowNode rect{fill:color-mix(in srgb,var(--c-code) 7%,var(--bg2));stroke:color-mix(in srgb,var(--c-code) 68%,var(--bg2));stroke-width:1.6}
+:where(.ex-home) .flowNode.decide rect{stroke:var(--c-code);stroke-width:2}
+:where(.ex-home) .flowText{fill:var(--text);font:650 17px var(--mono)}
+:where(.ex-home) .flowNode.current rect,:where(.ex-home) .flowNode.response rect{fill:var(--c-code);stroke:var(--c-code);filter:drop-shadow(0 0 7px color-mix(in srgb,var(--c-code) 42%,transparent))}
+:where(.ex-home) .flowNode.current text,:where(.ex-home) .flowNode.response text{fill:var(--bg)}
+:where(.ex-home) .routeNote{font:650 13px var(--mono);fill:var(--c-code)}
+:where(.ex-home) .flowLink{stroke-width:2;fill:none;stroke:var(--c-code);opacity:.65}
+:where(.ex-home) .flowLink.lit{opacity:1;stroke-width:3}
+.layers .ex-svg .ex-w:not(.hot){opacity:.14!important}
+.layers .ex-svg .ex-w[data-wire="in3"],.layers .ex-svg .ex-w[data-wire="read2"]{opacity:.7!important}
+.layers .ex-svg .ex-w[data-wire="exec2"]:not(.hot),.layers .ex-svg .ex-w[data-wire="out3"]:not(.hot),.layers .ex-svg .ex-w[data-wire="res2"]:not(.hot){opacity:0!important}
+.layers .ex-svg .ex-w.hot{opacity:1!important}
+.layers .tiered .ex-w:not(.hot){opacity:0!important}
+.layers .tiered .ex-w.hot{opacity:1!important}
+.layers .tiered .ex-w[data-wire="in3"]:not(.hot),.layers .tiered .ex-w[data-wire="read2"]:not(.hot){opacity:.6!important}
+.ex.page:where(.ex-home){animation:none}
+.layers .chatbox{fill:#070a10;stroke:#354052;stroke-width:1.3}
+:where(.ex-home) .terminalTitle{fill:#aeb8c9;letter-spacing:1.6px;font:650 12px var(--mono)}
+:where(.ex-home) .terminalDivider{stroke:#242c37}
+:where(.ex-home) .terminalMark,:where(.ex-home) .terminalRole,:where(.ex-home) .terminalText{font:16px var(--mono);fill:#e2e6ee}
+:where(.ex-home) .terminalRole{fill:#bcc4d3}
+:where(.ex-home) .terminalMark{fill:#9ca8b9}
+:where(.ex-home) .cursorBlock{fill:#aab4c1}
+.layers .flowNode.current rect,.layers .flowNode.response rect{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--c-code) 36%,transparent))}
+.layers .tiered .ex-w.hot{stroke-linejoin:round}
+.layers .tiered .ex-c.role-human:has(.chatbox){--rc:#b4c6de}
+.layers .tiered .ex-c :is(.chatbox,.ex-box,.ex-minput,.ex-llm,.ex-hist){transition:filter .2s ease,stroke .2s ease,stroke-width .2s ease}
+.layers .tiered .ex-c:not(.illuminated) :is(.chatbox,.ex-box,.ex-minput,.ex-llm,.ex-hist){filter:none}
+.layers .tiered .ex-c.illuminated :is(.chatbox,.ex-box,.ex-minput,.ex-llm,.ex-hist){
+ stroke:var(--rc);stroke-width:2.5;
+ filter:drop-shadow(0 0 3px color-mix(in srgb,var(--rc) 70%,transparent)) drop-shadow(0 0 9px color-mix(in srgb,var(--rc) 45%,transparent))
+}
+.layers .tiered .ex-c:has(.primaryBox):not(.illuminated) .primaryBox{stroke:color-mix(in srgb,var(--c-code) 54%,var(--line2));stroke-width:1.55}
+.layers .tiered .ex-c:not(.illuminated) .flowNode.current rect{filter:none}
+.layers .tiered .ex-c:not(.illuminated) .flowNode.current:not(.response) rect{fill:color-mix(in srgb,var(--c-code) 18%,var(--bg2))}
+.layers .tiered .ex-c:not(.illuminated) .flowNode.current:not(.response) text{fill:var(--text)}
+.layers .tiered[data-event="11"]:not(.ex-focus) .flowNode.current rect{fill:var(--c-code)}
+.layers .tiered[data-event="11"]:not(.ex-focus) .flowNode.current text{fill:var(--bg)}
+.layers .tiered .ex-c.illuminated .chatbox{filter:drop-shadow(0 0 6px #b4c6de66);stroke-width:1.9}
+.layers .tiered .ex-c.illuminated .primaryBox{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--c-code) 52%,transparent)) drop-shadow(0 0 8px color-mix(in srgb,var(--c-code) 40%,transparent))}
