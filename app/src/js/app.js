@@ -47,6 +47,7 @@
         h('a', { href: '#/', dataset: { route: 'home' } }, h('span', { class: 'nav-ico' }, '◎'), A.t('nav.home')),
         // Temporary: the experimental landscape home, side by side with the current one until one is chosen.
         h('a', { href: '#/home-v2', dataset: { route: 'home-v2' } }, h('span', { class: 'nav-ico' }, '◎'), A.t('nav.homeV2')),
+        h('a', { href: '#/home-v3', dataset: { route: 'home-v3' } }, h('span', { class: 'nav-ico' }, '◎'), A.t('nav.homeV3')),
         h('a', { href: '#/labs', dataset: { route: 'labs' } }, h('span', { class: 'nav-ico' }, '◈'), A.t('nav.labs'), h('span', { class: 'nav-count', style: { color: 'var(--c-work)', background: 'color-mix(in srgb, var(--c-work) 15%, transparent)' } }, t.labs)),
         (() => { const e = A.examStats(); return h('a', { href: '#/exam', dataset: { route: 'exam' } }, h('span', { class: 'nav-ico' }, '✎'), A.t('nav.exam'), h('span', { class: 'nav-count', style: { color: 'var(--c-eval)', background: 'color-mix(in srgb, var(--c-eval) 15%, transparent)' } }, String(e.total))); })()));
     A.PARTS.forEach((p) => {
@@ -92,6 +93,7 @@
     if (parts[0] === 'labs') return { name: 'labs' };
     if (parts[0] === 'exam') return { name: 'exam' };
     if (parts[0] === 'home-v2') return { name: 'home-v2' };
+    if (parts[0] === 'home-v3') return { name: 'home-v3' };
     // The old Map v2 page is the home page now: keep old links working without an extra history entry.
     if (parts[0] === 'map-v2') { history.replaceState(null, '', '#/'); return { name: 'home' }; }
     return { name: 'home' };
@@ -127,6 +129,7 @@
     } else if (r.name === 'labs') { page = A.renderLabs(); title = `${A.t('nav.labs')} · Agent Atlas`; }
     else if (r.name === 'exam') { page = A.renderExam(); title = `${A.t('nav.exam')} · Agent Atlas`; }
     else if (r.name === 'home-v2') { page = A.renderHomeV2(); title = `${A.t('nav.homeV2')} · Agent Atlas`; }
+    else if (r.name === 'home-v3') { page = A.renderHomeV3(); title = `${A.t('nav.homeV3')} · Agent Atlas`; }
     if (!page) page = A.renderHome();
     document.title = docTitle || title;
     main.innerHTML = '';

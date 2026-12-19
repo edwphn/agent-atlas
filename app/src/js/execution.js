@@ -157,7 +157,7 @@
   const t = A.makeT(T);
   /** Lookup order: new strings in the current language, older translated strings, then English fallbacks. */
   const tx = (k, p) => {
-    for (const d of [NEW[A.lang], T[A.lang], NEW.en, T.en]) if (d && d[k] !== undefined) return String(d[k]).replace(/\{(\w+)\}/g, (m, x) => (p && p[x] != null ? p[x] : m));
+    for (const d of [G.strings, NEW[A.lang], T[A.lang], NEW.en, T.en]) if (d && d[k] !== undefined) return String(d[k]).replace(/\{(\w+)\}/g, (m, x) => (p && p[x] != null ? p[x] : m));
     return t(k, p);
   };
 
@@ -221,12 +221,14 @@
   // component instead (model input, loop decision), so they carry no head of their own.
   const NOHEAD = new Set(['in3', 'out3']);
   class Scene {
-    constructor(svg, clock) {
-      this.svg = svg; this.clock = clock;
+    /** o.layers (Home v3): wires drawn above the components, smaller arrowheads, payloads fade out on arrival, one lit component. */
+    constructor(svg, clock, o) {
+      this.svg = svg; this.clock = clock; this.o = o || {};
+      const ly = !!this.o.layers;
       const defs = s('defs');
       defs.appendChild(s('marker', { id: 'ex-ar-mute', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse' },
         s('path', { d: 'M0,1 L9,5 L0,9 z', style: 'fill:var(--muted)' })));
-      ROLES.forEach((r) => defs.appendChild(s('marker', { id: `ex-ar-${r}`, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' },
+      ROLES.forEach((r) => defs.appendChild(s('marker', { id: `ex-ar-${r}`, viewBox: '0 0 10 10', refX: ly ? 9 : 8, refY: 5, markerWidth: ly ? 5 : 7, markerHeight: ly ? 5 : 7, orient: 'auto-start-reverse' },
         s('path', { d: 'M0,1 L9,5 L0,9 z', style: `fill:var(--c-${r})` }))));
       this.lFrames = s('g'); this.lWires = s('g'); this.lComps = s('g'); this.lFx = s('g', { class: 'ex-fx' });
       svg.append(defs, this.lFrames, this.lWires, this.lComps, this.lFx);
@@ -267,8 +269,9 @@
     }
     wire(id, from, to, kind, via) {
       const el = s('path', { class: `ex-w ex-w-${kind || 'data'}` });
-      this.lWires.appendChild(el);
-      const mark = NOHEAD.has(id) ? null : 'url(#ex-ar-mute)';
+      if (this.o.layers) { el.dataset.wire = id; this.svg.insertBefore(el, this.lFx); el.style.pointerEvents = 'none'; }
+      else this.lWires.appendChild(el);
+      const mark = (this.o.layers ? id === 'out3' : NOHEAD.has(id)) ? null : 'url(#ex-ar-mute)';
       if (mark) el.setAttribute('marker-end', mark);
       this.w.set(id, { id, from, to, kind, via, el, mark, a: from.split('.')[0], b: to.split('.')[0] });
     }
@@ -329,8 +332,8 @@
         : s('g', { class: `role-${o.role || 'state'}` }, s('circle', { class: 'ex-dot', r: 5 }));
       this.lFx.appendChild(g);
       const at = (q) => path.getPointAtLength((rev ? 1 - q : q) * len);
-      const ms = (o.dur || 900) * SP();
-      return this.clock.tween(ms, (e) => { const pt = at(e); g.setAttribute('transform', `translate(${pt.x},${pt.y})`); })
+      const ms = (o.dur || 900) * SP(), fade = !!this.o.layers;
+      return this.clock.tween(ms, (e) => { const pt = at(e); if (fade) g.style.opacity = Math.min(1, (1 - e) * len / 16); g.setAttribute('transform', `translate(${pt.x},${pt.y})`); })
         .then(() => { if (temp) temp.remove(); g.remove(); },
           (err) => { g.remove(); if (temp) temp.remove(); throw err; });
     }
@@ -338,7 +341,7 @@
       w.el.classList.remove(...[...w.el.classList].filter((c) => c.startsWith('role-')));
       w.el.classList.add('hot', `role-${role}`);
       w.el.removeAttribute('marker-end'); w.el.removeAttribute('marker-start');
-      if (!NOHEAD.has(w.id)) w.el.setAttribute(rev ? 'marker-start' : 'marker-end', `url(#ex-ar-${role})`);
+      if (this.o.layers || !NOHEAD.has(w.id)) w.el.setAttribute(rev ? 'marker-start' : 'marker-end', `url(#ex-ar-${role})`);
     }
     /** Start of a step: hot wires cool down. */
     cool() {
@@ -348,8 +351,14 @@
       });
     }
     clearFx() { this.lFx.innerHTML = ''; this.cool(); this.focus(null); this.label(null); }
+    /** Layers: only the primary component carries the exterior glow. */
+    illuminate(id) {
+      if (!this.o.layers) return;
+      this.c.forEach((v, k) => v.el.classList.toggle('illuminated', id === k));
+    }
     /** Three levels of emphasis: primary (doing the work), secondary (source, destination), background. */
     focus(primary, secondary) {
+      this.illuminate(primary);
       this.svg.querySelectorAll('.ex-f1,.ex-f2,.ex-wf').forEach((x) => x.classList.remove('ex-f1', 'ex-f2', 'ex-wf'));
       this.svg.classList.toggle('ex-focus', !!primary);
       if (!primary) return;
@@ -577,21 +586,27 @@
     ports: { tRec5: () => [190, 0, 't'], lMsg: () => [0, MSGY.hist[MSGY.i] != null ? MSGY.hist[MSGY.i] : CA_MSG_Y, 'l'], rS3: (W) => [W, 202, 'r'] },
     render(g, w0, h0, c) {
       let W = w0, H = h0, data = [], open = false;
-      const cp = !!(c.opt && c.opt.compact);
+      const cp = !!(c.opt && c.opt.compact), v3 = !!(c.opt && c.opt.v3), CP = cpOf(c);
       const title = tx('tag_hist2');
       const bg = box(W, H, 'ex-hist', 12);
       const ttl = tag(12, 21, title);
-      const btn = expandBtn(() => toggle());
+      const btn = expandBtn(() => (v3 ? inspectPanel('Message history', data.map(message)) : toggle()));
       const rowsG = s('g');
       g.append(bg, ttl, btn.g, rowsG);
       const HPAD = 14;
       function draw() {
         rowsG.innerHTML = '';
-        let y = cp && !open ? 38 : 44;
+        let y = cp && !open ? (v3 ? 39 : 38) : 44;
         const cy = [], k = cp && !open;
         data.forEach((r) => {
-          const rh = waRowH(r, W - 20, open, HPAD, k);
-          r.el = waRow(rowsG, r, W - 20, open, HPAD, k);
+          const rh = v3 ? 54 : waRowH(r, W - 20, open, HPAD, k && CP);
+          // Home v3: the call and the result show their essence; tags and raw JSON are in the details.
+          const brief = v3 && k && r.tag ? { ...r, text: r.role === 'tool' ? 'Sales: 120 · Costs: 80 · Profit: 40' : 'read_file("report.txt")', tag: '', lines: null } : r;
+          r.el = waRow(rowsG, brief, W - 20, open, HPAD, k && CP);
+          if (v3) {
+            r.el.querySelector('.ex-row-bg').setAttribute('height', rh);
+            for (const elem of r.el.querySelectorAll('.ex-pill,.ex-pill-t,.ex-row-t')) elem.setAttribute('transform', 'translate(0,14)');
+          }
           r.el.setAttribute('transform', `translate(10,${y})`);
           r.el.classList.toggle('flash', !!r.flash);
           cy.push(y + rh / 2);
@@ -629,19 +644,20 @@
   // Wrapped rows: role pill width, line height, average glyph width of the row text.
   const CXR = { pillW: 78, lh: 17, cw: 7.55 };
   /* Message rows: padding is a parameter; explicit lines (a tool result) stay one value per line. */
-  // cp (compact, Home v2): one line per message, the text clipped; the full text is in the details.
-  const CP_H = 26;
+  // cp (compact): one line per message, the text clipped; the full text is in the details. Row height and clip slack per page.
+  const CP2 = { h: 26, slack: 0 }, CP3 = { h: 25, slack: 1 };
+  const cpOf = (c) => (c.opt && c.opt.v3 ? CP3 : CP2);
   function waLines(r, W, right, cp) {
     const avail = W - (8 + CXR.pillW + 10) - 12 - (right ? tw(right, 10.5) + 12 : 0);
     const max = Math.max(8, Math.floor(avail / CXR.cw));
-    if (cp) return [clip(r.text, max)];
+    if (cp) return [clip(r.text, max + cp.slack)];
     return (r.lines || [r.text]).flatMap((l) => wrapW(l, max));
   }
   const waRight = (r) => r.tag || '';
-  const waRowH = (r, W, open, pad, cp) => (cp ? CP_H : Math.max(36, 2 * pad + waLines(r, W, waRight(r)).length * CXR.lh)) + (open && r.body ? r.body.length * 15 + 8 : 0);
+  const waRowH = (r, W, open, pad, cp) => (cp ? cp.h : Math.max(36, 2 * pad + waLines(r, W, waRight(r)).length * CXR.lh)) + (open && r.body ? r.body.length * 15 + 8 : 0);
   function waRow(parent, r, W, open, pad, cp) {
     const role = ROW_ROLE[r.role] || 'state', right = waRight(r), lines = waLines(r, W, right, cp);
-    const H = waRowH(r, W, open, pad, cp), top = cp ? CP_H : Math.max(36, 2 * pad + lines.length * CXR.lh), c0 = cp ? CP_H / 2 + 0.5 : pad + 8.5;
+    const H = waRowH(r, W, open, pad, cp), top = cp ? cp.h : Math.max(36, 2 * pad + lines.length * CXR.lh), c0 = cp ? cp.h / 2 + 0.5 : pad + 8.5;
     const el = s('g', { class: `ex-row ex-cxrow role-${role}${r.tagKind ? ` t-${r.tagKind}` : ''}${r.pending ? ' ex-pending' : ''}` });
     el.append(s('rect', { class: 'ex-row-bg', x: 0, y: 0, width: W, height: H, rx: 7 }),
       s('rect', { class: 'ex-pill', x: 7, y: c0 - 9, width: CXR.pillW, height: 18, rx: 5 }),
@@ -656,6 +672,10 @@
   // Components report state changes here; a pinned inspector re-reads its data.
   const BUS = { fn: null };
   const notify = () => { if (BUS.fn) BUS.fn(); };
+  // Home v3: the details of the history and the context open in a dialog; set by the page that has one.
+  let inspectPanel = null;
+  /** A message as a dialog entry: [role label, text, colour role, raw JSON lines]. */
+  const message = (r) => [r.role + (r.body ? (r.role === 'assistant' ? ' · Tool call' : ' · Result') : r.role === 'assistant' ? ' · Answer' : ''), r.lines ? r.lines.join('\n') : r.text, ROW_ROLE[r.role], r.body];
   // Where each message row sits right now (local y of its centre), so the copy wire links the actual rows.
   const MSGY = { hist: [], ctx: [], i: 0, onChange: null };
 
@@ -668,6 +688,7 @@
     ['write_file(path, text)', 'fn_write', '{ "path": "string", "text": "string" }'],
     ['run_command(cmd)', 'fn_run', '{ "cmd": "string" }'],
   ];
+  const BASE_PARTS = () => ['sys', 'md', 'tools'].map((kind) => ({ kind, rows: [] }));
   const CA_SEC = { sys: ['code', 'ca_sys', 'ca_sys_src'], md: ['state', 'ca_md', 'ca_md_src'], tools: ['tool', 'ca_tools', 'ca_tools_src'], msgs: ['human', 'ca_msgs', 'ca_msgs_src'] };
 
   /** Label of the model response path (output → bus under the runtime → the loop's decision), right where it leaves the model. */
@@ -716,10 +737,16 @@
     render(g, w0, h0, c) {
       let W = w0, H = h0, parts = [], call = 0, status = '', open = false, req = null;
       const cp = !!(c.opt && c.opt.compact); // Home v2: one row per part, the status on the title line
+      // Home v3: the base context (system prompt, CLAUDE.md, tool definitions) is always there; details open in a dialog.
+      const v3 = !!(c.opt && c.opt.v3), CP = cpOf(c);
       const bg = box(W, H, 'ex-minput', 12);
       const ttl = tag(14, 22, tx('tag_ctxa'));
       const st = T_(14, 44, '', 'ex-ca-st');
-      const btn = expandBtn(() => { open = !open; draw(); });
+      const btn = expandBtn(v3
+        ? () => inspectPanel('Context · Model input', parts.flatMap((p) => (p.kind === 'msgs' ? p.rows.filter((m) => !m.pending).map(message)
+          : [p.kind === 'sys' ? ['System prompt', tx('sp_text'), 'code'] : p.kind === 'md' ? ['Project instructions · CLAUDE.md', tx('md_text'), 'state']
+            : ['Tool definitions', CA_TOOLS.map(([fn, d]) => fn + ' — ' + tx(d)).join('\n'), 'tool']])))
+        : () => { open = !open; draw(); });
       const body = s('g');
       g.append(bg, ttl, st, btn.g, body);
       const IW = () => W - 20;
@@ -733,7 +760,18 @@
         sg.append(bgR, stripe, T_(14, k ? 17 : 18, tx(lab), 'ex-ca-h'));
         if (!k || p.kind === 'msgs') sg.appendChild(T_(iw - 10, k ? 17 : 18, tx(src), 'ex-ca-src'));
         let yy = 30;
-        if (k && p.kind !== 'msgs') {
+        if (k && p.kind !== 'msgs' && v3) {
+          // Home v3: the part's name and source, then its content on two lines; tools by name.
+          const x0 = 166;
+          if (p.kind === 'tools') {
+            sg.append(T_(x0, 18, 'read_file · write_file · run_command', 'ex-ca-sig'));
+            yy = 28;
+          } else {
+            const lines = p.kind === 'sys' ? ['You are an agent. When you need data, call a tool;', 'the runtime runs it and returns the result.'] : ['Read files with read_file; never guess their contents.', 'Answer in one sentence.'];
+            sg.append(T_(x0, 17, lines[0], 'ex-ca-t'), T_(x0, 33, lines[1], 'ex-ca-t'), T_(14, 33, p.kind === 'md' ? 'CLAUDE.md' : 'Runtime', 'source-note'));
+            yy = 41;
+          }
+        } else if (k && p.kind !== 'msgs') {
           // One row: the part's name, then its content clipped to the width.
           const x0 = 170, text = p.kind === 'tools' ? CA_TOOLS.map((x) => x[0]).join(' · ') : tx(p.kind === 'sys' ? 'sp_text' : 'md_text');
           sg.appendChild(T_(x0, 17, clip(text, chars(iw - x0 - 10, p.kind === 'tools' ? 7.3 : 6.9)), p.kind === 'tools' ? 'ex-ca-sig' : 'ex-ca-t'));
@@ -750,21 +788,21 @@
           });
           yy += 2;
         } else {
-          if (k) yy = 26;
+          if (k) yy = v3 ? 24 : 26;
           (p.rows || []).forEach((r, i) => {
             if (p.newFrom != null && i === p.newFrom) {
               sg.append(s('path', { class: 'ex-ca-newl', d: `M8,${yy + 9} H${iw - 8}` }),
                 s('rect', { class: 'ex-ca-newb', x: iw / 2 - 62, y: yy + 1, width: 124, height: 16, rx: 8 }), T_(iw / 2, yy + 9.5, tx('ca_new'), 'ex-ca-new'));
-              yy += k ? 20 : 22;
+              yy += k ? (v3 ? 18 : 20) : 22;
             }
-            const rh = waRowH(r, iw - 16, open, 9, k);
-            const el = waRow(sg, r, iw - 16, open, 9, k);
+            const rh = waRowH(r, iw - 16, open, 9, k && CP);
+            const el = waRow(sg, r, iw - 16, open, 9, k && CP);
             el.setAttribute('transform', `translate(8,${yy})`);
             if (p.newFrom != null && i >= p.newFrom) el.classList.add('ex-ca-isnew');
             el.classList.toggle('flash', !!r.flash);
             r.el = el;
             cy.push(y + yy + rh / 2);
-            yy += rh + (k ? 4 : 6);
+            yy += rh + (k ? (v3 ? 2 : 4) : 6);
           });
           if (k) yy += 2;
         }
@@ -781,8 +819,16 @@
         const k = cp && !open;
         if (cp) { st.setAttribute('x', k ? 14 + tw(tx('tag_ctxa'), 10.5) * 1.12 + 16 : 14); st.setAttribute('y', k ? 22 : 44); }
         let y = k ? 34 : 56;
+        if (v3) {
+          body.append(T_(14, y + 11, 'BASE CONTEXT', 'baseTitle'), T_(W - 16, y + 11, 'Same for both calls', 'ex-ca-src'));
+          y += 18;
+        }
         cy = [];
         parts.forEach((p) => { y += section(p, y) + (k ? 4 : 6); });
+        if (v3 && !parts.some((p) => p.kind === 'msgs')) {
+          section({ kind: 'msgs', rows: [] }, y);
+          body.append(T_(24, y + 49, 'Waiting for messages from the runtime', 'ex-ca-t'));
+        }
         bg.setAttribute('height', Math.max(H, y + 4));
         MSGY.ctx = cy; if (MSGY.onChange) MSGY.onChange();
         btn.g.setAttribute('transform', `translate(${W - BTN_W - 10},8)`);
@@ -801,7 +847,7 @@
         /** o: { call, status, parts: [{ kind, rows, newFrom }], req }. Without o: empty. */
         reset(o) {
           o = o || {}; open = false;
-          parts = (o.parts || []).map((p) => Object.assign({}, p, { rows: (p.rows || []).map((x) => Object.assign({}, x)) }));
+          parts = (o.parts || (v3 ? BASE_PARTS() : [])).map((p) => Object.assign({}, p, { rows: (p.rows || []).map((x) => Object.assign({}, x)) }));
           call = o.call || 0; status = o.status || ''; req = o.req || null; draw(); notify();
         },
         /** One part arrives (a copy: the source keeps its original). */
@@ -821,6 +867,15 @@
           row.pending = false; draw();
           await fade(r, row.el);
         },
+        /** Home v3: the base context lights up once — it is included as a whole, not copied part by part. */
+        async pulse(r) {
+          const rows = parts.slice(0, 3).map((p) => p.el.querySelector('.ex-ca-bg'));
+          await r.tween(1150 * SP(), (v) => rows.forEach((x) => {
+            x.style.strokeWidth = 1 + 1.6 * Math.sin(Math.PI * v);
+            x.style.fill = 'color-mix(in srgb,var(--rc) ' + (8 + 23 * Math.sin(Math.PI * v)) + '%, var(--bg2))';
+          }));
+          rows.forEach((x) => x.removeAttribute('style'));
+        },
         unflash() { parts.forEach((p) => (p.rows || []).forEach((x) => { x.flash = false; })); draw(); },
         async clear(r) {
           const els = parts.map((p) => p.el).filter(Boolean);
@@ -837,6 +892,7 @@
   };
 
   /** Function cards; they stretch to the width and spread over the height. */
+  const TOOLS_V3 = { step: 62, ch: 52 }; // Home v3: short rows
   const TOOLS_CP = { step: 31, ch: 27 }; // compact rows (Home v2): the first row's centre is 30 + 13.5
   const toolsGeo = (H) => { const step = (H - 32) / 3, ch = H >= 300 ? Math.min(66, step - 18) : Math.min(39, step - 5); return { step, ch }; };
   const TOOLS = {
@@ -845,13 +901,15 @@
     render(g, w0, h0, c) {
       let W = w0, H = h0, offered = false;
       const cp = !!(c.opt && c.opt.compact); // Home v2: signatures only, one low row each
-      const FN = [['read', 'read_file(path)', 'fn_read'], ['write', 'write_file(path, text)', 'fn_write'], ['run', 'run_command(cmd)', 'fn_run']];
+      const v3 = !!(c.opt && c.opt.v3); // Home v3: read_file last, right above the environment it reads
+      const FN = v3 ? [['write', 'write_file(path, text)', 'fn_write'], ['run', 'run_command(cmd)', 'fn_run'], ['read', 'read_file(path)', 'fn_read']]
+        : [['read', 'read_file(path)', 'fn_read'], ['write', 'write_file(path, text)', 'fn_write'], ['run', 'run_command(cmd)', 'fn_run']];
       const st8 = { read: null, write: null, run: null }, pr = { read: 0, write: 0, run: 0 };
       const cards = {};
       function draw() {
         g.innerHTML = '';
         g.append(box(W, H, 'ex-box', 12), tag(12, 20, tx('tag_tools')));
-        const { step, ch } = cp ? TOOLS_CP : toolsGeo(H);
+        const { step, ch } = cp ? (v3 ? TOOLS_V3 : TOOLS_CP) : toolsGeo(H);
         FN.forEach(([k, sig, d], i) => {
           const cg = s('g', { class: 'ex-fn', transform: `translate(8,${30 + i * step})` });
           const st = T_(W - 24, cp ? ch / 2 + 4 : 15, '', 'ex-fn-st');
@@ -1227,6 +1285,155 @@
     };
   })();
 
+  /* ---------- Home v3 (#/home-v3): the approved layout C · Layers ---------- */
+  /** The model's neural network glyph; it relays while the model infers. */
+  function network(x, active) {
+    const net = s('g', { class: 'network' + (active ? ' live' : ''), transform: 'translate(' + (x - 95) + ',203)' });
+    const columns = [[-8, 8], [-13, 0, 13], [-9, 9], [0]];
+    columns.forEach((ys, i) => ys.forEach((y) => {
+      if (!i) return;
+      columns[i - 1].forEach((prev) => net.append(s('line', { x1: (i - 1) * 15, y1: prev, x2: i * 15, y2: y, class: 'synapse' })));
+    }));
+    columns.forEach((ys, i) => ys.forEach((y) => net.append(s('circle', { cx: i * 15, cy: y, r: 3.1, class: 'neuron col' + i, style: 'animation-delay:' + i * 0.14 + 's' }))));
+    return net;
+  }
+  /** AI CHAT: a terminal; the question is typed at a block cursor, the agent's answer is typed below it. */
+  const CHAT_C = {
+    id: 'user', role: 'human', size: [1060, 99], resizable: true,
+    ports: { bCx: () => [135, 101, 'b'], bAns2: () => [171, 100, 'b'] },
+    render(g, w, h) {
+      const question = T_(121, 56, '', 'terminalText question');
+      const answer = T_(121, 83, '', 'terminalText answer');
+      const cursor = s('rect', { x: 121, y: 43, width: 8, height: 16, class: 'cursorBlock' });
+      const response = s('g', { class: 'answerLine' }, T_(20, 83, 'agent', 'terminalRole'), T_(94, 83, '>', 'terminalMark'), answer);
+      const frame = box(w, h, 'chatbox', 10);
+      g.append(frame, T_(19, 21, 'AI CHAT', 'terminalTitle'), s('path', { d: 'M0 30H1060', class: 'terminalDivider' }),
+        T_(20, 56, 'user', 'terminalRole'), T_(94, 56, '>', 'terminalMark'), question, response, cursor);
+      function reset() {
+        question.textContent = ''; answer.textContent = ''; response.style.visibility = 'hidden';
+        cursor.setAttribute('x', 121); cursor.setAttribute('y', 43); cursor.style.visibility = 'visible';
+      }
+      reset();
+      return {
+        resize(a, b) { frame.setAttribute('width', a); frame.setAttribute('height', b); },
+        reset,
+        async type(r, prefix, text, cls) {
+          const agent = cls === 'ans', line = agent ? answer : question;
+          if (agent) response.style.visibility = 'visible';
+          cursor.setAttribute('y', agent ? 70 : 43); cursor.setAttribute('x', 121); cursor.style.visibility = 'visible';
+          let length = -1;
+          await r.tween((agent ? 1050 : 2120) * SP(), (e, t) => {
+            const index = Math.min(text.length, Math.floor(t * (text.length + 1)));
+            if (length === index) return;
+            length = index; line.textContent = text.slice(0, index);
+            cursor.setAttribute('x', 122 + line.getComputedTextLength());
+          });
+          cursor.style.visibility = 'hidden';
+        },
+      };
+    },
+  };
+  /** The agent loop as a horizontal flowchart; the control token travels along the lit link. */
+  const LOOP_C = {
+    id: 'loop', role: 'code', size: [1060, 226], resizable: true,
+    ports: { recv: () => [24, 74, 'l'], deliver: () => [946, 48, 't'], exec: () => [1033, 174, 'r'], recR: () => [303, 200, 'b'], decL: () => [722, 48, 't'] },
+    render(g) {
+      const nodes = { recv: [24, 48, 152, 'Receive'], build: [216, 48, 174, 'Build input'], call: [435, 48, 154, 'Call LLM'], decide: [638, 48, 168, 'Tool call?'], deliver: [859, 48, 174, 'Deliver answer'], run: [859, 148, 174, 'Run tool'], record: [216, 148, 174, 'Record result'] };
+      const links = { first: 'M176 74H213', call: 'M390 74H432', decide: 'M589 74H635', deliver: 'M806 74H856', run: 'M722 100V114Q722 124 732 124H936Q946 124 946 134V145', record: 'M859 174H393', again: 'M303 148V103' };
+      const buttons = {}, tracks = {};
+      g.append(box(1060, 226, 'ex-box primaryBox', 16), T_(23, 28, 'AGENT LOOP', 'flowTitle'), T_(165, 28, 'CONTROL FLOW', 'flowSub'));
+      for (const [key, d] of Object.entries(links)) {
+        const path = s('path', { d, class: 'flowLink ' + key, 'marker-end': 'url(#ex-ar-code)' });
+        g.append(path); tracks[key] = path;
+      }
+      const label = (x, y, v) => T_(x, y, v, 'routeNote');
+      g.append(label(819, 63, 'No'), label(780, 115, 'Yes'), label(315, 128, 'Next call'), label(601, 164, 'Result'));
+      for (const [key, [x, y, width, title]] of Object.entries(nodes)) {
+        const node = s('g', { class: 'flowNode ' + key }, s('rect', { x, y, width, height: 52, rx: key === 'decide' ? 9 : 16 }), T_(x + width / 2, y + 32, title, 'flowText', { 'text-anchor': 'middle' }));
+        buttons[key] = node; g.append(node);
+      }
+      let at = null;
+      function put(k) {
+        const edge = k === 'build' ? (at === 'record' ? 'again' : 'first') : k;
+        for (const [name, node] of Object.entries(buttons)) node.classList.toggle('current', name === k);
+        for (const [name, path] of Object.entries(tracks)) path.classList.toggle('lit', name === edge);
+        at = k;
+      }
+      return {
+        set: put,
+        reset() { put(null); },
+        inlet(on) { buttons.decide.classList.toggle('response', on); },
+        async go(r, k) {
+          const edge = k === 'build' ? (at === 'record' ? 'again' : 'first') : k;
+          if (at === k || !tracks[edge]) { put(k); return; }
+          const route = tracks[edge], distance = route.getTotalLength(), dot = s('circle', { r: 5, class: 'ex-tok' });
+          route.classList.add('lit'); g.append(dot);
+          try { await r.tween((k === 'record' ? 950 : 410) * SP(), (t) => { const p = route.getPointAtLength(distance * t); dot.setAttribute('cx', p.x); dot.setAttribute('cy', p.y); }); } finally { dot.remove(); }
+          put(k);
+        },
+      };
+    },
+  };
+  /** Model inference: input tray → the LLM chip with its network → output tray. */
+  const LLM_C = {
+    id: 'llm', role: 'orch', size: [1060, 159], resizable: true, ports: { iT4: () => [254, 30, 't'], oT4: () => [1046, 94, 'r'] },
+    render(g) {
+      let input = [], output = [], req = null, res = null, num = 0, note = '', busy = false, flow = '';
+      function draw() {
+        const tray = (x, w, active) => s('rect', { x, y: 30, width: w, height: 117, rx: 10, class: 'ex-tray-r ' + (active ? 'lit' : '') });
+        g.replaceChildren(box(1060, 159, 'ex-llm', 14), tag(16, 21, 'Model · Inference'), T_(1044, 21, num ? 'CALL ' + num : '', 'callnum'), tray(14, 490, flow === 'in'), tray(735, 311, flow === 'out'),
+          T_(28, 49, 'INPUT · THIS CALL', 'micro'), T_(750, 49, 'OUTPUT', 'micro'));
+        if (input.length) input.forEach((v, i) => g.append(T_(28, 65 + 15 * i, v.text || v, 'ex-tray-t ' + v.cls)));
+        else g.append(T_(28, 98, note ? 'Nothing retained between calls' : 'Waiting for model input', 'modelnote'));
+        const net = network(689, busy);
+        net.setAttribute('transform', 'translate(597,66)');
+        g.append(s('path', { d: 'M504 91H548 M691 91H732', stroke: 'var(--c-orch)', 'stroke-width': 2, 'marker-end': 'url(#ex-ar-orch)' }),
+          s('rect', { x: 550, y: 36, width: 140, height: 106, rx: 16, class: 'chip ' + (busy ? 'busy' : '') }), net,
+          T_(620, 106, 'LLM', 'neuralTitle', { 'text-anchor': 'middle' }), T_(620, 128, busy ? 'Inferring…' : 'Stateless', 'neuralState', { 'text-anchor': 'middle' }));
+        if (output.length) g.append(T_(750, 82, num === 1 ? 'TOOL CALL' : 'TEXT', 'micro'), T_(750, 107, num === 1 ? 'read_file("report.txt")' : tx('a_text'), 'outValue'));
+        else g.append(T_(750, 97, busy ? 'Generating…' : '—', 'modelnote'));
+      }
+      draw();
+      return {
+        setIn(v, n) { input = v; num = n; draw(); notify(); }, setOut(v) { output = v; draw(); notify(); }, setRequest(q, a) { req = q; res = a; notify(); },
+        flow(f) { flow = f; draw(); }, busy(v) { busy = v; draw(); }, note(v) { note = v; draw(); },
+        get full() { return { in: input.map((i) => i.text), out: output.map((i) => i.text), req, res }; },
+      };
+    },
+  };
+  const HOME3 = {
+    cls: 'ex-v2 layers ex-v3', fit: true, layers: true, minK: [0.638, 0.61], VW: 1410, VH: 938, VY: 0, PARENT: {}, AL: {},
+    strings: {
+      'execution.2': 'For call 1, the runtime combines the base context with the user’s question.',
+      'execution.8': 'Call 2 uses the same base context. The conversation now includes the tool call and its result.',
+      ca_msgs: 'Conversation history', ca_empty: 'Ready to assemble', l_copy_sys: 'Including base context',
+    },
+    LAY: {
+      user: { x: 36, y: 8, w: 1060, h: 99 }, loop: { x: 36, y: 145, w: 1060, h: 226 },
+      hist: { x: 642, y: 431, w: 454, h: 310 }, ctxa: { x: 36, y: 431, w: 546, h: 310 },
+      llm: { x: 36, y: 768, w: 1060, h: 159 }, tools: { x: 1140, y: 139, w: 250, h: 232 },
+      env: { x: 1140, y: 431, w: 250, h: 310 }, rx: { x: 923, y: 746 },
+    },
+    // Every operation label sits in the right column, under the event number.
+    LBL: Object.fromEntries(['user', 'loop', 'hist', 'ctxa', 'llm', 'tools', 'env', 'rx'].map((k) => [k, [1265, 67, 'c']])),
+    comps: () => [CHAT_C, LOOP_C, LLM_C, RXPT,
+      { ...HIST, opt: { compact: true, v3: true }, ports: { tRec5: () => [220, 0, 't'], lMsg: () => [0, MSGY.hist[MSGY.i] ?? 51, 'l'] } },
+      { ...TOOLS, opt: { compact: true, v3: true }, ports: { exA: () => [8, 180, 'l'], resA: () => [8, 180, 'l'], readR2: (w) => [w / 2, 206, 'b'] } },
+      { ...ENV, ports: { fileA: (w) => [w / 2, 0, 't'] } },
+      { ...CTXA, opt: { compact: true, v3: true }, ports: { rMsg: (w) => [w, MSGY.ctx[MSGY.i] ?? 205, 'r'], bIn: (w, h) => [254, h, 'b'] } }],
+    wires: () => [
+      ['req2', 'user.bCx', 'loop.recv', 'data', () => [[171, 117], 'Q171,125 163,125', [27, 126], 'Q17,126 17,136', [17, 209], 'Q17,219 27,219']],
+      ['ans2', 'loop.deliver', 'user.bAns2', 'data', () => [[982, 135], 'Q982,127 974,127', [212, 127], 'Q207,127 207,122']],
+      ['exec2', 'loop.exec', 'tools.exA', 'exec', () => []],
+      ['res2', 'tools.resA', 'loop.exec', 'data', () => []],
+      ['rec3', 'loop.recR', 'hist.tRec5', 'data', () => [[339, 389], 'Q339,401 351,401', [850, 401], 'Q862,401 862,413']],
+      ['read2', 'tools.readR2', 'env.fileA', 'exec', () => []],
+      ['msg3', 'hist.lMsg', 'ctxa.rMsg', 'data', (a, b) => (Math.abs(a.y - b.y) < 18 ? [] : [[620, a.y], `Q612,${a.y} 612,${a.y + Math.sign(b.y - a.y) * 8}`, [612, b.y - Math.sign(b.y - a.y) * 8], `Q612,${b.y} 604,${b.y}`])],
+      ['in3', 'ctxa.bIn', 'llm.iT4', 'data', () => []],
+      ['out3', 'llm.oT4', 'loop.decL', 'data', () => [[1109, 862], 'Q1119,862 1119,852', [1119, 170], 'Q1119,160 1109,160', [768, 160], 'Q758,160 758,170']],
+    ],
+  };
+
   /** The layout being shown; components that reach outside themselves (lanes, the runtime frame) read it. */
   let G = HOME1;
 
@@ -1236,11 +1443,13 @@
   function renderExecution(L) {
     G = L;
     const { VW, VH, VY, LAY, LBL, PARENT } = L;
+    const layered = !!L.layers; // Home v3 · Layers
     const V = A.viz;
     const D = (ms) => ms * SP();
 
     const svg = s('svg', { class: 'ex-svg', viewBox: `0 ${-VY} ${VW} ${VH + VY}`, role: 'img', 'aria-label': A.t('home.title') });
     svg.style.aspectRatio = `${VW} / ${VH + VY}`;
+    if (layered) svg.classList.add('tiered');
     const info = h('div', { class: 'ex-info', hidden: true });
     const stage = h('div', { class: 'ex-stage' }, svg, info);
     // The playback panel sits above the diagram and stays pinned while the tall diagram scrolls under it.
@@ -1249,7 +1458,8 @@
       h('header', { class: 'ex-head' }, h('h1', { class: 'ex-q' }, A.t('home.title'))), ctrl, stage);
 
     const clock = new V.Clock();
-    const S = new Scene(svg, clock);
+    const S = new Scene(svg, clock, { layers: layered });
+    if (layered) S.lFrames.append(T_(1265, 32, 'EXECUTION', 'sidePhase', { 'text-anchor': 'middle' }));
     L.comps().forEach((d) => S.add(d));
     L.wires(S).forEach(([id, a, b, k, via]) => S.wire(id, a, b, k, via));
     S.layout(LAY);
@@ -1393,8 +1603,27 @@
     // Frames sit behind everything: only their border and label take the pointer.
     svg.addEventListener('click', (e) => { if (e.target === svg) showInfo(null); });
 
+    // Home v3: the details of the history and the context, in a modal dialog; playback pauses while it is open.
+    let dialog = null;
+    inspectPanel = null;
+    if (layered) {
+      dialog = h('dialog', { class: 'inspect', 'aria-labelledby': 'panel-title' });
+      page.append(dialog);
+      dialog.onclick = (e) => { if (e.target === dialog) dialog.close(); };
+      inspectPanel = (name, rows) => {
+        showInfo(null); clock.pause(); sync();
+        const close = h('button', { class: 'icon-btn', 'aria-label': 'Close details', onclick: () => dialog.close() }, '✕');
+        const content = h('div', { class: 'inside' }, h('header', null, close, h('small', null, 'EVENT ' + cur + ' / ' + N), h('h2', { id: 'panel-title' }, name)));
+        if (!rows.length) content.append(h('p', null, name === 'Message history' ? 'No messages yet.' : 'No input assembled yet.'));
+        for (const [role, txt, color, raw] of rows) {
+          content.append(h('section', { class: 'item role-' + color }, h('small', null, role.toUpperCase()), h('pre', null, txt), raw ? h('details', null, h('summary', null, 'JSON'), h('pre', null, raw.join('\n'))) : null));
+        }
+        dialog.replaceChildren(content); dialog.showModal(); dialog.scrollTop = 0; close.focus();
+      };
+    }
     /** Space plays or pauses, ←/→ move one event (the same functions as the buttons), Esc closes the inspector, then fullscreen. */
     const onKey = (e) => {
+      if (dialog && dialog.open) return;
       const tg = e.target || {};
       if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName || '') || tg.isContentEditable || document.querySelector('.palette-back')) return;
       if (e.key === 'Escape' && pinned) showInfo(null);
@@ -1433,14 +1662,21 @@
     const MIN_K = 0.76, MAX_K = 1.1;
     function fit() {
       if (!L.fit) return;
-      const avW = stage.clientWidth - 2;
+      const avW = stage.clientWidth - (layered ? 3 : 2);
       const avH = isFull ? stage.clientHeight - 2 : window.innerHeight - (stage.getBoundingClientRect().top + window.scrollY) - 14;
-      const k = Math.max(MIN_K, Math.min(MAX_K, avW / VW, avH / (VH + VY)));
+      const minK = L.minK ? L.minK[isFull ? 1 : 0] : MIN_K;
+      const k = Math.max(minK, Math.min(MAX_K, avW / VW, avH / (VH + VY)));
       svg.style.width = `${Math.round(VW * k)}px`; svg.style.height = `${Math.round((VH + VY) * k)}px`;
       if (pinned) placeInfo();
     }
     if (L.fit) { window.addEventListener('resize', fit); A._mounts.push(fit); }
-    const onFs = () => { if (!document.fullscreenElement && isFull) setFull(false); };
+    const onFs = () => { if (!document.fullscreenElement && isFull) setFull(false); if (layered) requestAnimationFrame(fit); };
+    if (layered) {
+      // Re-fit when the panel above the diagram changes height (a longer description, a narrower window).
+      const sizing = new ResizeObserver(fit);
+      sizing.observe(ctrl); sizing.observe(page.querySelector('.ex-head'));
+      A._cleanups.push(() => sizing.disconnect());
+    }
     document.addEventListener('fullscreenchange', onFs);
     setFull(false);
 
@@ -1461,7 +1697,6 @@
     const CC = { role: 'assistant', text: 'tool_use read_file(path="report.txt")', body: ROWS.call.body };
     const CR = { role: 'tool', text: 'Sales: 120 ⏎ Costs: 80 ⏎ Profit: 40', lines: FILE, body: ROWS.result.body };
     const msgsOf = (n) => (n === 1 ? [CU] : [CU, CC, CR]);
-    const partsOf = (n) => [{ kind: 'sys' }, { kind: 'md' }, { kind: 'tools' }, { kind: 'msgs', rows: msgsOf(n), newFrom: n === 2 ? 1 : null }];
     // The model's input tray lists exactly the parts of the context, in the same order.
     const INA = [{ text: tx('in_sp'), cls: 'sp' }, { text: tx('in_md'), cls: 'sys' }, { text: tx('in_tl'), cls: 'tools' }, { text: tx('in_user'), cls: 'user' }];
     const INB = [...INA, { text: tx('in_call'), cls: 'call' }, { text: tx('in_res'), cls: 'res' }];
@@ -1490,12 +1725,21 @@
       llm.busy(false); llm.setIn([], null); llm.setOut([]); llm.setRequest(null, null); llm.note(null); llm.flow(null);
       hist.flash(false); hist.collapse(); hist.reset([]); MSGY.i = 0; ctxa.reset();
     }
-    const send = (a, b, o) => S.send(a, b, o);
+    /** Layers: payloads travel without cards; the sender, then the receiver, is the one lit component. */
+    const send = (a, b, o) => {
+      if (!layered) return S.send(a, b, o);
+      o.card = null; if (a === 'tools' && b === 'loop') o.dur = 400;
+      S.cool();
+      S.focus(a, [b]);
+      return S.send(a, b, o).then(() => { S.focus(b, [a]); });
+    };
     /** An event boundary: the player may stop here; then the previous event's hot wires cool down. The run paces itself with look() and hold(). */
-    const beat = async (r) => { await r.step(); S.cool(); };
+    const beat = async (r) => { await r.step(); S.cool(); if (layered) loop.inlet(false); };
     /** Anticipation: show where to look and name the operation, a moment before it happens. */
     const look = async (r, primary, secondary, lbl) => {
-      S.focus(primary, secondary);
+      // Layers: while an operation starts, the component that initiates it is the lit one.
+      const origin = layered && ({ l_recv: 'user', l_rt_append_q: 'loop', l_call: 'ctxa', l_call2: 'ctxa', l_resp_ret: 'llm', l_append_asst: 'loop', l_return: 'loop', l_exec: 'loop', l_append: 'loop' }[lbl]);
+      if (origin) S.focus(origin, [primary, ...secondary]); else S.focus(primary, secondary);
       S.label(lbl ? tx(lbl) : null, LBL[primary], S.c.get(primary).role);
       await r.wait(D(500));
     };
@@ -1506,10 +1750,8 @@
         steps: 11,
         still() { user.reset(TERM0); hist.reset([]); ctxa.reset(); llm.setIn([], null); llm.setOut([]); loop.reset(); },
         async run(r) {
-          /** The runtime copies each part from its source; the originals stay where they are. */
-          const assemble = async (n) => {
-            env.all(false);
-            await look(r, 'loop', ['ctxa'], n === 1 ? 'l_build' : 'l_build2'); await loop.go(r, 'build');
+          /** Home and Home v2: the system prompt, CLAUDE.md and the tool definitions are copied one by one. */
+          const copySources = async (n) => {
             if (n === 2) await ctxa.clear(r);
             ctxa.reset({ call: n, status: 'building' });
             await hold(r, 500);
@@ -1523,6 +1765,17 @@
             await send('tools', 'ctxa', { role: 'tool', card: { head: tx('ca_tools'), lines: CA_TOOLS.map((x) => x[0]) }, dur: 1400 });
             tools.offer(false);
             await ctxa.add(r, 'tools'); await hold(r, 500);
+          };
+          /** The runtime assembles the context; the originals stay where they are. */
+          const assemble = async (n) => {
+            env.all(false);
+            await look(r, 'loop', ['ctxa'], n === 1 ? 'l_build' : 'l_build2'); await loop.go(r, 'build');
+            if (layered) {
+              // The base context is included as a whole; only the conversation is copied message by message.
+              ctxa.reset({ call: n, status: 'building' });
+              await look(r, 'ctxa', [], 'l_copy_sys');
+              await ctxa.pulse(r);
+            } else await copySources(n);
             await look(r, 'hist', ['ctxa'], 'l_copy_msgs');
             await ctxa.add(r, 'msgs', n === 2 ? 1 : null);
             const ms = msgsOf(n);
@@ -1562,7 +1815,7 @@
             await hold(r, 600);
             await look(r, 'loop', ['llm', 'rx'], 'l_resp_ret'); llm.flow('out');
             await send('llm', 'loop', { role: 'orch', card, dur: 2200 }); loop.inlet(true);
-            loop.set('decide'); await S.ping('loop', 'orch');
+            loop.set('decide'); if (!layered) await S.ping('loop', 'orch');
             await hold(r, 700);
             S.cool(); llm.flow(null); loop.inlet(false);
             await look(r, 'loop', ['llm'], 'l_processing');
@@ -1581,7 +1834,7 @@
           // 1. The question, appended to the history by the runtime.
           await beat(r);
           await look(r, 'user', [], 'l_ask');
-          await user.type(r, '> ', tx('q_text'));
+          if (layered) { await user.type(r, '', tx('q_text'), 'question'); await hold(r, 550); } else await user.type(r, '> ', tx('q_text'));
           await look(r, 'loop', ['user'], 'l_recv'); await loop.go(r, 'recv');
           await send('user', 'loop', { role: 'human', card: { head: tx('k_request'), lines: wrap(tx('q_text'), 22) }, dur: 1300 });
           await look(r, 'hist', ['loop'], 'l_rt_append_q');
@@ -1611,8 +1864,9 @@
           await look(r, 'tools', ['env'], 'l_read');
           await send('env', 'tools', { role: 'tool', card: { head: tx('k_result'), lines: FILE }, dur: 1300 });
           tools.set('read', 'done');
-          await look(r, 'hist', ['tools', 'loop'], 'l_append');
+          if (layered) { await look(r, 'tools', ['loop'], null); S.label('Returning tool result', LBL.tools, 'tool'); } else await look(r, 'hist', ['tools', 'loop'], 'l_append');
           await send('tools', 'loop', { role: 'tool', dur: 600 }); await loop.go(r, 'record');
+          if (layered) { await hold(r, 450); await look(r, 'hist', ['loop'], 'l_append'); }
           await send('loop', 'hist', { role: 'tool', card: { head: tx('k_result'), lines: FILE }, dur: 1400 });
           await hist.add(r, ROWS.result);
           await hold(r, 1500);
@@ -1626,7 +1880,7 @@
           await hold(r, 900); S.badge('loop', null);
           await look(r, 'user', ['loop'], 'l_return'); await loop.go(r, 'deliver');
           await send('loop', 'user', { role: 'orch', card: { head: tx('k_answer'), lines: wrap(tx('a_text'), 22) }, dur: 1300 });
-          await user.type(r, '', tx('a_text'), 'ans');
+          await user.type(r, '', tx('a_text'), 'ans'); if (layered) S.cool();
           await hold(r, 1500); S.focus(null); S.label(null);
         },
     };
@@ -1680,8 +1934,21 @@
     }
     /** A jump has drawn its state: update the panel, bring the active part into view, let transitions run again. */
     function settle() {
-      sync(); reveal();
+      sync();
+      if (layered) settleLayers();
+      reveal();
       requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.remove('ex-snap')));
+    }
+    /** Layers: a jump to an event that ends in motion shows that motion's result path lit (the reference's completed states). */
+    function settleLayers() {
+      if (cur === 11) { S.focus('user', ['loop']); S.heat(S.w.get('ans2'), 'orch', false); S.label(tx('l_return'), LBL.user, 'orch'); }
+      if (cur === 4 || cur === 10) {
+        S.cool(); S.focus('loop', ['llm', 'rx', 'hist']); S.heat(S.w.get('out3'), 'orch', false); loop.inlet(true); S.label('Model response', LBL.loop, 'orch');
+      }
+      if (cur === 7) {
+        S.cool(); S.focus('tools', ['loop']); S.heat(S.w.get('res2'), 'tool', false);
+        S.label('Returning tool result', LBL.tools, 'tool'); S.focus('loop', ['tools', 'hist']);
+      }
     }
     /** Manual navigation: if the focused component is off screen (or under the panel), scroll to it at once. */
     function reveal() {
@@ -1700,7 +1967,7 @@
       play() {
         if (clock.playing) clock.pause();
         else if (done || !running) render(0, true);
-        else clock.play(); // resumes a paused animation, or starts the next event from a completed one
+        else { if (layered && cur === 7) S.cool(); clock.play(); } // resumes a paused animation, or starts the next event from a completed one
         sync();
       },
       goTo(n) {
@@ -1736,6 +2003,12 @@
       h('div', { class: 'ex-tl', role: 'group', 'aria-label': tx('p_timeline') }, segs),
       desc);
     function sync() {
+      if (layered) {
+        svg.dataset.event = cur;
+        svg.querySelector('.sidePhase').textContent = cur ? 'EVENT ' + String(cur).padStart(2, '0') + ' / 11' : 'EXECUTION';
+        if (!cur) S.label('Ready to play', [1265, 67, 'c'], 'orch');
+        svg.classList.toggle('playing', clock.playing);
+      }
       const playing = clock.playing;
       bPlay.replaceChildren(icon(playing ? 'pause' : 'play'));
       bPrev.disabled = cur === 0;
@@ -1772,4 +2045,6 @@
   A.renderHome = () => renderExecution(HOME1);
   /** Experimental: the same visualization in a landscape layout that fits one desktop screen. */
   A.renderHomeV2 = () => renderExecution(HOME2);
+  /** Experimental: the approved layout C · Layers. */
+  A.renderHomeV3 = () => renderExecution(HOME3);
 })();
